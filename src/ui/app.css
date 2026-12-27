@@ -206,6 +206,7 @@ div.card, div.card:hover { border-color: var(--line); }
 #save-code:disabled { opacity: .4; cursor: default; }
 /* The assistant's button wears the logo: an amber spark on indigo when it is open. */
 #see-ai { flex: none; display: grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--logo); transition: background .15s, color .15s, transform .15s; }
+#see-ai[hidden] { display: none; }
 #see-ai svg { width: 21px; height: 21px; fill: currentColor; }
 #see-ai:hover { border-color: var(--logo); transform: translateY(-1px); }
 #see-ai[aria-pressed=true] { background: var(--logo); border-color: var(--logo); color: var(--moon); }
@@ -268,7 +269,6 @@ div.card, div.card:hover { border-color: var(--line); }
 #wish:focus { border-color: var(--amber); }
 #send-wish { padding: 8px 14px; }
 .models > p { margin: 0 0 10px; font-size: 14px; }
-.models h3 { margin: 18px 0 4px; font-size: 14px; }
 .model { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; font-size: 14px; }
 .model-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .model-top span { color: var(--soft); }

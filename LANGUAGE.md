@@ -505,7 +505,7 @@ Don't write code for these. They are already there, in the File menu or behind e
 - The data is encrypted, and only opens on the computer and for the person that created it. Pictures and files are inside it.
 - A copy of the data is saved and restored with a password. The person can also set a password to open the app.
 - The first time, the person is asked to allow the addresses in `connects` and the `api`.
-- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code with an assistant that runs on the computer, and creating a program (`.exe`) to share the app with someone who doesn't have Nyx.
+- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code, and creating a program (`.exe`) to share the app with someone who doesn't have Nyx.
 
 ## What Nyx doesn't have
 

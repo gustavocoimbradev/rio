@@ -1,5 +1,5 @@
 "use strict";
-// The assistant beside the app: free models online, or one that runs on this computer. It changes the code when asked.
+// The assistant beside the app: a model that runs on this computer and changes the code when asked.
 const assistant = (() => {
   const chat = $("chat"), wish = $("wish"), form = $("say");
   let A = null;          // what Nyx says about the models
@@ -12,26 +12,20 @@ const assistant = (() => {
   const KEY = "nyx-model";
 
   const size = b => b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.round(b / 1e6)} MB`;
-  const ONLINE = { id: "online", name: "Online" };
-  const here = () => [...(A.online.connected ? [ONLINE] : []), ...(A.problem ? [] : A.models.filter(m => m.installed))];
+  const here = () => A.models.filter(m => m.installed);
   function chosen() {
     const mine = here();
-    return mine.find(m => m.id === localStorage.getItem(KEY)) ?? mine.find(m => m === ONLINE) ?? mine.find(m => m.id === A.best) ?? mine[0];
+    return mine.find(m => m.id === localStorage.getItem(KEY)) ?? mine.find(m => m.id === A.best) ?? mine[0];
   }
 
   async function ask(path, body) {
-    const waited = A?.online.waiting;
     A = await send(`/api/ai/${path}`, body);
-    if (waited && A.online.connected) {
-      localStorage.setItem(KEY, ONLINE.id);
-      picking = false;
-    }
     draw();
   }
   async function refresh() {
     try { await ask("state"); } catch (e) { /* the next one will try again */ }
     clearTimeout(watching);
-    if ((A?.online.waiting || A?.models.some(m => m.coming)) && showing) watching = setTimeout(refresh, 700);
+    if (A?.models.some(m => m.coming) && showing) watching = setTimeout(refresh, 700);
   }
   const act = (path, model) => ask(path, { model }).then(refresh, e => complain(trouble(e)));
 
@@ -65,35 +59,14 @@ const assistant = (() => {
           if (await window.ask(`Delete the ${m.name} model from this computer? You can download it again.`, "Delete")) act("remove", m.id);
         } }, "Delete")));
   }
-  function online() {
-    const o = A.online, using = chosen()?.id === ONLINE.id;
-    return el("div", { class: "model" },
-      el("div", { class: "model-top" }, el("b", {}, "Online"), el("span", {}, "OpenRouter · free"),
-        el("em", {}, using ? "In use" : "Recommended")),
-      el("p", {}, "Much stronger models, with nothing to download. You sign in once in your browser. No card, and about 50 requests a day."),
-      el("p", {}, "Your requests and the code of the app go to OpenRouter and to the free model that answers, which may use them to improve itself. The data saved in your apps is never sent."),
-      o.problem && el("p", { class: "danger" }, o.problem),
-      el("div", { class: "model-actions" },
-        o.waiting && el("span", { class: "note" }, "Waiting for you in the browser…"),
-        o.waiting && el("button", { class: "plain", onclick: () => navigator.clipboard.writeText(o.link).then(() => say("Address copied. Paste it in your browser.")) }, "Copy the address"),
-        o.waiting && el("button", { class: "plain", onclick: () => act("disconnect") }, "Cancel"),
-        !o.waiting && !o.connected && el("button", { class: "main-button", onclick: () => act("connect") }, "Connect for free"),
-        o.connected && !using && el("button", { class: "main-button", onclick: () => { localStorage.setItem(KEY, ONLINE.id); picking = false; draw(); } }, "Use"),
-        o.connected && el("button", { class: "plain", onclick: async () => {
-          if (await window.ask("Disconnect the online assistant? You can connect again when you want.", "Disconnect")) act("disconnect");
-        } }, "Disconnect")));
-  }
   function models() {
     const first = !here().length;
     return el("div", { class: "models" },
       el("p", {}, first
-        ? "The assistant changes the code for you. Choose how it works:"
-        : "How the assistant works:"),
-      online(),
-      el("h3", {}, "On this computer"),
-      el("p", {}, "Weaker and slower, but private: nothing you write leaves the computer, and it works without internet."),
-      ...(A.problem ? [el("p", { class: "note" }, A.problem)] : A.models.map(card)),
-      el("p", { class: "note" }, "Any model makes mistakes. Nyx checks what they write, and nothing is saved until you save."),
+        ? "This is optional. A small model runs on this computer and helps with the code: what you write never leaves it, and it works without internet. Nothing is downloaded unless you choose one:"
+        : "Models on this computer, and the ones you can download:"),
+      ...A.models.map(card),
+      el("p", { class: "note" }, "Models this small make many mistakes, and are slow on some computers. Nyx checks what they write, and nothing is saved until you save."),
       !first && el("button", { class: "plain", onclick: () => { picking = false; draw(); } }, "Back to the chat"));
   }
 
@@ -110,13 +83,22 @@ const assistant = (() => {
 
   function draw() {
     if (!A) return;
+    // An extra: its button is there only for who has a model, or has it open. The View menu always has it.
+    $("see-ai").hidden = !here().length && !showing;
     const mine = here();
-    const talking = mine.length > 0 && !picking;
+    const blocked = A.problem;
+    const talking = !blocked && mine.length > 0 && !picking;
     $("ai-tools").replaceChildren(...[
-      talking && el("button", { class: "link", onclick: () => { picking = true; draw(); refresh(); } }, chosen() === ONLINE ? "Online" : `${chosen().name} model`),
+      talking && el("button", { class: "link", onclick: () => { picking = true; draw(); refresh(); } }, `${chosen().name} model`),
       talking && chat.childElementCount > 1 && job === null && el("button", { class: "link", onclick: () => { said.length = 0; chat.replaceChildren(hello()); draw(); } }, "Clear"),
     ].filter(Boolean));
     const list = $("models");
+    if (blocked) {
+      list.hidden = false;
+      form.hidden = chat.hidden = true;
+      return list.replaceChildren(el("p", { class: "note" },
+        `${A.problem} You can still ask any AI: send it the guide at github.com/gustavocoimbradev/nyx with your request, and paste the code it gives you here.`));
+    }
     const choose = picking || !mine.length;
     list.hidden = !choose;
     form.hidden = chat.hidden = choose;
@@ -235,11 +217,14 @@ const assistant = (() => {
     showing = on;
     motion.pane($("ai"), on);
     $("see-ai").setAttribute("aria-pressed", String(on));
+    draw();
     if (!on) return clearTimeout(watching);
     refresh().then(() => { if (!wish.disabled && !form.hidden) wish.focus({ preventScroll: true }); });
   }
   $("see-ai").onclick = () => show(!showing);
   $("close-ai").onclick = () => show(false);
 
-  return { busy: () => job !== null };
+  refresh();
+
+  return { busy: () => job !== null, open: () => showing, toggle: () => show(!showing) };
 })();

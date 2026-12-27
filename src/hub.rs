@@ -107,7 +107,7 @@ fn file_name(name: &str) -> String {
 /// The code a new project starts with.
 pub fn template(name: &str) -> String {
     let name = name.replace(['"', '\\'], "'");
-    format!("app \"{name}\"\n\nscreen \"Home\"\n  title: \"{name}\"\n  text: \"This is your new app. Change it in Code, or ask the assistant.\"\n")
+    format!("app \"{name}\"\n\nscreen \"Home\"\n  title: \"{name}\"\n  text: \"This is your new app. Change it in Code.\"\n")
 }
 
 /// Creates the file of a new project, never over one that exists.

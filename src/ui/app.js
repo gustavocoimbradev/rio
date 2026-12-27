@@ -308,7 +308,7 @@ function about() {
       el("div", {}, el("h2", {}, "Nyx"), el("p", { class: "hub-slogan" }, "Made for vibe coders"))),
     el("p", { class: "about-lead" }, "Your ideas, running as apps."),
     el("p", {}, "Say what you need and watch it become a real app: a CRM, a budget, a planner, anything you can describe. No setup, no servers, no subscriptions."),
-    el("p", {}, "Your apps run on your computer. Your data is encrypted, stays with you and works offline. And an assistant writes the code for you, online for free or right on your computer."),
+    el("p", {}, "Everything runs on your computer. Your data is encrypted, stays with you and works offline."),
     el("p", { class: "note" }, `Version ${S?.version ?? ""}`),
     el("div", { class: "actions" },
       el("button", { class: "main-button", onclick: () => d.close() }, "Close"),
@@ -340,6 +340,7 @@ const MENUS = {
     native && ["Exit", () => tell("close"), "Alt+F4"],
   ],
   View: () => [
+    ...(inApp() && !S.program ? [["Assistant", assistant.toggle, assistant.open() && "✓"], "-"] : []),
     ...[["light", "Light"], ["dark", "Dark"], ["system", "Same as the computer"]]
       .map(([id, text]) => [text, () => theme.set(id), theme.get() === id && "✓"]),
     native && "-",
@@ -432,7 +433,7 @@ function problem() {
   $("name").textContent = "This app has a problem";
   $("main").replaceChildren(el("div", { class: "choose" },
     el("p", {}, S.program ? "Nyx could not open the app. Your data is safe."
-      : "Nyx could not open the app. Your data is safe. Fix it in Code, or open the assistant and ask it to. This window updates when the file is fixed."),
+      : "Nyx could not open the app. Your data is safe. Fix it in Code. This window updates when the file is fixed."),
     el("pre", {}, S.problem),
     el("button", { class: "main-button", onclick: async e => {
       await navigator.clipboard.writeText(S.problem);

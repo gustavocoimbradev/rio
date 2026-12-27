@@ -55,7 +55,7 @@ function hub() {
     el("div", { class: "hub-head" }, LOGO(), el("h1", {}, "Nyx"), SLOGAN(),
       el("p", {}, "Make your own apps. They run on your computer, and your data stays here.")),
     el("div", { class: "hub-actions" },
-      el("button", { class: "first", onclick: newProject }, el("b", {}, "New project"), el("span", {}, "Start an empty app, then write it or ask the assistant")),
+      el("button", { class: "first", onclick: newProject }, el("b", {}, "New project"), el("span", {}, "Start with an empty app")),
       native && el("button", { onclick: openProject }, el("b", {}, "Open a project"), el("span", {}, "Choose a .nyx file on this computer"))),
     S.recent.length > 0 && el("h2", {}, "Recent"),
     ...S.recent.map(recent),
