@@ -1,23 +1,30 @@
 //! Finds which data file belongs to an app.
 //!
-//! Data files have random unique names and live in the user's data folder. Each one remembers
-//! the app it belongs to, so it can be copied to another computer and still be recognized.
+//! Data files have random unique names and live in the user's data folder. The key next to
+//! each one says which app it belongs to, and no other app gets it without asking the person.
 
-use crate::store::{self, Known};
+use crate::store;
+use crate::vault::{self, Tag};
 use std::path::{Path, PathBuf};
 
-pub struct Origin {
-    pub name: String,
-    pub file: String,
-    pub hash: String,
+/// A data file found on this computer and the app it belongs to.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Known {
+    pub path: PathBuf,
+    pub tag: Tag,
 }
 
-impl Origin {
-    pub fn new(name: &str, file: &Path, source: &str) -> Origin {
-        let full = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
-        let file = full.to_string_lossy().trim_start_matches(r"\\?\").to_string();
-        Origin { name: name.to_string(), file, hash: fingerprint(source) }
-    }
+/// Where an app came from, to recognize its data later.
+pub fn origin(name: &str, file: &Path, source: &str) -> Tag {
+    let full = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+    let file = full.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    Tag { name: name.to_string(), file, hash: fingerprint(source), used: chrono::Utc::now().to_rfc3339() }
+}
+
+/// An app inside a program is known by its own id, wherever the program is.
+pub fn program_origin(name: &str, id: &str, source: &str) -> Tag {
+    let used = chrono::Utc::now().to_rfc3339();
+    Tag { name: name.to_string(), file: format!("program {id}"), hash: fingerprint(source), used }
 }
 
 #[derive(Debug, PartialEq)]
@@ -61,32 +68,45 @@ pub fn new_file(dir: &Path) -> PathBuf {
     dir.join(format!("{}.db", uuid::Uuid::new_v4()))
 }
 
-pub fn find(dir: &Path, origin: &Origin) -> Match {
+pub fn find(dir: &Path, origin: &Tag) -> Match {
+    store::mend(dir);
     let mut known: Vec<Known> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
         .flatten()
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|e| e == "db"))
-        .filter_map(|p| store::identify(&p))
+        .filter_map(|path| {
+            // Files from versions without encryption carry the same information inside.
+            let tag = if store::is_plain(&path) { store::plain_tag(&path) } else { vault::tag(&path) };
+            Some(Known { tag: tag?, path })
+        })
         .collect();
-    known.sort_by(|a, b| b.used.cmp(&a.used));
+    known.sort_by(|a, b| b.tag.used.cmp(&a.tag.used));
 
-    let only = |test: &dyn Fn(&Known) -> bool| {
-        let hits: Vec<&Known> = known.iter().filter(|k| test(k)).collect();
+    let only = |test: &dyn Fn(&Tag) -> bool| {
+        let hits: Vec<&Known> = known.iter().filter(|k| test(&k.tag)).collect();
         match hits.as_slice() {
             [one] => Some(one.path.clone()),
             _ => None,
         }
     };
+    if origin.file.starts_with("program ") {
+        // A new version of the same program may have another name.
+        if let Some(p) = only(&|t| t.file == origin.file) {
+            return Match::Found(p);
+        }
+    }
     // The usual case: same file, same app.
-    if let Some(p) = only(&|k| k.file == origin.file && k.name == origin.name) {
+    if let Some(p) = only(&|t| t.file == origin.file && t.name == origin.name) {
         return Match::Found(p);
     }
-    // The same program, and its old place is empty: the file or the data was moved.
-    if let Some(p) = only(&|k| k.hash == origin.hash && k.name == origin.name && !Path::new(&k.file).exists()) {
+    // The same code, and its old place is empty: the file was moved.
+    let gone = |t: &Tag| !t.file.starts_with("program ") && !Path::new(&t.file).exists();
+    if let Some(p) = only(&|t| t.hash == origin.hash && t.name == origin.name && gone(t)) {
         return Match::Found(p);
     }
-    let maybe: Vec<Known> = known.into_iter().filter(|k| k.file == origin.file || k.name == origin.name).collect();
+    let maybe: Vec<Known> =
+        known.into_iter().filter(|k| k.tag.file == origin.file || k.tag.name == origin.name).collect();
     if maybe.is_empty() { Match::New } else { Match::Ask(maybe) }
 }

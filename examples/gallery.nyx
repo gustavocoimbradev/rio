@@ -1,0 +1,69 @@
+app "Media Library"
+
+data photo
+  caption
+  picture: image
+  taken: date
+  album: Family, Trips, Work
+
+data clip
+  name
+  film: video
+  notes
+
+data song
+  name, artist
+  sound: audio
+
+state album = "All"
+state showing = empty
+
+function chosen()
+  if album == "All"
+    return photo sort taken down
+  return photo where album == album sort taken down
+
+action see(p)
+  showing = p
+
+style tile
+  aspect_ratio: 1
+  width: 100%
+  object_fit: cover
+  radius: 10
+  cursor: pointer
+  transition: "transform .15s"
+  hover_transform: "scale(1.03)"
+
+screen "Photos"
+  row
+    select: album from ["All", "Family", "Trips", "Work"]
+    space
+    button: "Add photo" do open new photo
+  grid with columns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12
+    for p in chosen()
+      image: p.picture as tile do see(p)
+  dialog: showing, showing.caption
+    image: showing.picture with max_height: 70vh, margin: 0 auto
+    row
+      text: showing.album + ", " + showing.taken with color: muted
+      space
+      button: "Edit" do open showing
+
+screen "Videos"
+  button: "Add video" do open new clip
+  grid with columns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16
+    for c in clip
+      box
+        video: c.film
+        text: c.name with weight: 600
+        text: c.notes with color: muted
+
+screen "Music"
+  button: "Add song" do open new song
+  for s in song sort name
+    row with padding: 8 0, border_bottom: 1px solid line
+      column with width: 240, gap: 0
+        text: s.name with weight: 600
+        text: s.artist with color: muted, size: 13
+      audio: s.sound with grow: 1

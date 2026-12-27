@@ -2,3 +2,5 @@
 *.db
 *.db-*
 *.db.backup-*
+*.key
+*.nyxdata

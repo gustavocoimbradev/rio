@@ -3,17 +3,23 @@
 
 #[cfg(windows)]
 mod desktop;
-mod eval;
+mod api;
 mod home;
 mod lang;
 #[cfg(all(windows, target_env = "gnu"))]
 mod loader;
-#[cfg(any(windows, test))]
+mod net;
 mod program;
+mod run;
+mod screen;
 mod server;
+mod session;
 mod store;
+mod syntax;
 #[cfg(test)]
 mod tests;
+mod value;
+mod vault;
 
 use lang::{App, Kind};
 use std::path::Path;
@@ -25,7 +31,8 @@ const HELP: &str = "Nyx: describe a personal app in one file and run it on your 
   nyx check crm.nyx     check the file and show what Nyx understood
 
   --no-open             only serve the app, to open it in a browser
-  --port 4321           where to serve it";
+  --port 4321           where to serve it
+  --allow               let it use the internet and open its API, as its file says";
 
 fn stop(message: &str) -> ! {
     eprintln!("{message}");
@@ -55,11 +62,13 @@ fn main() {
     let mut files = Vec::new();
     let mut port = None;
     let mut open = true;
+    let mut allow = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "-h" | "--help" | "help" => return println!("{HELP}"),
             "--no-open" => open = false,
+            "--allow" => allow = true,
             "--port" => match args.next().and_then(|p| p.parse::<u16>().ok()) {
                 Some(p) => port = Some(p),
                 None => stop("--port needs a number, like: --port 4321"),
@@ -69,7 +78,7 @@ fn main() {
         }
     }
     let check = files.first().is_some_and(|f| f == "check");
-    if check {
+    if check || (files.len() > 1 && files[0] == "run") {
         files.remove(0);
     }
     #[cfg(windows)]
@@ -96,17 +105,31 @@ fn main() {
         return show(opened);
     }
 
-    let mut opened = opened.unwrap_or_else(|e| stop(&e));
-    if let Some(p) = opened.problem() {
-        stop(p);
+    let opened = opened.unwrap_or_else(|e| stop(&e));
+    let session = opened.session().unwrap_or_else(|p| stop(&p));
+    if allow {
+        if let Err(e) = session.permit(true) {
+            eprintln!("{e}");
+        }
+        api::start(&session);
+    }
+    if let Some(p) = session::lock(&session.services).as_ref().and_then(|s| s.problem.clone()) {
+        stop(&p);
     }
     let (http, port) = server::listen(port).unwrap_or_else(|e| stop(&e));
     let url = format!("http://localhost:{port}");
     println!("{} is running at {url}\nPress Ctrl+C to stop.", opened.name());
+    if let Some(p) = session.app.options.api {
+        match session.permitted() {
+            true => println!("Its API is at http://localhost:{p}. The key is in the app, in File, API key."),
+            false => println!("Its API is off. To turn it on, use --allow or answer in the app."),
+        }
+    }
+    drop(session);
     if open {
         open_with_system(&url);
     }
-    server::run(http, port, &mut opened);
+    server::run(http, port, std::sync::Arc::new(std::sync::Mutex::new(opened)));
 }
 
 #[cfg(windows)]
@@ -124,6 +147,7 @@ fn describe(app: &App) {
             let what = match &f.kind {
                 Kind::Choice(o) => format!("one of {}", o.join(", ")),
                 Kind::Many(t) => format!("many {t}"),
+                Kind::One(t) => format!("one {t}"),
                 Kind::Check => "yes or no".into(),
                 Kind::Long => "long text".into(),
                 k => k.name().into(),
@@ -136,6 +160,12 @@ fn describe(app: &App) {
     }
     for t in &app.totals {
         println!("\n{:<14} calculated", t.name);
+    }
+    for f in &app.funcs {
+        println!("\n{:<14} {}", f.name, if f.action { "action" } else { "function" });
+    }
+    for r in &app.routes {
+        println!("\n{} /{}{}", r.method, r.path.join("/"), if r.public { " (public)" } else { "" });
     }
     println!("\nScreens: {}", app.screens.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "));
 }

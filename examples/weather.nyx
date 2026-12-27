@@ -1,0 +1,45 @@
+app "Weather"
+  connects: geocoding-api.open-meteo.com, api.open-meteo.com
+
+state city = "Lisbon"
+state place = empty
+state forecast = empty
+
+action look()
+  found = get("https://geocoding-api.open-meteo.com/v1/search", query: {name: city, count: 1})
+  if not found.results
+    stop "I couldn't find \"" + city + "\"."
+  place = found.results[0]
+  forecast = get("https://api.open-meteo.com/v1/forecast", query: {
+    latitude: place.latitude,
+    longitude: place.longitude,
+    current: "temperature_2m,wind_speed_10m",
+    daily: "temperature_2m_max,temperature_2m_min,precipitation_sum",
+    timezone: "auto"
+  })
+
+function days_ahead()
+  list = []
+  if not forecast
+    return list
+  for i in range(0, length(forecast.daily.time) - 1)
+    list = append(list, {
+      day: weekday(forecast.daily.time[i]),
+      highest: forecast.daily.temperature_2m_max[i] + "°",
+      lowest: forecast.daily.temperature_2m_min[i] + "°",
+      rain: forecast.daily.precipitation_sum[i] + " mm"
+    })
+  return list
+
+screen "Weather" with max_width: 760
+  row
+    input: city, "City" do look()
+    button: "See the weather" do look()
+  if forecast
+    subtitle: place.name + ", " + place.country
+    row
+      number: "Now", forecast.current.temperature_2m + "°"
+      number: "Wind", forecast.current.wind_speed_10m + " km/h"
+    table: days_ahead()
+  else
+    text: "Type a city and press Enter." with color: muted

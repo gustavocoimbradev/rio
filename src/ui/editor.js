@@ -9,13 +9,7 @@ const editor = (() => {
   const history = [];
   let at = 0;
 
-  const post = async (path, body = {}) => {
-    const res = await fetch(path, { method: "POST", headers: { "X-Nyx": "1" }, body: JSON.stringify(body) });
-    const json = await res.json();
-    if (json.error) throw new Error(json.error);
-    return json;
-  };
-  const trouble = e => e instanceof TypeError ? "Nyx is not running. Start it again." : e.message;
+  const post = send;
   const isOpen = () => !$("code").hidden;
   const dirty = () => saved !== null && text.value !== saved;
   let told = false;
@@ -25,14 +19,21 @@ const editor = (() => {
 
   // ---- highlighting
 
-  const TOP = /^(app|data|total|screen)$/;
-  const BLOCKS = /^(number|chart|table|cards|board|calendar|search|highlight|sort)$/;
-  const WORDS = /^(in|and|or|not|where|by|today|days?|down)$/;
-  const FUNCS = /^(sum|count|average|min|max|first|last|month|year)$/;
-  const PIECES = /("[^"]*"?)|(\d+(?:\.\d+)*)|([\p{L}_][\p{L}\p{N}_]*)|(\s+)|(.)/gu;
+  const TOP = /^(app|data|total|state|function|action|every|route|theme|style|screen)$/;
+  const BLOCKS = /^(text|title|subtitle|code|image|video|audio|link|button|input|area|check|select|upload|row|column|box|grid|divider|space|dialog|form|number|chart|table|cards|board|calendar|search|highlight|sort|click)$/;
+  const WORDS = /^(in|and|or|not|where|by|today|now|days?|down|limit|if|then|else|for|while|break|continue|return|try|otherwise|add|delete|show|log|stop|go|open|new|as|with|do|from|to|public|hidden|yes|no|empty|this)$/;
+  const PIECES = /("(?:[^"\\]|\\.)*"?)|(\d+(?:\.\d+)*)|([\p{L}_][\p{L}\p{N}_]*)|(\s+)|(.)/gu;
 
+  let long = false;
   function paintLine(line, inside) {
     const out = [];
+    if (long || line.includes('"""')) {
+      // Texts of many lines.
+      const marks = line.split('"""').length - 1;
+      const before = long ? "" : line.slice(0, line.indexOf('"""'));
+      long = marks % 2 ? !long : long;
+      return [...(before ? paintLine(before, inside) : []), el("span", { class: "str" }, line.slice(before.length))];
+    }
     const put = (cls, t) => out.push(cls ? el("span", { class: cls }, t) : t);
     const top = !line.startsWith(" ");
     const colon = line.indexOf(":"), equals = line.search(/(?<![<>=!])=(?!=)/);
@@ -49,10 +50,12 @@ const editor = (() => {
         if (top && words === 1 && TOP.test(t)) put("block", t);
         else if (top && words === 2) put("def", t);
         else if (!top && inside === "screen" && words === 1 && BLOCKS.test(t)) put("kw", t);
+        else if (inside === "app" && !top && words === 1) put("def", t);
+        else if (/^(theme|style)$/.test(inside) && !top && m.index < colon) put("def", t);
         else if (listing && colon >= 0 && m.index > colon) put("opt", t);
         else if (listing || (inside === "data" && !top && words === 1)) put("def", t);
-        else if (FUNCS.test(t) && /^\s*\(/.test(rest)) put("fn", t);
         else if (WORDS.test(t)) put("kw", t);
+        else if (/^\(/.test(rest)) put("fn", t);
         else if (/^\p{Lu}/u.test(t)) put("opt", t);
         else put("", t);
       } else put("op", t);
@@ -63,6 +66,7 @@ const editor = (() => {
   function paint() {
     const lines = text.value.split("\n");
     let inside = "";
+    long = false;
     const painted = [], numbers = [];
     lines.forEach((line, i) => {
       if (line.trim() && !line.startsWith(" ")) inside = line.match(/^\w*/)[0];
@@ -188,7 +192,8 @@ const editor = (() => {
   sum(client.value)                        adds a field of every record
   count(client where stage == "Won")       counts the ones that match
   today - 14 days                          dates
-Functions: sum, count, average, min, max, first, last, month, year
+  client where stage == "Won"              shows the records
+What the app writes with log appears here too.
 clear   empties the console
 check   checks the code as it is now`;
 
@@ -203,7 +208,7 @@ check   checks the code as it is now`;
     try {
       const r = await post("/api/eval", { text: line });
       const v = r.value;
-      print(v === null ? "empty" : typeof v === "number" ? num(v) : v === true ? "yes" : v === false ? "no" : v, "good");
+      print(v === null ? "empty" : typeof v === "number" ? num(v) : v === true ? "yes" : v === false ? "no" : typeof v === "object" ? JSON.stringify(v, null, 2) : v, "good");
       if (r.skipped > 0) print(`${r.skipped} left out: the value isn't a number`);
     } catch (e) {
       print(trouble(e), "bad");
@@ -234,7 +239,7 @@ check   checks the code as it is now`;
     } else if (e.key === "Enter" && !e.ctrlKey && !text.readOnly) {
       e.preventDefault();
       const line = text.value.slice(text.value.lastIndexOf("\n", text.selectionStart - 1) + 1, text.selectionStart);
-      type("\n" + (/^(data|screen)\b/.test(line) ? "  " : line.match(/^ */)[0]));
+      type("\n" + (/^(app|data|function|action|every|route|theme|style|screen|\s+(if|else|for|while|try|otherwise|row|column|box|grid|dialog))\b/.test(line) && !/^app "[^"]*"$/.test(line) ? line.match(/^ */)[0] + "  " : line.match(/^ */)[0]));
     }
     leave = false;
   });
@@ -259,7 +264,7 @@ check   checks the code as it is now`;
   });
   addEventListener("beforeunload", e => { if (!native && dirty()) e.preventDefault(); });
 
-  return { toggle: () => isOpen() ? close() : open(), save, dirty, follow };
+  return { toggle: () => isOpen() ? close() : open(), save, dirty, follow, print, isOpen };
 })();
 
 call("/api/state");

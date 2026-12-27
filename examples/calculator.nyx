@@ -1,0 +1,51 @@
+app "Loan Calculator"
+  currency: USD
+
+state amount = 20000
+state yearly_rate = 9.5
+state months = 48
+
+function payment(amount, yearly_rate, months)
+  if months <= 0
+    return 0
+  rate = yearly_rate / 100 / 12
+  if rate == 0
+    return amount / months
+  return amount * rate / (1 - power(1 + rate, -months))
+
+function verdict(interest, amount)
+  if amount <= 0
+    return "Fill in the amount."
+  share = interest / amount * 100
+  if share < 10
+    return "Cheap: the interest is " + round(share) + "% of what you borrow."
+  else if share < 30
+    return "Fair: the interest is " + round(share) + "% of what you borrow."
+  return "Expensive: the interest is " + round(share) + "% of what you borrow."
+
+screen "Calculator" with max_width: 720
+  title: "How much will it cost?"
+  grid: 3
+    column
+      text: "Amount" as label
+      input: amount
+    column
+      text: "Interest a year, in %" as label
+      input: yearly_rate
+    column
+      text: "Months" as label
+      input: months
+  row with gap: 40, margin_top: 10
+    number: "Each month", money(payment(amount, yearly_rate, months))
+    number: "In total", money(payment(amount, yearly_rate, months) * months)
+    number: "Interest", money(payment(amount, yearly_rate, months) * months - amount)
+  text: verdict(payment(amount, yearly_rate, months) * months - amount, amount) as note
+
+style label
+  color: muted
+  size: 13
+
+style note
+  background: highlight
+  padding: 12 16
+  radius: 8

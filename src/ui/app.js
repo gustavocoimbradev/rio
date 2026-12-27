@@ -6,7 +6,8 @@ function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    // Kept as properties, so a part of the page can take what its new version does.
+    if (k.startsWith("on")) (e._on ??= {})[k] = e[k] = v;
     else if (k === "class") e.className = v;
     else if (k === "value") e.value = v;
     else e.setAttribute(k, v === true ? "" : v);
@@ -17,13 +18,19 @@ function el(tag, props = {}, ...kids) {
 const words = n => n.replaceAll("_", " ");
 const label = n => (n[0].toUpperCase() + n.slice(1)).replaceAll("_", " ");
 const fold = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const num = n => new Intl.NumberFormat(undefined, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+const num = (n, money) => money && S.currency
+  ? new Intl.NumberFormat(undefined, { style: "currency", currency: S.currency }).format(n)
+  : new Intl.NumberFormat(undefined, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 const fieldsOf = data => S.data[data].fields.filter(f => f.kind !== "many");
 const find = (data, id) => S.records[data].find(r => r.id === id);
-const kindOf = (data, name) => S.data[data].fields.find(f => f.name === name)?.kind;
+const fieldOf = (data, name) => S.data[data].fields.find(f => f.name === name);
+const kindOf = (data, name) => fieldOf(data, name)?.kind;
+const isMedia = kind => ["image", "video", "audio", "file"].includes(kind);
+const FILE = "nyx-file:";
+const fileUrl = v => v?.startsWith(FILE) ? `/file/${encodeURIComponent(v.slice(FILE.length))}` : null;
 function rows(b) {
   const all = new Map(S.records[b.data].map(r => [r.id, r]));
-  return b.ids.map(id => all.get(id));
+  return b.ids.map(id => all.get(id)).filter(Boolean);
 }
 function today(d = new Date()) {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
@@ -31,15 +38,27 @@ function today(d = new Date()) {
 function show(data, r, name) {
   const v = r.values[name] ?? r.calcs[name];
   if (v == null || v === "") return "";
-  if (name in r.numbers) return num(r.numbers[name]);
-  if (kindOf(data, name) === "check") return v === "yes" ? "✓" : "";
+  const f = fieldOf(data, name), kind = f?.kind;
+  if (name in r.numbers) return num(r.numbers[name], kind === "money");
+  if (kind === "check") return v === "yes" ? "✓" : "";
+  if (kind === "one") {
+    const to = find(f.target, Number(v));
+    return to ? title(f.target, to) : String(v);
+  }
+  if (isMedia(kind)) return v.startsWith(FILE) ? label(kind) : v;
   if (typeof v === "boolean") return v ? "Yes" : "No";
-  if (typeof v === "number") return num(v);
+  if (typeof v === "number") return num(v, S.data[data].money.includes(name));
+  if (typeof v === "object") return JSON.stringify(v);
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const [y, m, d] = v.split("-").map(Number);
     return new Date(y, m - 1, d).toLocaleDateString();
   }
   return monthName(v);
+}
+/** Like `show`, with pictures as pictures. */
+function shown(data, r, name) {
+  const url = fileUrl(r.values[name]);
+  return url && kindOf(data, name) === "image" ? el("img", { class: "thumb", src: url, alt: label(name), loading: "lazy" }) : show(data, r, name);
 }
 // Months are kept as "2026-12".
 const monthName = v => /^\d{4}-\d{2}$/.test(v)
@@ -48,50 +67,134 @@ const title = (data, r) => show(data, r, fieldsOf(data)[0].name) || `Untitled ${
 
 let hide;
 function say(text, bad) {
-  $("message").textContent = text;
-  $("message").className = bad ? "bad" : "";
-  $("message").hidden = false;
+  const m = $("message");
+  m.textContent = text;
+  m.className = bad ? "bad" : "";
+  m.hidden = false;
+  // Above any open dialog.
+  if (m.matches(":popover-open")) m.hidePopover();
+  m.showPopover();
   clearTimeout(hide);
-  hide = setTimeout(() => $("message").hidden = true, 6000);
+  hide = setTimeout(() => { m.hidePopover(); m.hidden = true; }, bad ? 9000 : 6000);
 }
 const complain = text => say(text, true);
-function ask(text, yes) {
+function ask(text, yes, no = "Cancel") {
   return new Promise(done => {
     const d = $("ask");
     let answer = false;
     d.replaceChildren(el("p", {}, text), el("div", { class: "actions" },
-      el("button", { class: "plain", onclick: () => d.close() }, "Cancel"),
+      el("button", { class: "plain", onclick: () => d.close() }, no),
       el("button", { class: "main-button", onclick: () => { answer = true; d.close(); } }, yes)));
     d.onclose = () => done(answer);
     d.showModal();
   });
 }
-async function call(path, body) {
-  try {
-    const res = await fetch(path, body && { method: "POST", headers: { "X-Nyx": "1" }, body: body instanceof Blob ? body : JSON.stringify(body) });
+/** Asks for texts. `run` gets them and says whether it worked, so a mistake can be fixed. */
+function askFor(title, note, fields, yes, run, extra) {
+  const d = $("ask");
+  const f = el("form", { onsubmit: async e => {
+    e.preventDefault();
+    const button = f.querySelector("[type=submit]");
+    button.disabled = true;
+    const ok = await run(Object.fromEntries(new FormData(f)));
+    button.disabled = false;
+    if (ok) d.close();
+  } }, el("h2", {}, title), note && el("p", { class: "note" }, note),
+    ...fields.map(([name, text, hint, kind = "password"]) => el("label", {}, el("span", {}, text),
+      el("input", { name, type: kind, placeholder: hint, autocomplete: kind === "password" ? "new-password" : "off", spellcheck: "false" }))),
+    el("div", { class: "actions" }, extra, el("button", { class: "plain", type: "button", onclick: () => d.close() }, "Cancel"),
+      el("button", { class: "main-button", type: "submit" }, yes)));
+  d.onclose = null;
+  d.replaceChildren(f);
+  d.showModal();
+  f.querySelector("input")?.focus();
+}
+const OFF = "Nyx is not running. Start it again.";
+const trouble = e => e instanceof TypeError ? OFF : e.message;
+let asked = 0, drawn = 0, busy = 0;
+/** Sends something to Nyx and gets what it answers. */
+async function send(path, body, headers = {}) {
+  const raw = body instanceof Blob;
+  const res = await fetch(path, { method: "POST", body: raw ? body : JSON.stringify(body ?? {}),
+    headers: { "X-Nyx": "1", ...(raw && body.type && { "Content-Type": body.type }), ...headers } });
+  if (res.headers.get("Content-Type")?.startsWith("application/json")) {
     const json = await res.json();
     if (json.error) throw new Error(json.error);
-    S = json;
-    draw();
-    editor.follow();
+    return json;
+  }
+  if (!res.ok) throw new Error("Nyx had a problem with this.");
+  return res.blob();
+}
+/** Does something and draws the app as it became. */
+async function call(path, body) {
+  const mine = ++asked;
+  busy++;
+  const slow = setTimeout(() => document.body.classList.add("busy"), 250);
+  try {
+    const json = await send(path, body, { "X-Screen": String(screen), "X-Seen": String(S?.records ? S.changes : 0), "X-Language": navigator.language });
+    // A slow answer doesn't undo a newer one.
+    if (mine > drawn) {
+      drawn = mine;
+      if (json.screen && !json.records) Object.assign(json, { records: S.records, data: S.data });
+      S = json;
+      draw();
+      editor.follow();
+    } else if (json.records) S.changes = -1;
+    for (const e of json.effects ?? []) await effects[e.do](e);
     return true;
   } catch (e) {
-    complain(e instanceof TypeError ? "Nyx is not running. Start it again." : e.message);
+    complain(trouble(e));
     return false;
+  } finally {
+    clearTimeout(slow);
+    if (!--busy) document.body.classList.remove("busy");
   }
 }
+function goTo(i) {
+  screen = i;
+  $("main").scrollTop = 0;
+  return call("/api/state");
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  el("a", { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+const effects = {
+  say: e => say(e.text, e.bad),
+  go: e => goTo(e.screen),
+  open: e => edit(e.data, e.id),
+  new: e => edit(e.data, null, e.values),
+  visit: e => send("/api/visit", { url: e.url }).catch(x => complain(trouble(x))),
+  copy: e => navigator.clipboard.writeText(e.text).then(() => say("Copied"), () => complain("Could not copy.")),
+  download: e => download(new Blob([/\.csv$/i.test(e.name) ? "\ufeff" : "", e.text]), e.name),
+  keys: () => keys(),
+};
 
 function choose() {
   $("tabs").replaceChildren();
   $("main").replaceChildren(el("div", { class: "choose" },
     el("h2", {}, "Is this an app you already use?"),
-    el("p", { class: "note" }, "There is data on this computer that may belong to it. Nothing is deleted, whatever you choose."),
+    el("p", { class: "note" }, "There is data on this computer that may belong to it. Only choose it if you know where this app came from. Nothing is deleted, whatever you choose."),
     ...S.choices.map((c, i) => el("button", { class: "card", onclick: () => call("/api/choose", { choice: i }) },
       el("b", {}, `Yes, use the data from ${c.name}`),
-      el("span", {}, `${c.records} ${c.records === 1 ? "record" : "records"}, last used ${new Date(c.used).toLocaleDateString()}`),
-      el("span", {}, c.file))),
+      el("span", {}, `Last used ${new Date(c.used).toLocaleDateString()}`),
+      el("span", {}, c.file.startsWith("program ") ? "From a program" : c.file))),
     el("button", { class: "card", onclick: () => call("/api/choose", { choice: null }) },
       el("b", {}, "No, start empty"), el("span", {}, "This is a different app"))));
+}
+function unlock() {
+  $("tabs").replaceChildren();
+  if ($("unlock")) return;
+  const f = el("form", { id: "unlock", class: "choose", onsubmit: async e => {
+    e.preventDefault();
+    const field = f.querySelector("input");
+    if (!await call("/api/unlock", { password: field.value })) { field.value = ""; field.focus(); }
+  } }, el("h2", {}, "Type the password to open it"),
+    el("label", {}, el("span", {}, "Password"), el("input", { type: "password", name: "password", autocomplete: "off" })),
+    el("button", { class: "main-button", type: "submit" }, "Open"));
+  $("main").replaceChildren(f);
+  f.querySelector("input").focus();
 }
 
 // ---- the top bar
@@ -99,19 +202,98 @@ const native = !!window.ipc;
 const tell = what => window.ipc.postMessage(what);
 document.body.classList.toggle("native", native);
 
+// ---- copies, passwords, keys and permissions
+const LOST = "Write it down somewhere safe. Nyx doesn't keep it, and without it nobody can recover what it protects.";
+function twice(v) {
+  if (v.password === v.again) return true;
+  complain("The two passwords aren't the same.");
+}
+function saveCopy() {
+  askFor("Save a copy of the data", `The copy is encrypted with this password and can be opened on another computer. ${LOST}`,
+    [["password", "New password", "At least 10 characters"], ["again", "The same password again"]], "Save the copy", async v => {
+      if (!twice(v)) return;
+      try {
+        const made = await send("/api/export", { password: v.password }, { "X-Window": native ? "1" : "0" });
+        if (native) tell("export");
+        else download(made, `${S.app} ${today()}.nyxdata`);
+        return true;
+      } catch (e) { complain(trouble(e)); }
+    });
+}
 async function restore() {
-  if (!await ask("Replace the current data with a copy you saved before?\n\nThe current data is kept in the data folder.", "Choose the copy")) return;
+  if (!await ask("Replace the current data with a copy you saved before?\n\nThe current data is kept, encrypted, in the data folder.", "Choose the copy")) return;
   if (native) tell("restore");
   else $("file").click();
 }
+/** The copy is already with Nyx. Only its password is missing. */
+function openCopy() {
+  askFor("Open the copy", null, [["password", "Password of the copy"]], "Restore", async v => {
+    const ok = await call("/api/import", v);
+    if (ok) say("Copy restored.");
+    return ok;
+  });
+}
 $("file").onchange = async e => {
   const picked = e.target.files[0];
-  if (picked && await call("/api/restore", picked)) say("Copy restored. The previous data was kept in the data folder.");
   e.target.value = "";
+  if (!picked) return;
+  try {
+    await send("/api/parcel", new Blob([picked]));
+    openCopy();
+  } catch (x) { complain(trouble(x)); }
 };
+function password() {
+  const has = S.password;
+  const set = async (now, value) => {
+    const ok = await call("/api/password", { now, new: value });
+    if (ok) say(value ? "From now on the app asks for this password." : "The app opens without a password now.");
+    return ok;
+  };
+  askFor(has ? "Change the password" : "Create a password", `The app will ask for it every time it opens. ${LOST}`,
+    [has && ["now", "Current password"], ["password", "New password", "At least 10 characters"], ["again", "The same password again"]].filter(Boolean),
+    "Save", v => twice(v) && set(v.now ?? "", v.password),
+    has && el("button", { class: "plain danger", type: "button", onclick: async () => {
+      if (await set($("ask").querySelector("[name=now]").value, "")) $("ask").close();
+    } }, "Remove it"));
+}
+function keys() {
+  if ($("ask").open) return;
+  askFor("Keys for services", "They are kept encrypted with your data. They never appear again, not even here, and don't go in copies or programs you share.",
+    S.secrets.map(k => [k.name, label(k.name), k.set ? "Saved. Type to replace it" : "Paste it here"]), "Save", async v => {
+      for (const [name, value] of Object.entries(v)) if (value.trim() && !await call("/api/secret", { name, value })) return;
+      return true;
+    });
+}
+async function permission(again) {
+  const p = S.permission;
+  if ($("ask").open) return;
+  const list = [p.connects.length && `Send and receive information on the internet, only with:\n${p.connects.map(c => `  ${c}`).join("\n")}`,
+    p.api && `Answer other programs on port ${p.api}, ${p.network ? "from any computer in your network" : "only on this computer"}`].filter(Boolean);
+  const yes = await ask(`"${S.app}" wants to:\n\n${list.join("\n\n")}\n\nOnly allow it if you trust who made it.${again && p.answer !== null ? `\n\nNow it is ${p.answer ? "allowed" : "not allowed"}.` : ""}`, "Allow", "Don't allow");
+  await call("/api/permit", { yes });
+}
+async function apiKey(renew) {
+  try {
+    const { key } = await send("/api/key", { renew: renew === true });
+    const d = $("dialog");
+    d.replaceChildren(el("h2", {}, "API key"),
+      el("p", {}, S.permission?.answer ? `The API answers at http://localhost:${S.api}` : "The API is off. Turn it on in File, Permissions."),
+      S.api_problem && el("p", { class: "danger" }, S.api_problem),
+      el("p", { class: "note" }, "Other programs send this key in the header Authorization: Bearer KEY. Whoever has it can use the API, so treat it as a password."),
+      el("pre", { class: "key" }, key),
+      el("div", { class: "actions" },
+        el("button", { class: "main-button", onclick: () => effects.copy({ text: key }) }, "Copy"),
+        el("button", { class: "plain", onclick: () => d.close() }, "Close"),
+        el("button", { class: "plain danger", onclick: async () => {
+          if (await ask("Create another key? Programs that use this one stop working until they get the new one.", "Create another")) apiKey(true);
+        } }, "Create another")));
+    if (!d.open) d.showModal();
+  } catch (e) { complain(trouble(e)); }
+}
+
 async function share() {
   if (editor.dirty() && !await ask("The code has changes that aren't saved. The program will use the last saved version.", "Continue")) return;
-  if (await ask("This creates a program for Windows with this app inside. Whoever gets it can open it without installing anything.\n\nYour data does not go with it.", "Choose where to save")) tell("share");
+  if (await ask("This creates a program for Windows with this app inside. Whoever gets it can open it without installing anything.\n\nYour data and your keys don't go with it. The code does, so don't write passwords in it.", "Choose where to save")) tell("share");
 }
 // The window asks before closing when there is code to save.
 async function closing() {
@@ -126,7 +308,7 @@ function about() {
       el("button", { class: "plain", onclick: () => call("/api/site", {}) }, "Open the website")));
   d.showModal();
 }
-const ready = () => S && !S.problem && !S.choices;
+const ready = () => S && !S.problem && !S.choices && !S.locked;
 const MENUS = {
   File: () => [
     native && ["Open…", () => tell("open"), "Ctrl+O"],
@@ -135,9 +317,14 @@ const MENUS = {
     native && ready() && !S.program && "-",
     native && ready() && !S.program && ["Create a program to share…", share],
     ready() && "-",
-    ready() && ["Save a copy of the data…", () => native ? tell("export") : saveCopy()],
+    ready() && ["Save a copy of the data…", saveCopy],
     ready() && ["Restore a copy…", restore],
     ready() && ["Open the data folder", () => call("/api/folder", {})],
+    ready() && "-",
+    ready() && [S.password ? "Change the password…" : "Create a password…", password],
+    ready() && S.secrets.length > 0 && ["Keys for services…", keys],
+    ready() && S.permission && ["Permissions…", () => permission(true)],
+    ready() && S.api && ["API key…", () => apiKey()],
     native && "-",
     native && ["Exit", () => tell("close"), "Alt+F4"],
   ],
@@ -228,23 +415,12 @@ if (native) {
     if (e.button === 0 && side) { e.preventDefault(); e.stopPropagation(); tell(`resize:${side}`); }
   }, true);
 }
-async function saveCopy() {
-  try {
-    const res = await fetch("/api/copy", { method: "POST", headers: { "X-Nyx": "1" } });
-    if (!res.ok) throw new Error((await res.json()).error);
-    const url = URL.createObjectURL(await res.blob());
-    el("a", { href: url, download: `${S.app} ${today()}.db` }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  } catch (e) {
-    complain(e instanceof TypeError ? "Nyx is not running. Start it again." : e.message);
-  }
-}
 
 function problem() {
   document.title = "Nyx";
   $("name").textContent = "This app has a problem";
   $("main").replaceChildren(el("div", { class: "choose" },
-    el("p", {}, "Nyx could not open the file. Your data is safe. Fix it in File → Edit this app, or copy the message below and ask your AI. This window updates when the file is fixed."),
+    el("p", {}, "Nyx could not open the app. Your data is safe. Fix it in File → Edit this app, or copy the message below and ask your AI. This window updates when the file is fixed."),
     el("pre", {}, S.problem),
     el("button", { class: "main-button", onclick: async e => {
       await navigator.clipboard.writeText(S.problem);
@@ -252,32 +428,27 @@ function problem() {
     } }, "Copy the message")));
 }
 
+let wondered = false;
 function draw() {
   if (native) tell(`title:${S.app ?? "Nyx"}`);
-  $("tabs").hidden = !S.screens || S.screens.length < 2;
+  const tabs = (S.screens ?? []).map((s, i) => [s, i]).filter(([s]) => !s.hidden);
+  $("tabs").hidden = tabs.length < 2;
+  $("main").removeAttribute("class");
   if (S.problem) return problem();
-  screen = Math.min(screen, (S.screens?.length ?? 1) - 1);
   document.title = $("name").textContent = S.app;
+  looks.theme(S.theme ?? {});
   if (S.choices) return choose();
-  $("tabs").replaceChildren(...S.screens.map((s, i) =>
-    el("button", { "aria-current": i === screen && "page", onclick: () => { screen = i; draw(); } }, s.name)));
-  // Numbers and charts that come together share a row.
-  const parts = [];
-  let row, last;
-  S.screens[screen].blocks.forEach((b, i) => {
-    const part = el("section", {}, ...blocks[b.type](b, `${screen}.${i}`));
-    if (b.type !== "number" && b.type !== "chart") {
-      last = null;
-      parts.push(part);
-      return;
-    }
-    if (last !== b.type) parts.push(row = el("div", { class: `row ${b.type}s` }));
-    last = b.type;
-    row.append(part);
-  });
-  $("main").replaceChildren(...parts);
+  if (S.locked) return unlock();
+  screen = S.at;
+  $("tabs").replaceChildren(...tabs.map(([s, i]) =>
+    el("button", { "aria-current": i === screen && "page", onclick: () => goTo(i) }, s.name)));
+  drawScreen(S.screen);
+  if (S.permission?.answer === null && !wondered) {
+    wondered = true;
+    setTimeout(permission);
+  }
 }
-const addButton = data => el("button", { class: "main-button add", onclick: () => edit(data) }, `Add ${words(data)}`);
+const addButton = (data, start) => el("button", { class: "main-button add", onclick: () => edit(data, null, start) }, `Add ${words(data)}`);
 
 const nothing = (b, q) => q ? `No ${words(b.data)} matches your search.`
   : b.filtered && S.records[b.data].length ? "Nothing here right now." : `No ${words(b.data)} yet. Add the first one.`;
@@ -286,8 +457,10 @@ const listBar = (b, key, fill) => el("div", { class: "bar" },
     "aria-label": "Search", oninput: e => { queries[key] = e.target.value; fill(); } }), addButton(b.data));
 const matches = (b, key) => {
   const q = fold(queries[key] ?? "").trim();
-  return [q, rows(b).filter(r => !q || b.search.some(f => fold(r.values[f] ?? "").includes(q)))];
+  return [q, rows(b).filter(r => !q || b.search.some(f => fold(show(b.data, r, f)).includes(q)))];
 };
+/** What happens when a record is chosen: the app's own action, or its form. */
+const pick = (b, id) => b.click != null ? call("/api/click", { action: b.click, data: b.data, id }) : edit(b.data, id);
 function tick(data, r, name) {
   return el("input", { type: "checkbox", "aria-label": `${label(name)}: ${title(data, r)}`, checked: r.values[name] === "yes",
     onclick: e => e.stopPropagation(),
@@ -309,7 +482,7 @@ const blocks = {
         const bar = el("i");
         bar.style.left = `${(Math.min(v, 0) - low) / size * 100}%`;
         bar.style.width = `${Math.abs(v) / size * 100}%`;
-        return [el("dt", { title: name }, name), el("dd", { title: `${name}: ${num(v)}` }, el("span", { class: "track" }, bar), el("b", {}, num(v)))];
+        return [el("dt", { title: name }, name), el("dd", { title: `${name}: ${num(v, b.money)}` }, el("span", { class: "track" }, bar), el("b", {}, num(v, b.money)))];
       })) : el("p", { class: "note" }, "Nothing to show yet."))];
   },
   cards(b, key) {
@@ -319,7 +492,7 @@ const blocks = {
       grid.replaceChildren(...list.map(r => {
         const lit = b.highlight.filter(h => r.calcs[h]);
         const [first, ...rest] = b.columns;
-        return el("button", { class: `card${lit.length ? " lit" : ""}`, onclick: () => edit(b.data, r.id) },
+        return el("button", { class: `card${lit.length ? " lit" : ""}`, onclick: () => pick(b, r.id) },
           el("b", {}, show(b.data, r, first) || `Untitled ${words(b.data)}`), ...lines(b.data, r, rest),
           ...lit.map(h => el("em", { class: "tag" }, label(h))));
       }));
@@ -354,17 +527,24 @@ const blocks = {
               onclick: e => { if (field && e.target === e.currentTarget) edit(b.data, null, { [b.by]: date }); } },
               el("span", {}, String(d.getDate())),
               ...list.filter(r => (r.values[b.by] ?? r.calcs[b.by]) === date).map(r =>
-                el("button", { onclick: () => edit(b.data, r.id) }, b.columns.slice(0, 2).filter(c => c !== b.by).map(c => show(b.data, r, c)).filter(Boolean).join(" · ") || `Untitled ${words(b.data)}`)));
+                el("button", { onclick: () => pick(b, r.id) }, b.columns.slice(0, 2).filter(c => c !== b.by).map(c => show(b.data, r, c)).filter(Boolean).join(" · ") || `Untitled ${words(b.data)}`)));
           })));
     };
     fill();
     return [box];
   },
   number(b) {
-    const t = S.totals[b.total];
-    const value = t.value == null ? "–" : typeof t.value === "number" ? num(t.value) : String(t.value);
-    return [el("div", { class: "total" }, el("span", {}, label(b.total)), el("strong", {}, value),
-      t.skipped > 0 && el("small", {}, `${t.skipped} left out: the value isn't a number`))];
+    const value = b.value === "" || b.value == null ? "–" : typeof b.value === "number" ? num(b.value, b.money) : b.value;
+    return [el("div", { class: "total" }, el("span", {}, b.title), el("strong", {}, value),
+      b.skipped > 0 && el("small", {}, `${b.skipped} left out: the value isn't a number`))];
+  },
+  rows(b) {
+    const cells = r => r.map(v => v.length > 300 ? `${v.slice(0, 300)}…` : v);
+    if (!b.rows.length) return [el("div", { class: "empty" }, "Nothing here right now.")];
+    if (b.cards) return [el("div", { class: "grid" }, ...b.rows.map(r => el("div", { class: "card" },
+      ...cells(r).map((v, i) => i ? v && el("span", {}, `${label(b.columns[i])}: ${v}`) : el("b", {}, v)))))];
+    return [el("div", { class: "scroll" }, el("table", { class: "still" }, el("thead", {}, el("tr", {}, ...b.columns.map(c => el("th", {}, label(c))))),
+      el("tbody", {}, ...b.rows.map(r => el("tr", {}, ...cells(r).map(v => el("td", {}, v)))))))];
   },
   board(b) {
     const options = S.data[b.data].fields.find(f => f.name === b.by).options;
@@ -392,16 +572,16 @@ const blocks = {
   },
   table(b, key) {
     const kinds = Object.fromEntries(S.data[b.data].fields.map(f => [f.name, f.kind]));
-    const cls = c => kinds[c] === "number" ? "num" : null;
+    const cls = c => ["number", "money"].includes(kinds[c]) || S.data[b.data].money.includes(c) ? "num" : null;
     const body = el("tbody");
     const none = el("div", { class: "empty" });
     const fill = () => {
       const [q, list] = matches(b, key);
       body.replaceChildren(...list.map(r => {
         const lit = b.highlight.filter(h => r.calcs[h]);
-        return el("tr", { class: lit.length > 0 && "lit", onclick: () => edit(b.data, r.id) },
-          ...b.columns.map((c, i) => i ? el("td", { class: cls(c) }, kinds[c] === "check" ? tick(b.data, r, c) : show(b.data, r, c))
-            : el("td", { class: cls(c) }, kinds[c] === "check" && tick(b.data, r, c), el("button", {}, show(b.data, r, c) || `Untitled ${words(b.data)}`),
+        return el("tr", { class: lit.length > 0 && "lit", onclick: () => pick(b, r.id) },
+          ...b.columns.map((c, i) => i ? el("td", { class: cls(c) }, kinds[c] === "check" ? tick(b.data, r, c) : shown(b.data, r, c))
+            : el("td", { class: cls(c) }, kinds[c] === "check" && tick(b.data, r, c), el("button", {}, shown(b.data, r, c) || `Untitled ${words(b.data)}`),
               ...lit.map(h => el("span", { class: "tag" }, label(h))))));
       }));
       none.hidden = list.length > 0;
@@ -417,13 +597,14 @@ const lines = (data, r, names) => names.map(c => [c, show(data, r, c)]).filter((
   .map(([c, t]) => {
     const kind = kindOf(data, c);
     if (kind === "check") return el("span", {}, `${t} ${label(c)}`);
+    if (kind === "image" && fileUrl(r.values[c])) return el("img", { class: "cover", src: fileUrl(r.values[c]), alt: label(c), loading: "lazy" });
     // A number or a date alone doesn't say what it is.
-    const alone = !kind || kind === "number" || (kind === "date" && c !== "date");
+    const alone = !kind || kind === "number" || kind === "money" || (kind === "date" && c !== "date");
     return el("span", {}, alone ? `${label(c)}: ${t}` : t);
   });
 function card(b, r) {
   const [first, ...rest] = b.columns;
-  return el("button", { class: "card", draggable: "true", onclick: () => edit(b.data, r.id),
+  return el("button", { class: "card", draggable: "true", onclick: () => pick(b, r.id),
     ondragstart: e => e.dataTransfer.setData("text/plain", String(r.id)) },
     el("b", {}, show(b.data, r, first) || `Untitled ${words(b.data)}`),
     ...lines(b.data, r, rest.filter(c => c !== b.by && kindOf(b.data, c) !== "long")));
@@ -437,6 +618,14 @@ function input(f, value) {
     s.value = value || f.options[0];
     return s;
   }
+  if (f.kind === "one") {
+    const list = S.records[f.target].map(r => [String(r.id), title(f.target, r)]).sort((a, b) => a[1].localeCompare(b[1]));
+    if (value && !list.some(([id]) => id === value)) list.unshift([value, value]);
+    const s = el("select", name, el("option", { value: "" }, "None"), ...list.map(([id, t]) => el("option", { value: id }, t)));
+    s.value = value ?? "";
+    return s;
+  }
+  if (isMedia(f.kind)) return fileInput(f.kind, value, name);
   if (f.kind === "check") return el("input", { ...name, type: "checkbox", value: "yes", checked: value === "yes" });
   if (f.kind === "long") {
     const t = el("textarea", name);
@@ -446,21 +635,46 @@ function input(f, value) {
   // Anything can be typed, so a date that isn't a date stays visible as text.
   const date = f.kind === "date" && (!value || /^\d{4}-\d{2}-\d{2}$/.test(value));
   return el("input", { ...name, type: date ? "date" : f.kind === "phone" ? "tel" : "text",
-    inputmode: { number: "decimal", email: "email" }[f.kind], autocomplete: "off", value: value ?? "" });
+    inputmode: { number: "decimal", money: "decimal", email: "email" }[f.kind], autocomplete: "off", value: value ?? "" });
 }
-function form(data, values, onsave, kids) {
+/** Keeps the file inside the encrypted data as soon as it is chosen. */
+function fileInput(kind, value, name = {}, onset) {
+  const box = el("div", { class: "file" });
+  const set = v => {
+    const url = fileUrl(v);
+    const picker = el("input", { type: "file", hidden: true, accept: kind === "file" ? null : `${kind}/*`, onchange: async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const { file } = await send(`/api/upload?name=${encodeURIComponent(f.name)}`, f);
+        set(file);
+        onset?.(file);
+      } catch (x) { complain(trouble(x)); }
+    } });
+    box.replaceChildren(el("input", { ...name, type: "hidden", value: v ?? "" }), picker,
+      ...[url && kind === "image" && el("img", { src: url, alt: "" }),
+        url && kind === "video" && el("video", { src: url, controls: true }),
+        url && kind === "audio" && el("audio", { src: url, controls: true }),
+        url && kind === "file" && el("button", { class: "plain", type: "button", onclick: () => el("a", { href: url, download: "" }).click() }, "Save it"),
+        el("button", { class: "plain", type: "button", onclick: () => picker.click() }, url ? "Change" : `Choose ${kind === "image" || kind === "audio" ? "an" : "a"} ${kind}`),
+        url && el("button", { class: "plain danger", type: "button", onclick: () => { set(""); onset?.(""); } }, "Remove")].filter(Boolean));
+  };
+  set(value);
+  return box;
+}
+function form(data, values, onsave, kids, hidden) {
   const f = el("form", { onsubmit: async e => {
     e.preventDefault();
     const out = Object.fromEntries(new FormData(f));
     for (const x of fieldsOf(data)) if (x.kind === "check") out[x.name] ??= "no";
     // A date that came filled in only counts when it is what the record is about.
-    const own = fieldsOf(data).filter((x, i) => x.kind !== "choice" && x.kind !== "check" && (x.name !== "date" || i === 0));
-    if (own.length && !own.some(x => out[x.name].trim())) return complain("Fill in at least one field.");
+    const own = fieldsOf(data).filter((x, i) => x.kind !== "choice" && x.kind !== "check" && x.name !== hidden && (x.name !== "date" || i === 0));
+    if (!hidden && own.length && !own.some(x => out[x.name]?.trim())) return complain("Fill in at least one field.");
     const button = f.querySelector("[type=submit]");
     button.disabled = true;
     await onsave(out, f);
     button.disabled = false;
-  } }, ...fieldsOf(data).map(x => el("label", { class: x.kind === "check" && "check" }, el("span", {}, label(x.name)), input(x, values[x.name]))), ...kids);
+  } }, ...fieldsOf(data).filter(x => x.name !== hidden).map(x => el(isMedia(x.kind) ? "div" : "label", { class: x.kind === "check" ? "check" : isMedia(x.kind) && "label" }, el("span", {}, label(x.name)), input(x, values[x.name]))), ...kids);
   return f;
 }
 const blank = data => Object.fromEntries(fieldsOf(data).filter(f => f.name === "date").map(f => [f.name, today()]));
@@ -484,22 +698,34 @@ function edit(data, id, start) {
 function many(data, id, f) {
   const box = el("div");
   const fill = () => {
-    const mine = S.records[f.target].filter(r => r.owners[data] === id).reverse();
-    const [first, ...rest] = fieldsOf(f.target);
+    const mine = S.records[f.target].filter(r => f.link && r.values[f.link] ? r.values[f.link] === String(id) : r.owners[data] === id).reverse();
+    const [first, ...rest] = fieldsOf(f.target).filter(x => x.name !== f.link);
     box.replaceChildren(el("h3", {}, label(f.name)),
       ...mine.map(r => el("div", { class: "item" },
-        el("div", {}, el("p", {}, show(f.target, r, first.name) || `Untitled ${words(f.target)}`),
+        el("div", {}, el("p", {}, shown(f.target, r, first.name) || `Untitled ${words(f.target)}`),
           el("small", {}, rest.map(x => show(f.target, r, x.name)).filter(Boolean).join(" · "))),
         el("button", { type: "button", class: "danger", "aria-label": `Delete ${words(f.target)}`, onclick: async () => {
           if (await ask(`Delete this ${words(f.target)}? This can't be undone.`, "Delete") && await call("/api/delete", { data: f.target, id: r.id })) fill();
         } }, "Delete"))),
       el("div", { class: "sub" }, form(f.target, blank(f.target), async values => {
         if (await call("/api/save", { data: f.target, values, owner: { data, id } })) fill();
-      }, [el("button", { class: "plain", type: "submit" }, `Add ${words(f.target)}`)])));
+      }, [el("button", { class: "plain", type: "submit" }, `Add ${words(f.target)}`)], f.link)));
   };
   fill();
   return box;
 }
 
+
 // The file or the data may have changed outside this window.
-addEventListener("focus", () => { if (S && !document.querySelector("dialog[open]") && document.activeElement.type !== "search") call("/api/state"); });
+addEventListener("focus", () => { if (S && !S.locked && !$("dialog").open && !$("ask").open) call("/api/state"); });
+let heard = 0;
+/** What happened behind the window: the API, or what runs from time to time. */
+async function news() {
+  if (!(S?.live || editor.isOpen()) || S.problem) return;
+  try {
+    const n = await send("/api/news", { log: heard });
+    for (const [i, text] of n.log) { heard = i; editor.print(text); }
+    if (n.changes !== S.changes && !busy && !$("dialog").open) await call("/api/state");
+  } catch (e) { /* the next one will try again */ }
+}
+setInterval(news, 2000);

@@ -1,0 +1,95 @@
+app "Assistant"
+  connects: api.anthropic.com
+  secrets: claude_key
+
+data chat
+  title
+  messages
+
+data message
+  role: user, assistant
+  content: long_text
+
+state current = empty
+state draft = ""
+
+action ask()
+  question = trim(draft)
+  if not question
+    stop "Write something first."
+  history = []
+  if current
+    for m in current.messages
+      history = append(history, {role: m.role, content: m.content})
+  history = append(history, {role: "user", content: question})
+  answer = post("https://api.anthropic.com/v1/messages",
+    timeout: 600,
+    headers: {
+      "x-api-key": claude_key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-beta": "server-side-fallback-2026-07-01"
+    },
+    body: {
+      model: "claude-opus-5-6",
+      max_tokens: 16000,
+      output_config: {effort: "medium"},
+      fallbacks: "default",
+      system: "You are a helpful assistant inside a personal app. Answer in the language of the person.",
+      messages: history
+    })
+  said = ""
+  for block in answer.content
+    if block.type == "text"
+      said += block.text
+  if answer.stop_reason == "refusal" or not said
+    said = "I can't help with this one."
+  if not current
+    current = add chat(title: slice(question, 0, 40))
+  add message(role: "user", content: question, chat: current)
+  add message(role: "assistant", content: said, chat: current)
+  draft = ""
+
+action start()
+  current = empty
+  draft = ""
+
+action choose(c)
+  current = c
+
+style bubble
+  padding: 10 14
+  radius: 14
+  max_width: 78%
+  white_space: pre-wrap
+
+style mine
+  background: accent
+  color: white
+  align_self: flex-end
+
+style theirs
+  background: panel
+  border: 1px solid line
+  align_self: flex-start
+
+theme
+  accent: #c2552d
+  tabs: hidden
+
+screen "Chat" with display: grid, columns: "240px 1fr", gap: 20, height: 100%
+  column with overflow: auto
+    button: "New chat" do start()
+    for c in chat sort id down
+      box with padding: 10 12, background: if current == c then highlight else panel do choose(c)
+        text: c.title
+  column with min_height: 0
+    column with grow: 1, overflow: auto, gap: 8
+      if not current
+        title: "What can I help with?"
+        text: "The first time, Nyx asks for your Claude API key. It stays encrypted on this computer."
+      else
+        for m in current.messages
+          text: m.content as bubble, mine if m.role == "user" else theirs
+    row
+      area: draft, "Write a message. Enter sends it." do ask()
+      button: "Send" do ask()

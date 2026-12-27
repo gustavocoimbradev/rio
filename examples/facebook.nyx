@@ -1,0 +1,50 @@
+app "Page Posts"
+  connects: graph.facebook.com
+  secrets: page_token, page_id
+
+data draft
+  message: long_text
+  link
+  posted: no, yes
+  post_id
+
+state recent = []
+
+action publish(d)
+  if d.posted
+    stop "This one is already on the page."
+  if not d.message
+    stop "Write the message first."
+  what = {message: d.message}
+  if d.link
+    what.link = d.link
+  made = post("https://graph.facebook.com/v27.0/" + page_id + "/feed",
+    headers: {Authorization: "Bearer " + page_token},
+    form: what)
+  d.posted = yes
+  d.post_id = made.id
+  show "Published on the page."
+
+action refresh()
+  answer = get("https://graph.facebook.com/v27.0/" + page_id + "/posts",
+    headers: {Authorization: "Bearer " + page_token},
+    query: {fields: "message,created_time,permalink_url", limit: 10})
+  recent = answer.data
+
+screen "Drafts"
+  cards: draft(message, link, posted) where not posted
+  click: publish
+  text: "Click a draft to publish it. Add new ones with the button above." with color: muted
+
+screen "On the page"
+  button: "Load the latest posts" do refresh()
+  for p in recent
+    box
+      text: p.message
+      row
+        text: format(p.created_time, "DD/MM/YYYY HH:mm") with color: muted, size: 13
+        link: "Open" to p.permalink_url
+
+screen "Setup"
+  text: """In developers.facebook.com, create an app and generate a Page access token with the permissions pages_manage_posts and pages_read_engagement.
+Then open File, Keys for services, and paste the token and the ID of your page."""

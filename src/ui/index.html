@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="google" content="notranslate">
 <title>Nyx</title>
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
@@ -21,6 +21,7 @@
     <button data-do="close" aria-label="Close" tabindex="-1"><svg viewBox="0 0 10 10"><path d="M0 0 10 10M10 0 0 10"/></svg></button>
   </div>
 </header>
+<div id="body">
 <nav id="tabs" aria-label="Screens" hidden></nav>
 <div id="work">
   <section id="code" aria-label="Code" hidden>
@@ -44,11 +45,14 @@
   </section>
   <main id="main"></main>
 </div>
+</div>
 <dialog id="dialog"></dialog>
 <dialog id="ask"></dialog>
-<input type="file" id="file" accept=".db" hidden>
-<div id="message" role="alert" hidden></div>
+<input type="file" id="file" accept=".nyxdata" hidden>
+<div id="message" role="alert" popover="manual" hidden></div>
+<div id="progress" aria-hidden="true"></div>
 <script src="/app.js"></script>
+<script src="/parts.js"></script>
 <script src="/editor.js"></script>
 </body>
 </html>

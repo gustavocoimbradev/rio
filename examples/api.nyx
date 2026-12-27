@@ -1,0 +1,81 @@
+app "Tasks API"
+  api: 8080
+
+data task
+  title, due_date
+  done: no, yes
+  late = not done and due_date < today
+
+function public_task(t)
+  return {id: t.id, title: t.title, due_date: t.due_date, done: t.done, late: t.late}
+
+function wanted(which)
+  return find(task, number(which))
+
+route GET /status public
+  return {name: "Tasks API", tasks: count(task), open: count(task where not done)}
+
+route GET /tasks
+  list = []
+  for t in task where (request.query.open != "yes" or not done) sort due_date
+    list = append(list, public_task(t))
+  return list
+
+route GET /tasks/:id
+  t = wanted(id)
+  if not t
+    return reply(404, {error: "There is no task " + id})
+  return public_task(t)
+
+route POST /tasks
+  title = trim(text(request.body.title))
+  if not title
+    return reply(400, {error: "Send a title."})
+  if length(title) > 200
+    return reply(400, {error: "The title is too long."})
+  t = add task(title: title, due_date: date(request.body.due_date))
+  log "Task created by " + request.ip + ": " + title
+  return reply(201, public_task(t))
+
+route PATCH /tasks/:id
+  t = wanted(id)
+  if not t
+    return reply(404, {error: "There is no task " + id})
+  if request.body.title
+    t.title = trim(text(request.body.title))
+  if request.body.due_date
+    t.due_date = date(request.body.due_date)
+  if request.body.done != empty
+    t.done = request.body.done
+  return public_task(t)
+
+route DELETE /tasks/:id
+  t = wanted(id)
+  if not t
+    return reply(404, {error: "There is no task " + id})
+  delete t
+  return reply(204)
+
+screen "Tasks"
+  row
+    number: "Open", count(task where not done)
+    number: "Late", count(task where late)
+  table: task(title, due_date, done)
+  sort: due_date
+  highlight: late
+
+screen "How to use"
+  title: "This app answers other programs"
+  text: "It listens on port 8080 of this computer. The key is in File, API key. Every address needs it, except /status."
+  code: """curl http://localhost:8080/status
+
+curl -H "Authorization: Bearer YOUR_KEY" http://localhost:8080/tasks
+
+curl -H "Authorization: Bearer YOUR_KEY" http://localhost:8080/tasks?open=yes
+
+curl -H "Authorization: Bearer YOUR_KEY" -H "Content-Type: application/json" -d "{\"title\": \"Call the bank\", \"due_date\": \"2027-01-15\"}" http://localhost:8080/tasks
+
+curl -H "Authorization: Bearer YOUR_KEY" -H "Content-Type: application/json" -d "{\"done\": true}" -X PATCH http://localhost:8080/tasks/1
+
+curl -H "Authorization: Bearer YOUR_KEY" -X DELETE http://localhost:8080/tasks/1
+"""

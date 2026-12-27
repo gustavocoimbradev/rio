@@ -1,10 +1,11 @@
 //! The app's own window on Windows. The page talks to Nyx directly, without a network port.
 
 use crate::program;
-use crate::server::{respond, Opened};
+use crate::server::{self, Opened};
+use crate::session::lock;
 use std::borrow::Cow;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
@@ -13,13 +14,9 @@ use tao::window::{Icon, ResizeDirection, Theme, WindowBuilder};
 use wry::http::{Method, Response};
 use wry::{NewWindowResponse, PageLoadEvent, WebContext, WebViewBuilder, WebViewBuilderExtWindows};
 
-enum Ask {
+enum News {
     Show,
     Message(String),
-}
-
-fn lock(opened: &Mutex<Opened>) -> MutexGuard<'_, Opened> {
-    opened.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 pub fn problem(text: &str) {
@@ -37,11 +34,11 @@ fn safe_name(title: &str) -> String {
 /// Everything about this program, ready to be written with an app inside.
 fn build_program(opened: &Mutex<Opened>) -> Result<Vec<u8>, String> {
     let nyx = std::env::current_exe().and_then(std::fs::read).map_err(|e| format!("Could not read Nyx: {e}"))?;
-    Ok(program::build(&nyx, lock(opened).to_share()?))
+    Ok(program::build(&nyx, &lock(opened).to_share()?))
 }
 
 pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
-    let events = EventLoopBuilder::<Ask>::with_user_event().build();
+    let events = EventLoopBuilder::<News>::with_user_event().build();
     let icon = |size: u32| Icon::from_resource(1, Some(tao::dpi::PhysicalSize::new(size, size))).ok();
     let window = WindowBuilder::new()
         .with_title(opened.name())
@@ -61,22 +58,32 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
     let back = if window.theme() == Theme::Dark { (18, 18, 17, 255) } else { (244, 243, 240, 255) };
     let page = WebViewBuilder::new_with_web_context(&mut context)
         .with_background_color(back)
-        .with_custom_protocol("nyx".into(), move |_, req| {
-            let get = req.method() == Method::GET;
-            let (code, kind, body) = respond(&mut lock(&for_page), get, req.uri().path(), req.body());
-            Response::builder()
-                .status(code)
-                .header("Content-Type", kind)
-                .header("Cache-Control", "no-store")
-                .body(Cow::Owned(body))
-                .expect("valid response")
+        // Each request has its own thread, so waiting for the internet doesn't stop the window.
+        .with_asynchronous_custom_protocol("nyx".into(), move |_, req, answer| {
+            let opened = for_page.clone();
+            std::thread::spawn(move || {
+                let (head, body) = req.into_parts();
+                let text = |v: &wry::http::HeaderValue| v.to_str().unwrap_or("").to_string();
+                let ask = server::Ask {
+                    get: head.method == Method::GET,
+                    path: head.uri.path_and_query().map_or("/", |p| p.as_str()).to_string(),
+                    headers: head.headers.iter().map(|(k, v)| (k.to_string(), text(v))).collect(),
+                    body,
+                };
+                let done = server::respond(&opened, &ask);
+                let mut out = Response::builder().status(done.status);
+                for (k, v) in done.headers {
+                    out = out.header(k, v);
+                }
+                answer.respond(out.body(Cow::<[u8]>::Owned(done.body)).expect("valid response"));
+            });
         })
         .with_ipc_handler(move |req| {
-            let _ = to_loop.send_event(Ask::Message(req.into_body()));
+            let _ = to_loop.send_event(News::Message(req.into_body()));
         })
         .with_on_page_load_handler(move |event, _| {
             if let PageLoadEvent::Finished = event {
-                let _ = on_load.send_event(Ask::Show);
+                let _ = on_load.send_event(News::Show);
             }
         })
         // The window only ever shows the app.
@@ -84,6 +91,8 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_browser_accelerator_keys(false)
         .with_devtools(false)
+        // The browser inside must not offer to remember what is typed, like passwords.
+        .with_general_autofill_enabled(false)
         .with_hotkeys_zoom(true)
         .with_url("nyx://localhost/")
         .build(&window)
@@ -111,11 +120,11 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
             Event::WindowEvent { event: WindowEvent::Focused(true), .. } => {
                 let _ = page.focus();
             }
-            Event::UserEvent(Ask::Show) => {
+            Event::UserEvent(News::Show) => {
                 window.set_visible(true);
                 window.set_focus();
             }
-            Event::UserEvent(Ask::Message(m)) => {
+            Event::UserEvent(News::Message(m)) => {
                 let say = |text: &str, bad: bool| {
                     let text = serde_json::Value::from(text);
                     let _ = page.evaluate_script(&format!("say({text}, {bad})"));
@@ -150,17 +159,15 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         }
                     }
                     "export" => {
-                        let copy = match lock(&opened).copy() {
-                            Ok(c) => c,
-                            Err(e) => return say(&e, true),
-                        };
+                        // Already encrypted with the password the person chose.
+                        let Some(copy) = lock(&opened).parcel.take() else { return };
                         let name = safe_name(&window.title());
                         let day = chrono::Local::now().format("%Y-%m-%d");
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
                             .set_title("Save a copy of your data")
-                            .add_filter("Nyx data", &["db"])
-                            .set_file_name(format!("{name} {day}.db"))
+                            .add_filter("Nyx data", &["nyxdata"])
+                            .set_file_name(format!("{name} {day}.nyxdata"))
                             .save_file();
                         if let Some(file) = file {
                             match std::fs::write(&file, copy) {
@@ -191,18 +198,15 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
                             .set_title("Restore a copy of your data")
-                            .add_filter("Nyx data", &["db"])
+                            .add_filter("Nyx data", &["nyxdata"])
                             .pick_file();
                         if let Some(file) = file {
-                            let done = std::fs::read(&file)
-                                .map_err(|e| format!("Could not read the copy: {e}"))
-                                .and_then(|bytes| lock(&opened).restore(&bytes));
-                            match done {
-                                Ok(()) => {
-                                    let _ = page.evaluate_script("call('/api/state')");
-                                    say("Copy restored. The previous data was kept in the data folder.", false);
+                            match std::fs::read(&file) {
+                                Ok(bytes) => {
+                                    lock(&opened).parcel = Some(bytes);
+                                    let _ = page.evaluate_script("openCopy()");
                                 }
-                                Err(e) => say(&e, true),
+                                Err(e) => say(&format!("Could not read the copy: {e}"), true),
                             }
                         }
                     }

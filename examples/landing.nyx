@@ -1,0 +1,114 @@
+app "Studio Page"
+
+state plan = "Monthly"
+state open_question = 0
+
+function price(base)
+  if plan == "Yearly"
+    return "$" + round(base * 12 * 0.8) + " a year"
+  return "$" + base + " a month"
+
+theme
+  accent: #5b4bdb
+  background: #f7f6ff
+  font: "Georgia, serif"
+  radius: 14
+  tabs: hidden
+
+style hero
+  position: relative
+  overflow: hidden
+  padding: 64 48
+  radius: 24
+  color: white
+  background: "linear-gradient(135deg, #5b4bdb, #c04bdb 60%, #ff8a5c)"
+  phone_padding: 36 24
+
+style bubble
+  position: absolute
+  right: -60
+  top: -60
+  width: 260
+  height: 260
+  radius: 50%
+  background: "rgba(255, 255, 255, .14)"
+
+style big
+  size: 46
+  weight: 700
+  line_height: 1.1
+  max_width: 560
+  phone_size: 32
+
+style plan_card
+  padding: 28
+  background: panel
+  border: 1px solid line
+  transition: "transform .15s, box-shadow .15s"
+  hover_transform: "translateY(-4px)"
+  hover_shadow: "0 14px 34px rgba(91, 75, 219, .18)"
+
+style badge
+  position: absolute
+  top: -12
+  right: 20
+  padding: 3 12
+  radius: 20
+  size: 12
+  weight: 700
+  background: accent
+  color: white
+
+screen "Home" with max_width: 1040, margin: 0 auto, gap: 36, display: flex, direction: column
+  box as hero
+    box as bubble
+    text: "Design that makes small shops look big." as big
+    text: "Logos, menus and websites, made in a week." with size: 18, opacity: 0.9
+    row with margin_top: 16
+      button: "See the plans" with background: white, color: #5b4bdb do open_question = 0
+      link: "Write to us" to "mailto:hello@example.com" with color: white
+
+  grid with columns: "repeat(3, 1fr)", gap: 16, phone_columns: "1fr"
+    box with grid_column: span 2, min_height: 150, justify: center, phone_grid_column: auto
+      subtitle: "120 shops helped"
+      text: "From bakeries to bike repair." with color: muted
+    box with background: accent, color: white, justify: center, align: center
+      text: "4.9" with size: 40, weight: 700
+      text: "average rating"
+    box
+      subtitle: "One week"
+    box
+      subtitle: "Two rounds of changes"
+    box
+      subtitle: "Files are yours"
+
+  row with justify: center
+    select: plan from ["Monthly", "Yearly"]
+  grid with columns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16, align: stretch
+    box as plan_card
+      subtitle: "Starter"
+      text: price(49) with size: 26, weight: 700
+      text: "A logo and a card."
+    box as plan_card with position: relative, border_color: accent
+      text: "Most chosen" as badge
+      subtitle: "Shop"
+      text: price(99) with size: 26, weight: 700
+      text: "Logo, menu and a one-page website."
+    box as plan_card
+      subtitle: "Chain"
+      text: price(249) with size: 26, weight: 700
+      text: "Everything, for every address."
+
+  column with gap: 8
+    subtitle: "Questions"
+    for q in [
+      {n: 1, ask: "Can I cancel?", answer: "Any time. You keep what was delivered."},
+      {n: 2, ask: "Do you print?", answer: "We send files ready for any print shop."},
+      {n: 3, ask: "How do we talk?", answer: "By email or a weekly call, as you prefer."}
+    ]
+      box with padding: 14 18, cursor: pointer do open_question = if open_question == q.n then 0 else q.n
+        row with justify: space-between
+          text: q.ask with weight: 600
+          text: if open_question == q.n then "−" else "+"
+        if open_question == q.n
+          text: q.answer with color: muted

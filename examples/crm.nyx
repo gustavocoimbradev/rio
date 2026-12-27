@@ -1,0 +1,115 @@
+app "Sales CRM"
+  currency: USD
+
+data company
+  name, website, phone
+  size: Small, Medium, Large
+  people, deals
+  open_value = sum(deals.value where open)
+
+data person
+  name, role, email, phone
+  company: one company
+
+data deal
+  title
+  company: one company
+  value: money
+  stage: New, Qualified, Proposal, Won, Lost
+  close_date
+  owner: Me, Partner
+  activities
+  open = stage in (New, Qualified, Proposal)
+  chance = if stage == New then 0.1 else if stage == Qualified then 0.3 else if stage == Proposal then 0.6 else if stage == Won then 1 else 0
+  weighted = value * chance
+  late = open and close_date < today
+  quiet = open and (count(activities) == 0 or last(activities.date) < today - 10 days)
+
+data activity
+  text, date
+  kind: Call, Email, Meeting, Note
+
+total pipeline = sum(deal.value where open)
+total expected = sum(deal.weighted where open)
+total won_this_month = sum(deal.value where stage == Won and month(close_date) == month(today) and year(close_date) == year(today))
+total win_rate = round(count(deal where stage == Won) / count(deal where not open) * 100)
+
+state looking = empty
+
+action see(d)
+  looking = d
+
+action move(d, stage)
+  d.stage = stage
+  if stage == "Won" or stage == "Lost"
+    d.close_date = today
+  add activity(text: "Moved to " + stage, kind: "Note", deal: d)
+  show d.title + " is now " + stage
+
+action export()
+  list = []
+  for d in deal sort close_date
+    list = append(list, {deal: d.title, company: d.company.name, value: d.value, stage: d.stage, close: d.close_date, owner: d.owner})
+  save_file("deals.csv", csv(list))
+
+theme
+  accent: #2f6fed
+  tabs: side
+
+style soft
+  color: muted
+  size: 13
+
+style pill
+  padding: 2 10
+  radius: 20
+  size: 12
+  weight: 600
+  background: highlight
+
+screen "Dashboard"
+  row
+    number: "Open pipeline", pipeline
+    number: "Expected", expected
+    number: "Won this month", won_this_month
+    number: "Win rate", if count(deal where not open) > 0 then win_rate + "%" else "–"
+  row
+    chart: sum(deal.value where open) by stage
+    chart: sum(deal.value where stage == Won) by month(close_date)
+  subtitle: "Needs attention"
+  grid with columns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12
+    for d in deal where late or quiet sort close_date
+      box do see(d)
+        row with justify: space-between
+          text: d.title with weight: 600
+          text: if d.late then "Late" else "Quiet" as pill
+        text: d.company.name + " · " + money(d.value) as soft
+  dialog: looking, looking.title
+    text: looking.company.name + " · " + money(looking.value) + " · " + looking.stage as soft
+    for a in looking.activities sort date down limit 5
+      text: a.date + "  " + a.kind + ": " + a.text
+    row
+      button: "Won" do move(looking, "Won")
+      button: "Lost" with background: danger do move(looking, "Lost")
+      space
+      button: "Open" with background: panel, color: ink, border: 1px solid line do open looking
+
+screen "Deals"
+  board: deal(title, company, value, owner) by stage where stage != Lost
+
+screen "All deals"
+  row
+    space
+    button: "Export to a spreadsheet" do export()
+  table: deal(title, company, value, stage, close_date, owner)
+  search: title
+  sort: close_date
+  highlight: late
+
+screen "Companies"
+  table: company(name, size, open_value, phone)
+  search: name
+
+screen "People"
+  table: person(name, company, role, email, phone)
+  search: name, email

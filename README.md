@@ -8,9 +8,9 @@ A small language for personal apps, made to be written by AI.
 
 </div>
 
-Tell an AI what you need, save the `.nyx` file it gives you and double-click it. Your app opens in its own window, with your data kept on your computer. No project to set up, no database, no hosting.
+Tell an AI what you need, save the `.nyx` file it gives you and double-click it. Your app opens in its own window, with your data encrypted on your computer. No project to set up, no database, no hosting.
 
-Nyx exists so that anyone can have their own simple tools, like a to-do list, a budget or a client tracker, without learning to program. It is a working prototype.
+Nyx exists so that anyone can have their own tools without learning to program, from a notepad to a CRM: screens with any layout, calculations, pictures and videos, services like Claude or WhatsApp, and even an API of their own. It is a working prototype.
 
 ## Install
 
@@ -22,15 +22,12 @@ irm https://raw.githubusercontent.com/gustavocoimbradev/nyx/main/install.ps1 | i
 
 ## Create an app
 
-Send this to Claude, ChatGPT or another AI, changing the last part to what you want:
+Send this to Claude, ChatGPT or another AI:
 
 ```text
-Create an app for me in Nyx. Read how the language works first:
 https://github.com/gustavocoimbradev/nyx/blob/main/LANGUAGE.md
-Then give me a single .nyx file to download.
 
-I want to take care of my house plants: name, place in the house and the
-dates I watered them. Show me which ones I haven't watered in 7 days.
+{{ Write here what you want }}
 ```
 
 Or start from one of the [ready-made examples](examples).

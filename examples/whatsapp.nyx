@@ -1,0 +1,106 @@
+app "WhatsApp Desk"
+  connects: graph.facebook.com
+  secrets: whatsapp_token, phone_number_id, app_secret, verify_token
+  api: 8090
+
+data contact
+  name, phone
+  messages
+  waiting = count(messages where direction == received and not seen) > 0
+
+data message
+  text, date
+  direction: sent, received
+  seen: no, yes
+
+state current = empty
+state draft = ""
+
+action send()
+  if not trim(draft)
+    stop "Write a message first."
+  post("https://graph.facebook.com/v27.0/" + phone_number_id + "/messages",
+    headers: {Authorization: "Bearer " + whatsapp_token},
+    body: {
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: current.phone,
+      type: "text",
+      text: {body: draft}
+    })
+  add message(text: draft, direction: "sent", seen: yes, contact: current)
+  draft = ""
+
+action choose(c)
+  current = c
+  for m in c.messages where not seen
+    m.seen = yes
+
+route GET /webhook public
+  if request.query["hub.verify_token"] != verify_token
+    return reply(403, "Wrong token")
+  return request.query["hub.challenge"]
+
+route POST /webhook public
+  if request.headers["x-hub-signature-256"] != "sha256=" + hmac_sha256(app_secret, request.text)
+    return reply(401, "Wrong signature")
+  for entry in request.body.entry
+    for change in entry.changes
+      for m in change.value.messages
+        if m.type != "text"
+          continue
+        who = (contact where phone == m.from)[0]
+        if not who
+          who = add contact(name: m.from, phone: m.from)
+        add message(text: m.text.body, direction: "received", contact: who)
+  return "ok"
+
+style bubble
+  padding: 8 12
+  radius: 12
+  max_width: 75%
+  white_space: pre-wrap
+
+style mine
+  background: #d9fdd3
+  color: #111
+  align_self: flex-end
+
+style theirs
+  background: panel
+  border: 1px solid line
+  align_self: flex-start
+
+theme
+  accent: #128c7e
+
+screen "Messages" with display: grid, columns: "260px 1fr", gap: 20, height: 100%
+  column with overflow: auto, gap: 6
+    for c in contact sort name
+      box with padding: 10 12, background: if current == c then highlight else panel do choose(c)
+        text: c.name with weight: 600
+        text: if c.waiting then "New message" else c.phone with size: 13, color: muted
+  column with min_height: 0
+    if not current
+      text: "Choose a contact." with color: muted
+    else
+      subtitle: current.name
+      column with grow: 1, overflow: auto, gap: 6
+        for m in current.messages
+          text: m.text as bubble, mine if m.direction == "sent" else theirs
+      row
+        input: draft, "Message" do send()
+        button: "Send" do send()
+
+screen "Contacts"
+  table: contact(name, phone)
+  search: name, phone
+
+screen "Setup"
+  title: "Connect your WhatsApp Business number"
+  text: """1. In developers.facebook.com, create an app with the WhatsApp product.
+2. In this app, open File, Keys for services, and paste: the access token, the phone number ID, the app secret and a verify token that you invent.
+3. Save contacts with the full number, only digits, like 5511999990000.
+4. To receive messages, Meta has to reach this computer. Use a tunnel that gives an https address to port 8090, and in the WhatsApp settings of your Meta app set the webhook to that address followed by /webhook, with the same verify token.
+
+Sending works without step 4. A text can only start a conversation in the 24 hours after the person wrote to you. Before that, Meta requires an approved template."""
