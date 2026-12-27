@@ -1,30 +1,44 @@
 <div align="center">
 
-<img src="assets/nyx.svg" width="88" alt="">
+<img src="assets/banner.svg" width="100%" alt="Nyx. Made for vibe coders.">
 
-# Nyx
+### Your ideas, running as apps.
 
-**Made for vibe coders.**
+A CRM, a budget, a planner, that tool nobody sells.<br>
+Describe it to an AI, save one file, double-click. Done.
 
-A small language for personal apps, made to be written by AI.
+<a href="https://github.com/gustavocoimbradev/nyx/releases/latest/download/nyx.exe"><img src="assets/download.svg" height="54" alt="Download for Windows"></a>
+
+<sub>Free · Windows 10 and 11 · No administrator rights needed</sub>
 
 </div>
 
-Tell an AI what you need, save the `.nyx` file it gives you and double-click it. Your app opens in its own window, with your data encrypted on your computer. No project to set up, no database, no hosting.
+## Why Nyx
 
-Nyx exists so that anyone can have their own tools without learning to program, from a notepad to a CRM: screens with any layout, calculations, pictures and videos, services like Claude or WhatsApp, and even an API of their own. It is a working prototype.
+| | |
+|---|---|
+| 💬 **You say it, AI writes it** | The language was made for AI to write and for you to read. |
+| 📄 **One file, one app** | No project to set up, no database, no hosting, no subscription. |
+| 🔒 **Your data is yours** | Encrypted, on your computer, and it works offline. |
+| ⚡ **Live editor** | Change the code and see the app change as you type. |
+| 🎁 **Share it as a program** | Turn your app into an `.exe` and send it to anyone. |
+| 🧩 **Room to grow** | Any layout, calculations, pictures, videos, online services, even its own API. |
 
 ## Install
 
-On Windows 10 or 11, open **PowerShell**, paste this and press Enter:
+**With the installer:** [download `nyx.exe`](https://github.com/gustavocoimbradev/nyx/releases/latest/download/nyx.exe), open it and click **Install**.
+
+**Or with one command:** open PowerShell, paste this and press Enter.
 
 ```powershell
 irm https://raw.githubusercontent.com/gustavocoimbradev/nyx/main/install.ps1 | iex
 ```
 
-## Create an app
+<sub>Nyx isn't digitally signed yet, so Windows may show a warning.</sub>
 
-Send this to Claude, ChatGPT or another AI:
+## Make your first app
+
+**1.** Send this to Claude, ChatGPT or another AI:
 
 ```text
 https://github.com/gustavocoimbradev/nyx/blob/main/LANGUAGE.md
@@ -32,4 +46,33 @@ https://github.com/gustavocoimbradev/nyx/blob/main/LANGUAGE.md
 {{ Write here what you want }}
 ```
 
-Or start from one of the [ready-made examples](examples).
+**2.** In Nyx, click **New project** and paste the code you got.
+
+**3.** Click **Save**. Your app is ready.
+
+## This is a whole app
+
+```text
+app "My Clients"
+  currency: USD
+
+data client
+  name, phone, value
+  stage: Lead, Talking, Won
+
+screen "Pipeline"
+  number: "Won", sum(client.value where stage == Won)
+  board: client(name, value) by stage
+
+screen "Clients"
+  table: client(name, phone, stage)
+  search: name
+```
+
+A board to drag cards, a list with search, forms, totals and encrypted data, in 11 lines.
+
+<div align="center">
+
+**[See 36 ready-made apps](examples)** &nbsp;·&nbsp; **[Read the language guide](LANGUAGE.md)**
+
+</div>

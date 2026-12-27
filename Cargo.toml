@@ -2,7 +2,7 @@
 name = "nyx"
 version = "0.3.4"
 edition = "2021"
-description = "Describe a personal app in one file and run it on your computer"
+description = "Made for vibe coders. Describe an app, save one file, double-click."
 publish = false
 
 [dependencies]
