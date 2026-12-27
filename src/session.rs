@@ -74,6 +74,9 @@ pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 
 pub const CLOSED: &str = "Open your data first.";
 
+/// Each session counts its changes from a number of its own, so a page that saw another one always gets the data again.
+static FIRST: AtomicU64 = AtomicU64::new(1);
+
 impl Session {
     pub fn start(folder: PathBuf, app: App, tag: Tag) -> Result<Arc<Session>, String> {
         let found = home::find(&folder, &tag);
@@ -104,7 +107,7 @@ impl Session {
             gate: Mutex::new(Gate::Choose(vec![])),
             states: Mutex::default(),
             logs: Mutex::default(),
-            changes: AtomicU64::new(1),
+            changes: AtomicU64::new(FIRST.fetch_add(1_000_000, Ordering::Relaxed)),
             handles: Mutex::default(),
             services: Mutex::default(),
         });

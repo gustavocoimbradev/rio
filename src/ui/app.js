@@ -138,7 +138,9 @@ async function call(path, body) {
       if (json.screen && !json.records) Object.assign(json, { records: S.records, data: S.data });
       S = json;
       draw();
-      editor.follow();
+      const followed = editor.follow();
+      // A project that was just created starts with its code showing.
+      if (json.fresh) followed.then(() => editor.see("code"));
     } else if (json.records) S.changes = -1;
     for (const e of json.effects ?? []) await effects[e.do](e);
     return true;
@@ -301,19 +303,28 @@ async function closing() {
 }
 function about() {
   const d = $("dialog");
-  d.replaceChildren(el("h2", {}, `Nyx ${S?.version ?? ""}`),
-    el("p", {}, "Describe a personal app in one file and run it on your computer. Your data never leaves it."),
+  d.replaceChildren(
+    el("div", { class: "about" }, el("img", { src: "/icon.svg", alt: "" }),
+      el("div", {}, el("h2", {}, "Nyx"), el("p", { class: "hub-slogan" }, "Made for vibe coders"))),
+    el("p", { class: "about-lead" }, "Your ideas, running as apps."),
+    el("p", {}, "Say what you need and watch it become a real app: a CRM, a budget, a planner, anything you can describe. No setup, no servers, no subscriptions."),
+    el("p", {}, "Everything runs on your computer. Your data is encrypted, stays with you and works offline, and so does the assistant that writes the code."),
+    el("p", { class: "note" }, `Version ${S?.version ?? ""}`),
     el("div", { class: "actions" },
       el("button", { class: "main-button", onclick: () => d.close() }, "Close"),
       el("button", { class: "plain", onclick: () => call("/api/site", {}) }, "Open the website")));
   d.showModal();
 }
-const ready = () => S && !S.problem && !S.choices && !S.locked;
+const ready = () => S && !S.hub && !S.problem && !S.choices && !S.locked;
+const inApp = () => S && !S.hub;
 const MENUS = {
   File: () => [
-    native && ["Open…", () => tell("open"), "Ctrl+O"],
-    ["Edit this app", () => editor.toggle(), "Ctrl+E"],
-    ["Reload", () => call("/api/state"), "F5"],
+    !S?.program && ["New project…", newProject, "Ctrl+N"],
+    native && !S?.program && ["Open…", openProject, "Ctrl+O"],
+    inApp() && !S.program && ["Close project", closeProject],
+    inApp() && "-",
+    inApp() && !S.program && [editor.label(), () => editor.toggle(), "Ctrl+E"],
+    inApp() && ["Reload", () => call("/api/state"), "F5"],
     native && ready() && !S.program && "-",
     native && ready() && !S.program && ["Create a program to share…", share],
     ready() && "-",
@@ -384,8 +395,8 @@ addEventListener("blur", () => closeMenu());
 addEventListener("keydown", e => {
   const key = (e.ctrlKey ? "Ctrl+" : "") + e.key.toUpperCase();
   const run = { "F5": () => call("/api/state"), "Ctrl+R": () => call("/api/state"),
-    "Ctrl+O": native && (() => tell("open")),
-    "Ctrl+E": () => editor.toggle(), "Ctrl+S": () => editor.save() }[key];
+    "Ctrl+N": !S?.program && newProject, "Ctrl+O": native && !S?.program && openProject,
+    "Ctrl+E": inApp() && !S.program && (() => editor.toggle()), "Ctrl+S": () => editor.save() }[key];
   if (!run) return;
   e.preventDefault();
   if (!document.querySelector("dialog[open]")) run();
@@ -420,7 +431,8 @@ function problem() {
   document.title = "Nyx";
   $("name").textContent = "This app has a problem";
   $("main").replaceChildren(el("div", { class: "choose" },
-    el("p", {}, "Nyx could not open the app. Your data is safe. Fix it in File → Edit this app, or copy the message below and ask your AI. This window updates when the file is fixed."),
+    el("p", {}, S.program ? "Nyx could not open the app. Your data is safe."
+      : "Nyx could not open the app. Your data is safe. Fix it in Code, or open the assistant and ask it to. This window updates when the file is fixed."),
     el("pre", {}, S.problem),
     el("button", { class: "main-button", onclick: async e => {
       await navigator.clipboard.writeText(S.problem);
@@ -434,6 +446,7 @@ function draw() {
   const tabs = (S.screens ?? []).map((s, i) => [s, i]).filter(([s]) => !s.hidden);
   $("tabs").hidden = tabs.length < 2;
   $("main").removeAttribute("class");
+  if (S.hub) return hub();
   if (S.problem) return problem();
   document.title = $("name").textContent = S.app;
   looks.theme(S.theme ?? {});
@@ -721,10 +734,10 @@ addEventListener("focus", () => { if (S && !S.locked && !$("dialog").open && !$(
 let heard = 0;
 /** What happened behind the window: the API, or what runs from time to time. */
 async function news() {
-  if (!(S?.live || editor.isOpen()) || S.problem) return;
+  if (!(S?.live || editor.isOpen()) || S.problem || S.hub) return;
   try {
     const n = await send("/api/news", { log: heard });
-    for (const [i, text] of n.log) { heard = i; editor.print(text); }
+    for (const [i, text] of n.log) { heard = i; editor.note(text); }
     if (n.changes !== S.changes && !busy && !$("dialog").open) await call("/api/state");
   } catch (e) { /* the next one will try again */ }
 }

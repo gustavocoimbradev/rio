@@ -248,7 +248,7 @@ The steps:
 | `stop "Fill in the name."` | Stops and shows the message as a problem |
 | `go "Clients"` | Opens another screen |
 | `open record`, `open new client(name: "Ana")` | Opens the form of a record, or of a new one |
-| `log value` | Writes in the console of File, Edit this app |
+| `log value` | Writes a note under the code, in Code |
 | `copy(text)`, `save_file("list.csv", text)`, `wait(2)` | Copies a text, saves a file where the person chooses, waits some seconds |
 
 Functions can call themselves. One that never ends is stopped.
@@ -505,7 +505,7 @@ Don't write code for these. They are already there, in the File menu or behind e
 - The data is encrypted, and only opens on the computer and for the person that created it. Pictures and files are inside it.
 - A copy of the data is saved and restored with a password. The person can also set a password to open the app.
 - The first time, the person is asked to allow the addresses in `connects` and the `api`.
-- Light and dark, zoom, a search in lists, an editor for the code with a console, and creating a program (`.exe`) to share the app with someone who doesn't have Nyx.
+- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code with an assistant that runs on the computer, and creating a program (`.exe`) to share the app with someone who doesn't have Nyx.
 
 ## What Nyx doesn't have
 

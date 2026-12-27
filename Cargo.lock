@@ -1586,7 +1586,7 @@ dependencies = [
 
 [[package]]
 name = "nyx"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "argon2",
  "base64 0.22.1",
@@ -1594,6 +1594,7 @@ dependencies = [
  "chrono",
  "getrandom 0.3.4",
  "hmac",
+ "libc",
  "rfd",
  "rusqlite",
  "serde_json",

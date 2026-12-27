@@ -23,6 +23,10 @@ pub fn problem(text: &str) {
     rfd::MessageDialog::new().set_title("Nyx").set_level(rfd::MessageLevel::Error).set_description(text).show();
 }
 
+pub fn note(text: &str) {
+    rfd::MessageDialog::new().set_title("Nyx").set_level(rfd::MessageLevel::Info).set_description(text).show();
+}
+
 pub fn pick_app() -> Option<PathBuf> {
     rfd::FileDialog::new().set_title("Open an app").add_filter("Nyx app", &["nyx"]).pick_file()
 }
@@ -37,12 +41,25 @@ fn build_program(opened: &Mutex<Opened>) -> Result<Vec<u8>, String> {
     Ok(program::build(&nyx, &lock(opened).to_share()?))
 }
 
+const ROOMY: LogicalSize<f64> = LogicalSize::new(1180.0, 760.0);
+
+/// Puts the window in the middle of its screen.
+fn center(window: &tao::window::Window) {
+    let Some(screen) = window.current_monitor() else { return };
+    let (all, mine, at) = (screen.size(), window.outer_size(), screen.position());
+    let x = at.x + (all.width as i32 - mine.width as i32) / 2;
+    let y = at.y + (all.height as i32 - mine.height as i32) / 2;
+    window.set_outer_position(tao::dpi::PhysicalPosition::new(x, y.max(at.y)));
+}
+
 pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
     let events = EventLoopBuilder::<News>::with_user_event().build();
+    // The installer is a small window of its own.
+    let small = opened.installing();
     let icon = |size: u32| Icon::from_resource(1, Some(tao::dpi::PhysicalSize::new(size, size))).ok();
     let window = WindowBuilder::new()
         .with_title(opened.name())
-        .with_inner_size(LogicalSize::new(1180.0, 760.0))
+        .with_inner_size(if small { LogicalSize::new(560.0, 720.0) } else { ROOMY })
         .with_min_inner_size(LogicalSize::new(420.0, 320.0))
         .with_decorations(false)
         .with_undecorated_shadow(true)
@@ -52,6 +69,9 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
         .build(&events)
         .map_err(|e| format!("Could not open a window: {e}"))?;
 
+    if small {
+        center(&window);
+    }
     let opened = Arc::new(Mutex::new(opened));
     let (for_page, to_loop, on_load) = (opened.clone(), events.create_proxy(), events.create_proxy());
     let mut context = WebContext::new(Some(folder.join("webview")));
@@ -106,6 +126,8 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
         let _ = &context;
         *flow = ControlFlow::Wait;
         match event {
+            // The model the assistant loaded must not stay in memory after the window is gone.
+            Event::LoopDestroyed => crate::ai::shutdown(),
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 if unsaved {
                     let _ = page.evaluate_script("closing()");
@@ -136,6 +158,10 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                     "close" | "quit" => *flow = ControlFlow::Exit,
                     "unsaved" => unsaved = true,
                     "saved" => unsaved = false,
+                    "roomy" => {
+                        window.set_inner_size(ROOMY);
+                        center(&window);
+                    }
                     "minimize" => window.set_minimized(true),
                     "maximize" => window.set_maximized(!window.is_maximized()),
                     "drag" => {
@@ -150,11 +176,14 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         let _ = page.zoom(zoom);
                     }
                     "open" => {
+                        // The app chosen takes the place of what is open, in this same window.
                         if let Some(file) = pick_app() {
-                            let started = std::env::current_exe()
-                                .and_then(|exe| std::process::Command::new(exe).arg(&file).spawn());
-                            if let Err(e) = started {
-                                say(&format!("Could not open it: {e}"), true);
+                            match server::switch(&opened, file) {
+                                Ok(()) => {
+                                    unsaved = false;
+                                    let _ = page.evaluate_script("location.reload()");
+                                }
+                                Err(e) => say(&e, true),
                             }
                         }
                     }

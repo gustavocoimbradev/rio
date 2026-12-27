@@ -2023,7 +2023,8 @@ fn resolve_all(d: Draft) -> Res<App> {
     Ok(app)
 }
 
-/// Reads one calculation typed in the console, with the same rules as the file.
+/// Reads one calculation alone, with the same rules as the file. The tests ask with it.
+#[cfg(test)]
 pub fn expression(app: &App, text: &str) -> Res<Expr> {
     let mut p = Parser::new(crate::syntax::tokens(text, 1)?, 1);
     let raw = p.full()?;

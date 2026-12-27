@@ -56,7 +56,7 @@ const looks = (() => {
       const made = sheet.cssRules[sheet.insertRule(rule, sheet.cssRules.length)];
       const style = (made.cssRules?.[0] ?? made).style;
       style.setProperty(prop, text);
-      if (!style.length) editor.print(`"${full}" doesn't work with the value "${typeof value === "object" ? value.asset : value}"`, "bad");
+      if (!style.length) editor.note(`"${full}" doesn't work with the value "${typeof value === "object" ? value.asset : value}"`, "bad");
     }
     return cls;
   }

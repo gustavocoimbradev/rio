@@ -4,6 +4,8 @@
 
 # Nyx
 
+**Made for vibe coders.**
+
 A small language for personal apps, made to be written by AI.
 
 </div>

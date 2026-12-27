@@ -1,16 +1,19 @@
 "use strict";
-// The editor for .nyx files, with its own highlighting, checks while typing and a console.
+// The bar of an app that can be changed: its code, with highlighting and checks while typing, or the app itself.
+// The app always shows the code as it is in the editor. Only saving changes the file.
 const editor = (() => {
-  const text = $("text"), log = $("log"), command = $("command");
+  const text = $("text"), log = $("log");
   let saved = null;       // the file as last read or saved
   let revision = null;    // which version of the file `saved` is
   let problem = null;     // { line, message }
   let timer, checks = 0;
-  const history = [];
-  let at = 0;
+  let fresh = new Set();  // the lines the assistant just changed
+  let replacing = false;
+  let view = "app";       // what is on the left: the code or the app
+  let loading = false;
 
   const post = send;
-  const isOpen = () => !$("code").hidden;
+  const isOpen = () => !$("editbar").hidden;
   const dirty = () => saved !== null && text.value !== saved;
   let told = false;
   function tellWindow() {
@@ -67,30 +70,31 @@ const editor = (() => {
     const lines = text.value.split("\n");
     let inside = "";
     long = false;
-    const painted = [], numbers = [];
+    const painted = [];
     lines.forEach((line, i) => {
       if (line.trim() && !line.startsWith(" ")) inside = line.match(/^\w*/)[0];
-      const bad = problem?.line === i + 1;
-      painted.push(el("span", { class: bad && "bad" }, ...paintLine(line, inside)), "\n");
-      numbers.push(el("div", { class: bad && "bad" }, String(i + 1)));
+      const mark = problem?.line === i + 1 ? "bad" : fresh.has(i + 1) && "fresh";
+      // One block for each line: a long line wraps, and its number stays beside its start.
+      painted.push(el("div", { class: mark }, ...paintLine(line, inside)));
     });
     $("paint").replaceChildren(...painted);
-    $("gutter").replaceChildren(...numbers);
     const state = $("file-state");
     state.className = problem ? "bad" : "";
-    state.textContent = S?.program ? "Read only" : problem ? `Line ${problem.line}: ${problem.message}` : dirty() ? "Not saved" : "";
+    state.textContent = problem ? `Line ${problem.line}: ${problem.message}` : dirty() ? "Not saved" : "";
     state.title = state.textContent;
     $("save-code").disabled = !dirty();
     tellWindow();
   }
 
+  /** Checks the code and, when it works, has the app show it. Nothing is saved. */
   async function check() {
     const mine = ++checks;
     try {
-      const found = (await post("/api/check", { source: text.value })).problem;
+      const found = (await post("/api/draft", { source: text.value })).problem;
       if (mine !== checks) return;
       problem = found;
       paint();
+      if (!found) await call("/api/state");
     } catch (e) { /* saving will say it */ }
   }
   function changed() {
@@ -101,12 +105,18 @@ const editor = (() => {
     timer = setTimeout(check, 300);
   }
 
+  /** Brings a line to the middle of what is showing. */
+  function reveal(line) {
+    const row = $("paint").children[line - 1];
+    if (row) $("editor").scrollTop = Math.max(0, row.offsetTop - $("editor").clientHeight / 2);
+  }
   function goTo(line) {
+    show("code");
     const lines = text.value.split("\n");
     const start = lines.slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0);
-    text.focus();
+    text.focus({ preventScroll: true });
     text.setSelectionRange(start, start + (lines[line - 1] ?? "").length);
-    $("editor").scrollTop = Math.max(0, line * 22 - $("editor").clientHeight / 2);
+    reveal(line);
   }
 
   // ---- the file
@@ -115,38 +125,24 @@ const editor = (() => {
     saved = file.source;
     revision = file.revision;
     text.value = saved;
-    text.readOnly = !!S?.program;
-    $("save-code").hidden = !!S?.program;
-    $("file-name").textContent = file.name;
     problem = null;
+    fresh = new Set();
     paint();
-    check();
   }
-  async function open() {
-    try {
-      const file = await post("/api/source");
-      if (!dirty()) load(file);
-    } catch (e) {
-      return complain(trouble(e));
+  /** Puts the code or the app on the left. */
+  function show(what) {
+    view = what;
+    $("code").hidden = what !== "code";
+    document.body.classList.toggle("coding", what === "code");
+    $("see-app").setAttribute("aria-pressed", String(what === "app"));
+    $("see-code").setAttribute("aria-pressed", String(what === "code"));
+    if (what === "code") {
+      $("see-code").classList.remove("alert");
+      text.focus({ preventScroll: true });
     }
-    $("code").hidden = false;
-    document.body.classList.add("coding");
-    if (!log.childElementCount) print("Changes appear in the app when you save. Type help to see what the console does.");
-    text.focus({ preventScroll: true });
-    if (S?.problem) report(S.problem);
-  }
-  async function close() {
-    if (dirty()) {
-      if (!await ask("Discard the changes that aren't saved?", "Discard")) return;
-      text.value = saved;
-      problem = null;
-      paint();
-    }
-    $("code").hidden = true;
-    document.body.classList.remove("coding");
   }
   async function save(force) {
-    if (!isOpen() || S?.program || !dirty()) return;
+    if (!isOpen() || !dirty()) return;
     const source = text.value;
     try {
       const done = await post("/api/write", { source, base: saved, force: force === true });
@@ -158,61 +154,70 @@ const editor = (() => {
       revision = done.revision;
       paint();
       await call("/api/state");
-      if (S.problem) report(S.problem);
-      else print(`Saved ${$("file-name").textContent}`, "good");
+      report(S.problem);
     } catch (e) {
-      print(trouble(e), "bad");
+      complain(trouble(e));
     }
   }
-  /** Shows what another editor or an AI wrote, unless there is work here that would be lost. */
+  /**
+   * Runs each time the state of the app arrives. Brings the code of an app that can be changed, and brings it
+   * again when another program wrote the file, unless there is work here that would be lost.
+   */
   async function follow() {
-    if (!isOpen() || dirty() || S.revision === revision) return;
+    if (!S || S.hub || S.program || S.locked || S.choices) return void ($("editbar").hidden = true);
+    if (loading || (isOpen() && (dirty() || S.revision === revision))) return;
+    loading = true;
     try {
       const file = await post("/api/source");
-      if (dirty() || file.revision === revision) return;
+      const first = !isOpen();
+      if (!first && (dirty() || file.revision === revision)) return;
       load(file);
-      print(`${file.name} was changed outside this window`);
-      if (S.problem) report(S.problem);
-    } catch (e) { /* the next one will try again */ }
+      $("editbar").hidden = false;
+      if (!first) say(`${file.name} was changed outside this window`);
+      // The page was opened again with changes that weren't saved: the app goes back to the file too.
+      if (file.dropped) await call("/api/state");
+      report(S.problem);
+      // A file that doesn't work gets its line marked.
+      if (S.problem) check();
+    } catch (e) { /* the next one will try again */ } finally {
+      loading = false;
+    }
   }
 
-  // ---- the console
+  /** Puts new code in the editor without saving it, as if it had been typed, so undoing works. */
+  function replace(source) {
+    const old = new Set(text.value.split("\n"));
+    replacing = true;
+    text.focus({ preventScroll: true });
+    text.select();
+    if (!document.execCommand("insertText", false, source) || text.value !== source) text.value = source;
+    replacing = false;
+    text.setSelectionRange(0, 0);
+    fresh = new Set(source.split("\n").map((l, i) => old.has(l) ? 0 : i + 1).filter(Boolean));
+    changed();
+    if (fresh.size) reveal(Math.min(...fresh));
+    return fresh.size;
+  }
 
-  function print(what, cls) {
+  // ---- notes under the code: what went wrong, and what the app writes with log
+
+  function note(what, cls) {
     log.append(el("div", { class: cls }, ...[what].flat()));
-    while (log.childElementCount > 300) log.firstChild.remove();
+    while (log.childElementCount > 100) log.firstChild.remove();
+    $("notes").hidden = false;
     log.scrollTop = log.scrollHeight;
+    if (cls?.includes("bad") && view !== "code") $("see-code").classList.add("alert");
   }
+  function forget(which) {
+    for (const n of log.querySelectorAll(which)) n.remove();
+    $("notes").hidden = !log.childElementCount;
+  }
+  /** The problem that keeps the app from opening, or none. Only the latest one stays. */
   function report(message) {
+    forget(".stuck");
+    if (!message) return;
     const line = Number(message.match(/, line (\d+):/)?.[1]);
-    print(line ? [el("button", { type: "button", onclick: () => goTo(line) }, `Line ${line}`), message.replace(/^.*?, line \d+/s, "")] : message, "bad");
-  }
-  const HELP = `Type a calculation to see its result, using the names in your code:
-  forecast                                 a total
-  sum(client.value)                        adds a field of every record
-  count(client where stage == "Won")       counts the ones that match
-  today - 14 days                          dates
-  client where stage == "Won"              shows the records
-What the app writes with log appears here too.
-clear   empties the console
-check   checks the code as it is now`;
-
-  async function run(line) {
-    print(`> ${line}`, "in");
-    if (line === "help") return print(HELP);
-    if (line === "clear") return log.replaceChildren();
-    if (line === "check") {
-      await check();
-      return problem ? report(`code, line ${problem.line}: ${problem.message}`) : print("No problems found", "good");
-    }
-    try {
-      const r = await post("/api/eval", { text: line });
-      const v = r.value;
-      print(v === null ? "empty" : typeof v === "number" ? num(v) : v === true ? "yes" : v === false ? "no" : typeof v === "object" ? JSON.stringify(v, null, 2) : v, "good");
-      if (r.skipped > 0) print(`${r.skipped} left out: the value isn't a number`);
-    } catch (e) {
-      print(trouble(e), "bad");
-    }
+    note(line ? [el("button", { type: "button", onclick: () => goTo(line) }, `Line ${line}`), message.replace(/^.*?, line \d+/s, "")] : message, "bad stuck");
   }
 
   // ---- keys and buttons
@@ -220,10 +225,13 @@ check   checks the code as it is now`;
   // execCommand keeps the browser's undo history, which setting the value would erase.
   const type = t => document.execCommand("insertText", false, t);
   let leave = false;
-  text.addEventListener("input", changed);
+  text.addEventListener("input", () => {
+    if (!replacing) fresh = new Set();
+    changed();
+  });
   text.addEventListener("keydown", e => {
     if (e.key === "Escape") return void (leave = true);
-    if (e.key === "Tab" && !leave && !e.ctrlKey && !text.readOnly) {
+    if (e.key === "Tab" && !leave && !e.ctrlKey) {
       e.preventDefault();
       const { selectionStart: a, selectionEnd: b, value } = text;
       if (a === b && !e.shiftKey) type("  ");
@@ -236,7 +244,7 @@ check   checks the code as it is now`;
         text.setSelectionRange(a === b ? Math.max(from, a - (block.length - moved.length)) : from, from + moved.length);
         if (a === b) text.selectionEnd = text.selectionStart;
       }
-    } else if (e.key === "Enter" && !e.ctrlKey && !text.readOnly) {
+    } else if (e.key === "Enter" && !e.ctrlKey) {
       e.preventDefault();
       const line = text.value.slice(text.value.lastIndexOf("\n", text.selectionStart - 1) + 1, text.selectionStart);
       type("\n" + (/^(app|data|function|action|every|route|theme|style|screen|\s+(if|else|for|while|try|otherwise|row|column|box|grid|dialog))\b/.test(line) && !/^app "[^"]*"$/.test(line) ? line.match(/^ */)[0] + "  " : line.match(/^ */)[0]));
@@ -244,27 +252,17 @@ check   checks the code as it is now`;
     leave = false;
   });
   $("save-code").onclick = () => save();
-  $("close-code").onclick = close;
-  $("clear").onclick = () => log.replaceChildren();
-  $("prompt").onsubmit = e => {
-    e.preventDefault();
-    const line = command.value.trim();
-    if (!line) return;
-    history.push(line);
-    at = history.length;
-    command.value = "";
-    run(line);
-  };
-  command.addEventListener("keydown", e => {
-    const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-    if (!step || !history.length) return;
-    e.preventDefault();
-    at = Math.max(0, Math.min(history.length, at + step));
-    command.value = history[at] ?? "";
-  });
+  $("see-app").onclick = () => show("app");
+  $("see-code").onclick = () => show("code");
+  $("clear").onclick = () => forget("div");
+  // The empty space under a short file belongs to the code too.
+  $("editor").addEventListener("mousedown", e => { if (e.target === $("editor")) { e.preventDefault(); text.focus(); } });
   addEventListener("beforeunload", e => { if (!native && dirty()) e.preventDefault(); });
 
-  return { toggle: () => isOpen() ? close() : open(), save, dirty, follow, print, isOpen };
+  return {
+    /** Goes from the app to its code and back. */
+    toggle: () => show(view === "code" ? "app" : "code"),
+    label: () => view === "code" ? "Show the app" : "Show the code",
+    see: show, save, dirty, follow, note, isOpen, replace, value: () => text.value,
+  };
 })();
-
-call("/api/state");

@@ -1,14 +1,16 @@
 //! Answers everything the page asks for, from the app's own window or from a browser.
 
+use crate::ai;
 use crate::api;
 use crate::home;
+use crate::hub;
 use crate::lang::{self, App};
 use crate::net;
 use crate::program::Bundle;
 use crate::run::{Host, Kept, Run};
 use crate::screen;
 use crate::session::{deep, lock, Handle, Session};
-use crate::value::{number, to_json, Value, FILE};
+use crate::value::{number, Value, FILE};
 use crate::vault::{self, Key, Tag};
 use serde_json::{json, Value as Json};
 use std::collections::BTreeMap;
@@ -20,12 +22,14 @@ use tiny_http::{Header, Method, Request, Response, Server};
 use zeroize::Zeroizing;
 
 const PAGE: &str = include_str!("ui/index.html");
-const FILES: [(&str, &str, &str); 5] = [
+const FILES: [(&str, &str, &str); 7] = [
     ("/app.css", "text/css; charset=utf-8", include_str!("ui/app.css")),
     ("/theme.js", SCRIPT, include_str!("ui/theme.js")),
     ("/app.js", SCRIPT, include_str!("ui/app.js")),
     ("/parts.js", SCRIPT, include_str!("ui/parts.js")),
     ("/editor.js", SCRIPT, include_str!("ui/editor.js")),
+    ("/assistant.js", SCRIPT, include_str!("ui/assistant.js")),
+    ("/hub.js", SCRIPT, include_str!("ui/hub.js")),
 ];
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 const ICON: &str = include_str!("../assets/nyx.svg");
@@ -53,12 +57,49 @@ pub struct Opened {
     session: Result<Arc<Session>, String>,
     /// A copy on its way in or out.
     pub parcel: Option<Vec<u8>>,
+    /// No app yet: the person is choosing or creating one.
+    hub: bool,
+    /// The person asked to install Nyx.
+    setup: bool,
+    /// A project that was just created opens with its code showing.
+    fresh: bool,
+    /// Code being tried in the editor: the app shows it, the file doesn't have it yet.
+    draft: Option<String>,
+    /// How the data knows its app: by the code that is saved, not by what is being tried.
+    kept: Option<Tag>,
 }
 
 impl Opened {
     pub fn new(file: PathBuf) -> Result<Opened, String> {
         let source = load(&file).map_err(|e| format!("Could not read {}: {e}", file.display()))?;
-        Ok(Opened::with(file, source, None))
+        let o = Opened::with(file, source, None);
+        hub::remember(&o.file, &o.title());
+        Ok(o)
+    }
+
+    /// Nyx with no app open.
+    pub fn hub(setup: bool) -> Opened {
+        let mut o = Opened::empty(PathBuf::new(), String::new(), None);
+        (o.hub, o.setup) = (true, setup);
+        o
+    }
+
+    pub fn is_hub(&self) -> bool {
+        self.hub
+    }
+
+    /// Opening on the screen that offers to install Nyx.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn installing(&self) -> bool {
+        self.hub && !hub::install::state(self.setup).is_null()
+    }
+
+    /// The name for the list of projects: the app's, or the file's while the code has a problem.
+    fn title(&self) -> String {
+        match &self.session {
+            Ok(s) => s.app.name.clone(),
+            Err(_) => self.file.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+        }
     }
 
     /// An app that travels inside the program itself.
@@ -67,8 +108,14 @@ impl Opened {
         Opened::with(program, bundle.source.clone(), Some(bundle))
     }
 
+    fn empty(file: PathBuf, source: String, bundle: Option<Bundle>) -> Opened {
+        let session = Err(String::new());
+        let (draft, kept) = (None, None);
+        Opened { file, source, bundle, data: None, session, parcel: None, hub: false, setup: false, fresh: false, draft, kept }
+    }
+
     fn with(file: PathBuf, source: String, bundle: Option<Bundle>) -> Opened {
-        let mut o = Opened { file, source, bundle, data: None, session: Err(String::new()), parcel: None };
+        let mut o = Opened::empty(file, source, bundle);
         o.start();
         o
     }
@@ -81,21 +128,43 @@ impl Opened {
     }
 
     fn start(&mut self) {
-        self.session = read(&self.file, &self.source).and_then(|app| {
-            let tag = self.tag(&app);
+        let trying = self.draft.is_some();
+        let code = self.draft.as_deref().unwrap_or(&self.source);
+        let app = read(&self.file, code);
+        let tag = app.as_ref().ok().map(|app| match &self.kept {
+            Some(kept) if trying => kept.clone(),
+            _ => self.tag(app),
+        });
+        if !trying {
+            self.kept = tag.clone().or(self.kept.take());
+        }
+        self.session = app.and_then(|app| {
+            let tag = tag.expect("an app that was read has a tag");
             match &self.data {
                 Some((path, key)) => Session::again(home::folder()?, app, tag, path, key.clone()),
                 None => Session::start(home::folder()?, app, tag),
             }
         });
-        if let Ok(s) = &self.session {
+        // What runs by itself, like timers and the API, runs only from code that was saved.
+        if let (Ok(s), false) = (&self.session, trying) {
             api::start(s);
         }
     }
 
+    /// Starts the app again with other code, on the same data.
+    fn restart(&mut self) {
+        if let Ok(s) = &self.session {
+            self.data = s.data().or(self.data.take());
+            // The old one has to stop before the new one starts.
+            *lock(&s.services) = None;
+        }
+        self.session = Err(String::new());
+        self.start();
+    }
+
     /// Follows changes made to the file while the app is open.
     fn refresh(&mut self) {
-        if self.bundle.is_some() {
+        if self.bundle.is_some() || self.hub {
             return;
         }
         // While the file is away, the app keeps working as it was.
@@ -103,30 +172,49 @@ impl Opened {
         if source == self.source {
             return;
         }
-        if let Ok(s) = &self.session {
-            self.data = s.data().or(self.data.take());
-            // The old one has to stop before the new one starts.
-            *lock(&s.services) = None;
-        }
-        self.session = Err(String::new());
         self.source = source;
-        self.start();
+        // What is being tried in the editor stays on the screen until it is saved or dropped.
+        if self.draft.is_none() {
+            self.restart();
+        }
     }
 
-    /// The code for the editor, always as it is in the file now.
+    /// Shows the app as the code in the editor has it, without saving anything.
+    fn preview(&mut self, source: &str) -> Result<Json, String> {
+        if self.bundle.is_some() || self.hub {
+            return Err("There is no code to change here.".into());
+        }
+        if let Err(e) = lang::parse(source) {
+            // Code that doesn't work yet leaves the app as it was.
+            return Ok(json!({ "problem": { "line": e.line, "message": e.message } }));
+        }
+        self.refresh();
+        let draft = (source != self.source).then(|| source.to_string());
+        if draft != self.draft || self.session.is_err() {
+            self.draft = draft;
+            self.restart();
+        }
+        Ok(json!({ "problem": null }))
+    }
+
+    /// The code for the editor, always as it is in the file now. An editor that starts has nothing being tried.
     fn code(&mut self) -> Json {
         self.refresh();
-        let name = match self.bundle {
-            Some(_) => self.name(),
-            None => self.file.file_name().unwrap_or_default().to_string_lossy().into_owned(),
-        };
-        json!({ "source": self.source, "revision": home::fingerprint(&self.source), "name": name })
+        let dropped = self.draft.take().is_some();
+        if dropped {
+            self.restart();
+        }
+        let name = self.file.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        json!({ "source": self.source, "revision": home::fingerprint(&self.source), "name": name, "dropped": dropped })
     }
 
     /// Saves the code, unless the file is no longer what the person was editing.
     fn write(&mut self, source: &str, base: &str, force: bool) -> Result<Json, String> {
         if self.bundle.is_some() {
             return Err("This app is inside a program and can't be changed.".into());
+        }
+        if self.hub {
+            return Err("Open an app first.".into());
         }
         let now = std::fs::read_to_string(&self.file).ok();
         if !force && now.as_deref().map(clean).is_some_and(|n| n != base) {
@@ -135,6 +223,14 @@ impl Opened {
         let windows_lines = now.is_some_and(|n| n.contains("\r\n"));
         let text = if windows_lines { source.replace('\n', "\r\n") } else { source.to_string() };
         std::fs::write(&self.file, text).map_err(|e| format!("Could not save {}: {e}", self.file.display()))?;
+        // The app starts again from the file, as saved code does.
+        self.draft = None;
+        self.source = clean(source);
+        self.restart();
+        // The list of projects follows the name the app has now.
+        if let Ok(app) = lang::parse(source) {
+            hub::remember(&self.file, &app.name);
+        }
         Ok(json!({ "revision": home::fingerprint(source) }))
     }
 
@@ -297,23 +393,29 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
     let body = || serde_json::from_slice::<Json>(&ask.body).map(Zeroing).map_err(|_| "Could not read the request.".to_string());
     let json = |r: Result<Json, String>| r.map_or_else(|m| error(400, &m), fine);
     let text = |b: &Json, n: &str| b[n].as_str().map(String::from).ok_or_else(|| "Something is missing in this request.".to_string());
+    if let Some(what) = path.strip_prefix("/api/hub/") {
+        return json(body().and_then(|b| start(opened, what, &b)));
+    }
+    if let Some(what) = path.strip_prefix("/api/ai/") {
+        return json(body().and_then(|b| assistant(opened, what, &b)));
+    }
+    if lock(opened).hub {
+        vault_language(ask);
+        return fine(hub::state(lock(opened).setup));
+    }
     // These don't change what is on the screen.
     match path {
-        "/api/source" => return fine(lock(opened).code()),
-        "/api/check" => {
-            return json(body().and_then(|b| {
-                let problem = lang::parse(&text(&b, "source")?).err();
-                Ok(json!({ "problem": problem.map(|e| json!({ "line": e.line, "message": e.message })) }))
-            }))
+        // A program made to share shows only its app.
+        "/api/source" => {
+            let mut o = lock(opened);
+            return match o.bundle {
+                Some(_) => json(Err("This app is inside a program and can't be changed.".into())),
+                None => fine(o.code()),
+            };
         }
+        "/api/draft" => return json(body().and_then(|b| lock(opened).preview(&text(&b, "source")?))),
         "/api/write" => {
             return json(body().and_then(|b| lock(opened).write(&text(&b, "source")?, &text(&b, "base")?, b["force"] == true)))
-        }
-        "/api/eval" => {
-            return json(body().and_then(|b| {
-                let s = session().map_err(|_| "Fix the code first. The console needs a working app.")?;
-                calculate(&s, &text(&b, "text")?)
-            }))
         }
         "/api/news" => {
             return json(session().map(|s| {
@@ -372,7 +474,10 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
             Ok(s) => state(s, ask)?,
             Err(problem) => json!({ "problem": problem }),
         };
-        let o = lock(opened);
+        let mut o = lock(opened);
+        if path == "/api/state" && std::mem::take(&mut o.fresh) {
+            j["fresh"] = json!(true);
+        }
         j["version"] = json!(env!("CARGO_PKG_VERSION"));
         j["program"] = json!(o.bundle.is_some());
         j["revision"] = json!(home::fingerprint(&o.source));
@@ -384,6 +489,70 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
         Ok(j) => fine(j),
         Err(m) => error(400, &m),
     }
+}
+
+/// Choosing, creating and closing projects, and installing Nyx. The page reloads after these.
+fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
+    let text = |n: &str| b[n].as_str().ok_or_else(|| "Something is missing in this request.".to_string());
+    if lock(opened).bundle.is_some() {
+        return Err("This is a program with one app inside.".into());
+    }
+    match what {
+        "new" => {
+            let file = hub::create(text("name")?)?;
+            let mut o = Opened::new(file)?;
+            o.fresh = true;
+            *lock(opened) = o;
+        }
+        "open" => {
+            let file = hub::known(text("file")?).ok_or("Nyx doesn't know this project. Use Open to find it.")?;
+            if !file.is_file() {
+                return Err(format!("{} isn't there anymore.", file.display()));
+            }
+            *lock(opened) = Opened::new(file)?;
+        }
+        "forget" => hub::forget(text("file")?),
+        "close" => *lock(opened) = Opened::hub(false),
+        "skip" => hub::install::skip(),
+        "install" => hub::install::run(b["desktop"] == true)?,
+        "launch" => hub::install::open()?,
+        _ => return Err("Nyx doesn't know this request.".into()),
+    }
+    Ok(json!({ "done": true }))
+}
+
+/// Opens a file the person chose in a window of the system, in place of what was open.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn switch(opened: &Mutex<Opened>, file: PathBuf) -> Result<(), String> {
+    let o = Opened::new(file)?;
+    *lock(opened) = o;
+    Ok(())
+}
+
+/// The assistant in the editor.
+fn assistant(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
+    let text = |n: &str| b[n].as_str().ok_or_else(|| "Something is missing in this request.".to_string());
+    let number = || b["job"].as_u64().ok_or_else(|| "Something is missing in this request.".to_string());
+    match what {
+        "state" => {}
+        "download" => ai::download(text("model")?)?,
+        "cancel" => ai::cancel(text("model")?)?,
+        "remove" => ai::remove(text("model")?)?,
+        "ask" => {
+            if lock(opened).bundle.is_some() {
+                return Err("This app is inside a program and can't be changed.".into());
+            }
+            let before = b["before"].as_array().into_iter().flatten();
+            let before = before.filter_map(|p| Some((p[0].as_str()?.to_string(), p[1].as_str()?.to_string()))).collect();
+            let job = ai::ask(text("model")?, text("source")?.to_string(), text("text")?.to_string(), before)?;
+            return Ok(json!({ "job": job }));
+        }
+        "follow" => return ai::follow(number()?, b["seen"].as_u64().unwrap_or(0) as usize, b["round"].as_u64().unwrap_or(0)),
+        "warm" => ai::warm(text("model")?)?,
+        "stop" => ai::stop(number()?),
+        _ => return Err("Nyx doesn't know this request.".into()),
+    }
+    Ok(ai::state())
 }
 
 fn vault_language(ask: &Ask) {
@@ -623,18 +792,6 @@ fn visit(url: &str) -> Result<Json, String> {
     }
     crate::open_with_system(url);
     Ok(json!({}))
-}
-
-fn calculate(s: &Session, text: &str) -> Result<Json, String> {
-    let expr = lang::expression(&s.app, text).map_err(|e| e.message)?;
-    s.store(|_| Ok(()))?;
-    let mut run = Run::new(&s.app, s.records(), Some(s));
-    let value = run.eval(&expr);
-    if let Some(h) = run.halt.take() {
-        return Err(h.message);
-    }
-    let value = run.export(&value);
-    Ok(json!({ "value": to_json(&value, false), "skipped": run.skipped }))
 }
 
 /// Everything the page needs: what the app is, the open screen and, when they changed, the records.

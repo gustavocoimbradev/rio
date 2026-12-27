@@ -3,8 +3,10 @@
 
 #[cfg(windows)]
 mod desktop;
+mod ai;
 mod api;
 mod home;
+mod hub;
 mod lang;
 #[cfg(all(windows, target_env = "gnu"))]
 mod loader;
@@ -27,6 +29,7 @@ use std::process::{exit, Command, Stdio};
 
 const HELP: &str = "Nyx: describe a personal app in one file and run it on your computer.
 
+  nyx                   create an app or open one
   nyx crm.nyx           open the app
   nyx check crm.nyx     check the file and show what Nyx understood
 
@@ -56,19 +59,21 @@ fn join_terminal() {}
 fn main() {
     #[cfg(windows)]
     if let Some((exe, source)) = std::env::current_exe().ok().and_then(|e| program::embedded(&e).map(|s| (e, s))) {
-        return show(Ok(server::Opened::embedded(exe, source)));
+        return show(Ok(server::Opened::embedded(exe, source)), false);
     }
     join_terminal();
     let mut files = Vec::new();
     let mut port = None;
     let mut open = true;
     let mut allow = false;
+    let mut setup = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "-h" | "--help" | "help" => return println!("{HELP}"),
             "--no-open" => open = false,
             "--allow" => allow = true,
+            "--install" => setup = true,
             "--port" => match args.next().and_then(|p| p.parse::<u16>().ok()) {
                 Some(p) => port = Some(p),
                 None => stop("--port needs a number, like: --port 4321"),
@@ -81,16 +86,11 @@ fn main() {
     if check || (files.len() > 1 && files[0] == "run") {
         files.remove(0);
     }
-    #[cfg(windows)]
-    if files.is_empty() && !check {
-        // Opened from the Start menu or by its own icon.
-        match desktop::pick_app() {
-            Some(f) => files.push(f.to_string_lossy().into_owned()),
-            None => return,
-        }
+    if files.len() > 1 || (check && files.is_empty()) {
+        stop(HELP);
     }
-    let [file] = files.as_slice() else { stop(HELP) };
-    let path = Path::new(file);
+    let file = files.first().cloned().unwrap_or_default();
+    let path = Path::new(&file);
     if check {
         let source = std::fs::read_to_string(path).unwrap_or_else(|e| stop(&format!("Could not read {file}: {e}")));
         return match server::read(path, &source) {
@@ -98,34 +98,40 @@ fn main() {
             Err(e) => stop(&e),
         };
     }
-    let opened = server::Opened::new(path.to_path_buf());
+    // With no file, Nyx opens on its own: a place to create an app or open one.
+    let opened = if files.is_empty() { Ok(server::Opened::hub(setup)) } else { server::Opened::new(path.to_path_buf()) };
 
     #[cfg(windows)]
     if open {
-        return show(opened);
+        return show(opened, setup);
     }
 
     let opened = opened.unwrap_or_else(|e| stop(&e));
-    let session = opened.session().unwrap_or_else(|p| stop(&p));
-    if allow {
-        if let Err(e) = session.permit(true) {
-            eprintln!("{e}");
+    let (http, port) = match opened.is_hub() {
+        true => server::listen(port).unwrap_or_else(|e| stop(&e)),
+        false => {
+            let session = opened.session().unwrap_or_else(|p| stop(&p));
+            if allow {
+                if let Err(e) = session.permit(true) {
+                    eprintln!("{e}");
+                }
+                api::start(&session);
+            }
+            if let Some(p) = session::lock(&session.services).as_ref().and_then(|s| s.problem.clone()) {
+                stop(&p);
+            }
+            let listening = server::listen(port).unwrap_or_else(|e| stop(&e));
+            if let Some(p) = session.app.options.api {
+                match session.permitted() {
+                    true => println!("Its API is at http://localhost:{p}. The key is in the app, in File, API key."),
+                    false => println!("Its API is off. To turn it on, use --allow or answer in the app."),
+                }
+            }
+            listening
         }
-        api::start(&session);
-    }
-    if let Some(p) = session::lock(&session.services).as_ref().and_then(|s| s.problem.clone()) {
-        stop(&p);
-    }
-    let (http, port) = server::listen(port).unwrap_or_else(|e| stop(&e));
+    };
     let url = format!("http://localhost:{port}");
     println!("{} is running at {url}\nPress Ctrl+C to stop.", opened.name());
-    if let Some(p) = session.app.options.api {
-        match session.permitted() {
-            true => println!("Its API is at http://localhost:{p}. The key is in the app, in File, API key."),
-            false => println!("Its API is off. To turn it on, use --allow or answer in the app."),
-        }
-    }
-    drop(session);
     if open {
         open_with_system(&url);
     }
@@ -133,9 +139,15 @@ fn main() {
 }
 
 #[cfg(windows)]
-fn show(opened: Result<server::Opened, String>) {
-    if let Err(e) = opened.and_then(|o| desktop::run(o, home::folder()?)) {
-        desktop::problem(&e);
+fn show(opened: Result<server::Opened, String>, setup: bool) {
+    let Err(e) = opened.and_then(|o| desktop::run(o, home::folder()?)) else { return };
+    if !setup {
+        return desktop::problem(&e);
+    }
+    // The installer has no window to show, but installing is what was asked, and it brings what the window needs.
+    match hub::install::run(true) {
+        Ok(()) => desktop::note("Nyx is installed. It is in the Start menu, and any .nyx file opens with a double-click."),
+        Err(e) => desktop::problem(&e),
     }
 }
 
