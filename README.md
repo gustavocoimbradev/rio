@@ -11,7 +11,7 @@ Describe it to an AI, save one file, double-click. Done.
 
 **[Try it in the browser](https://gustavocoimbradev.github.io/nyx/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/nyx/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/nyx/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/nyx/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/nyx/examples/)
 
-<sub>Free · Windows 10 and 11 · No administrator rights needed</sub>
+<sub>Free and open source · Windows 10 and 11 · No administrator rights needed</sub>
 
 </div>
 
@@ -79,3 +79,5 @@ A board to drag cards, a list with search, forms, totals and encrypted data, in 
 **[See 39 ready-made apps](https://gustavocoimbradev.github.io/nyx/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/nyx/docs/)**
 
 </div>
+
+<div align="center"><sub>Open source under the <a href="LICENSE">MIT license</a>. Made by <a href="https://github.com/gustavocoimbradev">Gustavo Coimbra</a>.</sub></div>

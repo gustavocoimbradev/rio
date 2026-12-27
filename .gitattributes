@@ -1,0 +1,2 @@
+# GitHub doesn't know Nyx yet. These colors are close, and don't count as Python.
+*.nyx linguist-language=Python linguist-detectable=false

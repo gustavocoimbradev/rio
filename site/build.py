@@ -118,7 +118,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 <footer><div class="wide">
   <div class="about"><a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="30" height="30" alt="">Nyx</a><p>{t("A small language for personal apps. They run on your computer, and your data stays with you.")}</p></div>
   <nav aria-label="{t("Learn")}"><b>{t("Learn")}</b><a href="{up}docs/">{t("Docs")}</a><a href="{up}components/">{t("Components")}</a><a href="{up}examples/">{t("Examples")}</a><a href="{up}playground/">Playground</a></nav>
-  <nav aria-label="{t("Get Nyx")}"><b>{t("Get Nyx")}</b><a href="{SETUP}">{t("Download for Windows")}</a><a href="{REPO}/releases">{t("Versions")}</a><a href="{REPO}">{t("Source code")}</a><a href="{REPO}/issues">{t("Report a problem")}</a></nav>
+  <nav aria-label="{t("Get Nyx")}"><b>{t("Get Nyx")}</b><a href="{SETUP}">{t("Download for Windows")}</a><a href="{REPO}/releases">{t("Versions")}</a><a href="{REPO}">{t("Source code")}</a><a href="{REPO}/blob/main/LICENSE">{t("License")}</a><a href="{REPO}/issues">{t("Report a problem")}</a></nav>
 </div><div class="wide end">
   <p>{t("Created by {}", f'<a rel="author" href="{AUTHOR["url"]}">{AUTHOR["name"]}</a>')} · © {TODAY[:4]}</p>
   <nav aria-label="{t("Language")}">{tongues}</nav>
@@ -477,7 +477,7 @@ FAQ = [
 ("What is vibe coding, and why a language for it?", "Vibe coding is making software by telling an AI what you want. With common languages the AI writes thousands of lines, and you are left with a project to install, host and fix. In Nyx a whole app takes a few dozen lines, so there is less for the AI to get wrong and you can read what it did."),
 ("Do I need to know how to program?", "No. You ask an AI for the app, paste what it gives you and save. When you want a change, ask again, or change the line yourself and see the app follow."),
 ("Which AI can write Nyx?", "Any that can read a link or a long text: Claude, ChatGPT, Gemini and others. Send it the page llms-full.txt of this site, which has the whole language, together with what you want."),
-("Is it free?", "Yes. Nyx is free to download and use, with no account and no subscription."),
+("Is it free?", "Yes. Nyx is free and open source under the MIT license, with no account and no subscription. The apps you make are yours."),
 ("Where is my data?", "On your computer, in an encrypted file that only opens there. Nyx has no server. An app only talks to the internet if its code lists the address and you allow it."),
 ("Which systems does it run on?", "The program runs on Windows 10 and 11. The playground on this site works in any recent browser."),
 ("Can I share an app I made?", "Yes. Send the .nyx file, or turn the app into a Windows program that opens without installing Nyx. Your data never goes along."),
@@ -510,7 +510,7 @@ screen "Today"
 <h1>{t('Made for vibe coders')}</h1>
 <p class="lead">{t('Tell an AI what you need and get a real app: one small file, on your computer, with your data encrypted. No servers, no setup, no subscription.')}</p>
 <p class="do"><a class="main" href="{SETUP}">{t('Download for Windows')}</a><a class="second" href="%UP%playground/">{t('Try it in the browser')}</a></p>
-<p class="fine">{t('Free. Windows 10 and 11. Version {}.', VERSION)}</p>
+<p class="fine">{t('Free and open source. Windows 10 and 11. Version {}.', VERSION)}</p>
 <div class="stage"><div class="tabs" role="group" aria-label="{t("App to show")}">{tabs}</div>
 <iframe id="stage" class="live" data-language="en" title="{t("Nyx, with the code and the app side by side")}" data-src="%ROOT%app/?example=crm"></iframe></div>
 <p class="fine">{t('This is Nyx itself, running in this page. Change the code on the left.')}</p>
@@ -551,7 +551,7 @@ screen "Today"
     data = [
         {"@type": "WebSite", "@id": HOME + "#site", "name": "Nyx", "alternateName": ["Nyx language", "Nyx programming language"], "url": at(), "inLanguage": TONGUES[tongue][2], "publisher": AUTHOR},
         {"@type": ["SoftwareApplication", "ComputerLanguage"], "@id": HOME + "#nyx", "name": "Nyx", "alternateName": "Nyx programming language", "url": HOME, "slogan": "Made for vibe coders",
-         "description": t(FAQ[0][1]), "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSION, "downloadUrl": SETUP,
+         "description": t(FAQ[0][1]), "license": "https://opensource.org/license/mit", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSION, "downloadUrl": SETUP,
          "image": HOME + "social.png", "sameAs": [REPO], "author": AUTHOR, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": t(q), "acceptedAnswer": {"@type": "Answer", "text": t(a)}} for q, a in FAQ]},
     ]
@@ -570,7 +570,7 @@ def guides(full):
     faq = "\n\n".join(f"### {q}\n\n{a}" for q, a in FAQ)
     write("llms.txt", f'''# Nyx
 
-> Nyx is a free, small, declarative programming language for personal apps, made to be written by AI and read by people. Its slogan is "Made for vibe coders". One `.nyx` file is a whole app: it runs on Windows in its own window, offline, with its data encrypted on the person's computer.
+> Nyx is a free and open source (MIT), small, declarative programming language for personal apps, made to be written by AI and read by people. Its slogan is "Made for vibe coders". One `.nyx` file is a whole app: it runs on Windows in its own window, offline, with its data encrypted on the person's computer.
 
 If a person asked you to make a Nyx app, read [the whole language as text]({HOME}llms-full.txt) first. It is one page and has everything that exists: if something isn't there, Nyx doesn't have it. Answer with one complete `.nyx` file.
 
