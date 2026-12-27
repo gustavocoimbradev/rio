@@ -24,6 +24,7 @@ Describe it to an AI, save one file, double-click. Done.
 | 🔒 **Your data is yours** | Encrypted, on your computer, and it works offline. |
 | ⚡ **Live editor** | Change the code and see the app change as you type. |
 | 🎁 **Share it as a program** | Turn your app into an `.exe` and send it to anyone. |
+| 👥 **Accounts, when you need them** | Login, private screens and permissions. Firebase and Supabase with one line. |
 | 🧩 **Room to grow** | Any layout, calculations, pictures, videos, online services, even its own API. |
 
 ## Install
@@ -75,6 +76,6 @@ A board to drag cards, a list with search, forms, totals and encrypted data, in 
 
 <div align="center">
 
-**[See 36 ready-made apps](https://gustavocoimbradev.github.io/nyx/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/nyx/docs/)**
+**[See 39 ready-made apps](https://gustavocoimbradev.github.io/nyx/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/nyx/docs/)**
 
 </div>

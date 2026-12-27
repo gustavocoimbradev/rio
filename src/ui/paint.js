@@ -1,9 +1,9 @@
 "use strict";
 /** The colors of the code: for each line, its pieces. */
 const paintCode = (() => {
-  const TOP = /^(app|data|total|state|function|action|every|route|theme|style|screen)$/;
+  const TOP = /^(app|data|total|state|function|action|every|start|route|theme|style|screen)$/;
   const BLOCKS = /^(text|title|subtitle|code|image|video|audio|link|button|input|area|check|select|upload|row|column|box|grid|divider|space|dialog|form|number|chart|table|cards|board|calendar|search|highlight|sort|click)$/;
-  const WORDS = /^(in|and|or|not|where|by|today|now|days?|down|limit|if|then|else|for|while|break|continue|return|try|otherwise|add|delete|show|log|stop|go|open|new|as|with|do|from|to|public|hidden|yes|no|empty|this)$/;
+  const WORDS = /^(in|and|or|not|where|by|today|now|days?|down|limit|if|then|else|for|while|break|continue|return|try|otherwise|add|delete|show|log|stop|go|open|new|as|with|do|from|to|public|hidden|when|allow|yes|no|empty|this)$/;
   const PIECES = /("(?:[^"\\]|\\.)*"?)|(\d+(?:\.\d+)*)|([\p{L}_][\p{L}\p{N}_]*)|(\s+)|(.)/gu;
 
   let long = false;

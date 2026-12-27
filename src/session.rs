@@ -1,6 +1,7 @@
 //! A running app: its data, its states, what the person allowed and what runs behind.
 
 use crate::api::Services;
+use crate::cloud;
 use crate::home::{self, Known, Match};
 use crate::lang::{App, Expr};
 use crate::run::{Halt, Host, Kept, Records, Run};
@@ -10,7 +11,7 @@ use crate::vault::{self, Key, Tag};
 use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 pub const API_KEY: &str = " api";
@@ -66,6 +67,7 @@ pub struct Session {
     pub changes: AtomicU64,
     pub handles: Mutex<Handles>,
     pub services: Mutex<Option<Services>>,
+    started: AtomicBool,
 }
 
 pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -110,6 +112,7 @@ impl Session {
             changes: AtomicU64::new(FIRST.fetch_add(1_000_000, Ordering::Relaxed)),
             handles: Mutex::default(),
             services: Mutex::default(),
+            started: AtomicBool::new(false),
         });
         let states = {
             let mut run = Run::new(&s.app, Arc::default(), None);
@@ -148,7 +151,13 @@ impl Session {
     fn open_with(&self, path: &Path, key: &Key) -> Result<(), String> {
         let store = Store::open(path, key, &self.app)?;
         vault::retag(path, &self.tag)?;
+        // Who was signed in to the same service goes on signed in.
+        let kept: Json = store.secret(cloud::KEPT).and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_default();
         *lock(&self.gate) = Gate::Open(store);
+        if self.app.options.cloud.as_ref().is_some_and(|c| kept["place"] == c.place.as_str()) {
+            self.set_state(cloud::ME, crate::value::from_json(&kept["me"]));
+            self.set_state(cloud::REFRESH, crate::value::from_json(&kept["refresh"]));
+        }
         self.touch();
         Ok(())
     }
@@ -268,6 +277,14 @@ impl Session {
 
     // ------------------------------------------------------------ running
 
+    /// Does what `start` says, once, as soon as the app can do it.
+    pub fn begin(&self) {
+        let ready = self.is_open() && (self.app.options.connects.is_empty() || self.permitted());
+        if ready && !self.app.start.is_empty() && !self.started.swap(true, Ordering::Relaxed) {
+            self.act(|run| drop(run.act(&run.app.start)));
+        }
+    }
+
     /// Runs something that may change the data. Gives what the page has to do next.
     pub fn act(&self, f: impl FnOnce(&mut Run)) -> Vec<Json> {
         let mut run = Run::new(&self.app, self.records(), Some(self));
@@ -296,7 +313,14 @@ impl Host for Session {
         })
     }
     fn save(&self, data: &str, id: Option<i64>, values: &BTreeMap<String, String>, owner: Option<(&str, i64)>) -> Result<i64, String> {
-        self.store(|s| s.save(&self.app, data, id, values, owner))
+        let mut values = values.clone();
+        if let Some(d) = self.app.data(data) {
+            cloud::hide_passwords(d, &mut values)?;
+        }
+        if let (true, Some(id)) = (values.is_empty(), id) {
+            return Ok(id);
+        }
+        self.store(|s| s.save(&self.app, data, id, &values, owner))
     }
     fn delete(&self, data: &str, id: i64) -> Result<(), String> {
         self.store(|s| s.delete(&self.app, data, id))
@@ -306,9 +330,16 @@ impl Host for Session {
     }
     fn set_state(&self, name: &str, value: Value) {
         lock(&self.states).insert(name.into(), value);
+        if name == cloud::ME {
+            // What another person had on the screen can't be used any more.
+            lock(&self.handles).all.clear();
+        }
     }
     fn secret(&self, name: &str) -> Option<String> {
         self.store(|s| Ok(s.secret(name))).ok().flatten()
+    }
+    fn remember(&self, name: &str, value: &str) -> Result<(), String> {
+        self.store(|s| s.set_secret(name, value))
     }
     fn file(&self, id: &str) -> Option<Kept> {
         self.store(|s| Ok(s.file(id))).ok().flatten()

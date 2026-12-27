@@ -1,0 +1,77 @@
+app "Team Tasks"
+
+data member
+  name, email
+  password: password
+  role: Viewer, Editor, Admin
+  allow add: count(member) == 0 or me().role == Admin
+  allow change, delete: me().role == Admin
+
+data task
+  title, member, due_date
+  stage: To do, Doing, Done
+  late = stage != Done and due_date < today
+  allow see: me().role == Admin or member == me()
+  allow add: me().role in (Editor, Admin)
+  allow change: me().role == Admin or member == me()
+  allow delete: me().role == Admin
+
+state my_name = ""
+state my_email = ""
+state my_password = ""
+
+action enter()
+  person = first(member where lower(email) == lower(trim(my_email)))
+  if not person or not check_password(my_password, person.password)
+    stop "The email or the password is wrong."
+  my_password = ""
+  sign_in(person)
+
+action create_first()
+  if not my_name or not my_email or length(my_password) < 8
+    stop "Fill in everything, with a password of at least 8 characters."
+  person = add member(name: my_name, email: trim(my_email), password: my_password, role: Admin)
+  my_password = ""
+  sign_in(person)
+
+action finish_late() when me().role == Admin
+  for t in task where late
+    t.stage = Done
+  show "Done"
+
+style narrow
+  max_width: 400
+  margin: "48px auto"
+
+screen "Sign in" when not me()
+  column as narrow
+    if count(member) == 0
+      title: "Create the first account"
+      text: "It belongs to who takes care of the team."
+      input: my_name, "Name"
+      input: my_email, "Email"
+      input: my_password, "Password"
+      button: "Create" do create_first()
+    else
+      title: "Sign in"
+      input: my_email, "Email"
+      input: my_password, "Password" do enter()
+      button: "Sign in" do enter()
+
+screen "Tasks" when me()
+  row
+    text: "Hello, " + me().name
+    space
+    button: "Sign out" do sign_out()
+  board: task(title, member, due_date) by stage
+
+screen "Overview" when me().role == Admin
+  row
+    number: "Open", count(task where stage != Done)
+    number: "Late", count(task where late)
+  chart: count(task) by member
+  button: "Finish what is late" do finish_late()
+
+screen "Members" when me().role == Admin
+  table: member(name, email, role)
+  search: name, email

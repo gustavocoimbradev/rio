@@ -67,6 +67,8 @@ pub fn start(session: &Arc<Session>) {
             None => out.problem = Some(format!("The API could not start: port {port} is in use by another program.")),
         }
     }
+    let me = session.clone();
+    std::thread::spawn(move || deep(|| me.begin()));
     for i in 0..session.app.timers.len() {
         let (me, stop) = (Arc::downgrade(session), out.stop.clone());
         std::thread::spawn(move || timer(i, me, stop));
@@ -93,7 +95,12 @@ fn timer(i: usize, me: Weak<Session>, stop: Arc<AtomicBool>) {
             continue;
         }
         let Some(s) = me.upgrade() else { return };
-        deep(|| s.act(|run| drop(run.act(&run.app.timers[i].body))));
+        deep(|| {
+            s.act(|run| {
+                run.free = true;
+                run.act(&run.app.timers[i].body);
+            })
+        });
         next = Instant::now() + Duration::from_secs(seconds);
     }
 }
@@ -199,6 +206,7 @@ fn answer(req: &mut Request, s: &Session) -> Answer {
     ]);
 
     let mut run = Run::new(&s.app, s.records(), Some(s));
+    run.free = true;
     run.locals = names.clone();
     run.locals.push(("request".into(), request));
     let value = run.act(&route.body);

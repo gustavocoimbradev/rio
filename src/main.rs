@@ -5,7 +5,9 @@
 mod desktop;
 mod ai;
 mod answers;
+mod cloud;
 mod api;
+mod help;
 mod home;
 mod hub;
 mod lang;
@@ -34,8 +36,9 @@ const HELP: &str = "Nyx: describe a personal app in one file and run it on your 
 
   nyx                   create an app or open one
   nyx crm.nyx           open the app
-  nyx check crm.nyx     check the file and show what Nyx understood
+  nyx check crm.nyx     find every mistake, and try the app with sample records
 
+  --json                with check, answer as JSON
   --no-open             only serve the app, to open it in a browser
   --port 4321           where to serve it
   --allow               let it use the internet and open its API, as its file says";
@@ -69,12 +72,14 @@ fn main() {
     let mut port = None;
     let mut open = true;
     let mut allow = false;
+    let mut json = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "-h" | "--help" | "help" => return println!("{HELP}"),
             "--no-open" => open = false,
             "--allow" => allow = true,
+            "--json" => json = true,
             // What the command in the README says. A copy that isn't installed is an installer anyway.
             "--install" => {}
             #[cfg(windows)]
@@ -98,10 +103,7 @@ fn main() {
     let path = Path::new(&file);
     if check {
         let source = std::fs::read_to_string(path).unwrap_or_else(|e| stop(&format!("Could not read {file}: {e}")));
-        return match server::read(path, &source) {
-            Ok(app) => describe(&app),
-            Err(e) => stop(&e),
-        };
+        return look_over(path, &server::clean(&source), json);
     }
     // With no file, Nyx opens on its own: a place to create an app or open one.
     let loose = hub::install::needed();
@@ -156,6 +158,33 @@ fn show(opened: Result<server::Opened, String>, loose: bool) {
     // Almost always what is missing is what draws the windows, which Microsoft gives for free.
     desktop::problem(&format!("{e}\n\n{}", words::t("The page to download WebView2 opens now. Install it and open this file again.")));
     open_with_system("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
+}
+
+/// Reads a file, tries the app in a folder that is thrown away, and says everything that is wrong.
+fn look_over(path: &Path, source: &str, json: bool) {
+    run::QUICK.store(true, std::sync::atomic::Ordering::Relaxed);
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let folder = std::env::temp_dir().join(format!("nyx-check-{}", std::process::id()));
+    let said = session::deep(|| {
+        help::report(source, &name, |app| {
+            std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+            let tag = home::origin(&app.name, path, source);
+            session::Session::start(folder.clone(), app, tag).map(|s| help::attempt(&s))
+        })
+    });
+    let _ = std::fs::remove_dir_all(&folder);
+    if json {
+        println!("{said:#}");
+    } else {
+        if let Ok(app) = lang::parse(source) {
+            describe(&app);
+            println!();
+        }
+        println!("{}", said["text"].as_str().unwrap_or(""));
+    }
+    if said["ok"] != true {
+        std::process::exit(1);
+    }
 }
 
 fn describe(app: &App) {

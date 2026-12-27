@@ -37,6 +37,8 @@ pub trait Host {
     fn state(&self, name: &str) -> Value;
     fn set_state(&self, name: &str, value: Value);
     fn secret(&self, name: &str) -> Option<String>;
+    /// Keeps something encrypted for the next time. Empty forgets it.
+    fn remember(&self, name: &str, value: &str) -> Result<(), String>;
     fn file(&self, id: &str) -> Option<Kept>;
     fn keep(&self, file: Kept) -> Result<String, String>;
     /// Whether the person let this app talk to the internet.
@@ -65,6 +67,9 @@ enum Flow {
     Return(Value),
 }
 
+/// The app is only being tried, so nothing waits.
+pub static QUICK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 const DEPTH: usize = 200;
 const STEPS: u64 = 30_000_000;
 
@@ -89,6 +94,8 @@ pub struct Run<'a> {
     links: Links,
     /// Texts are being made for the screen.
     pub pretty: bool,
+    /// The app itself is working, not a person, so the `allow` lines don't apply.
+    pub free: bool,
 }
 
 pub fn row<'r>(records: &'r Records, data: &str, id: i64) -> Option<&'r Record> {
@@ -113,6 +120,7 @@ impl<'a> Run<'a> {
             skipped: 0,
             links: Links::new(),
             pretty: false,
+            free: false,
         }
     }
 
@@ -146,8 +154,30 @@ impl<'a> Run<'a> {
         out
     }
 
+    pub fn state_of(&self, name: &str) -> Value {
+        self.host.map_or(Value::Empty, |h| h.state(name))
+    }
+    pub fn keep_state(&self, name: &str, value: Value) {
+        if let Some(h) = self.host {
+            h.set_state(name, value);
+        }
+    }
+    pub fn remember(&mut self, name: &str, value: &str) {
+        if let Some(Err(e)) = self.host.map(|h| h.remember(name, value)) {
+            self.fail(e);
+        }
+    }
+    pub fn exists(&self, data: &str, id: i64) -> bool {
+        row(&self.records, data, id).is_some()
+    }
+    /// Goes on with other records.
+    pub fn see(&mut self, records: Records) {
+        self.records = Arc::new(records);
+        self.links.clear();
+    }
+
     /// Calculates with only `around` in sight.
-    fn alone(&mut self, around: Vec<Value>, e: &Expr) -> Value {
+    pub fn alone(&mut self, around: Vec<Value>, e: &Expr) -> Value {
         if self.depth >= DEPTH {
             return self.fail("This calls itself too many times.");
         }
@@ -203,7 +233,7 @@ impl<'a> Run<'a> {
                 }
             }
             Expr::Local(n) => self.locals.iter().rev().find(|(k, _)| k == n).map_or(Value::Empty, |(_, v)| v.clone()),
-            Expr::State(n) => self.host.map_or(Value::Empty, |h| h.state(n)),
+            Expr::State(n) => self.state_of(n),
             Expr::Secret(n) => match self.host().and_then(|h| h.secret(n)) {
                 Some(s) => Value::Secret(s),
                 None => {
@@ -392,23 +422,39 @@ impl<'a> Run<'a> {
         }
         let records = self.records.clone();
         let Some(r) = row(&records, data, id) else { return Value::Empty };
-        let text = r.values.get(n).filter(|t| !t.trim().is_empty());
         match d.field(n).map(|f| &f.kind) {
-            Some(Kind::Check) => Value::Bool(text.is_some_and(|t| t == "yes")),
             Some(Kind::Many(child)) => {
                 let ids = self.children(data, child).get(&id).cloned().unwrap_or_default();
                 Value::list(ids.into_iter().map(|i| Value::Rec(child.clone(), i)).collect())
             }
-            Some(Kind::One(target)) => match text.and_then(|t| t.parse().ok()) {
-                Some(i) if row(&records, target, i).is_some() => Value::Rec(target.clone(), i),
+            Some(kind) => self.typed(kind, r.values.get(n)),
+            None => r.owners.get(n).map_or(Value::Empty, |i| Value::Rec(n.into(), *i)),
+        }
+    }
+
+    /// A record that is about to exist, for the rules that decide whether it can.
+    pub fn fresh(&self, data: &str, values: &BTreeMap<String, String>, owner: Option<(&str, i64)>) -> Value {
+        let fields = self.app.data(data).map(|d| d.fields.as_slice()).unwrap_or_default();
+        let fields = fields.iter().filter(|f| !matches!(f.kind, Kind::Many(_)));
+        let mut out: Pairs = fields.map(|f| (f.name.clone(), self.typed(&f.kind, values.get(&f.name)))).collect();
+        out.extend(owner.map(|(o, id)| (o.to_string(), Value::Rec(o.into(), id))));
+        Value::map(out)
+    }
+
+    /// What was typed in a field, as the value it stands for.
+    fn typed(&self, kind: &Kind, text: Option<&String>) -> Value {
+        let text = text.filter(|t| !t.trim().is_empty());
+        match kind {
+            Kind::Check => Value::Bool(text.is_some_and(|t| t == "yes")),
+            Kind::One(target) => match text.and_then(|t| t.parse().ok()) {
+                Some(i) if row(&self.records, target, i).is_some() => Value::Rec(target.clone(), i),
                 // Something typed before the two were linked.
                 _ => text.map_or(Value::Empty, |t| Value::Text(t.clone())),
             },
-            Some(Kind::Number | Kind::Money) => {
+            Kind::Number | Kind::Money => {
                 text.map_or(Value::Empty, |t| number(t).map_or_else(|| Value::Text(t.clone()), Value::Num))
             }
-            Some(_) => text.map_or(Value::Empty, |t| Value::Text(t.clone())),
-            None => r.owners.get(n).map_or(Value::Empty, |i| Value::Rec(n.into(), *i)),
+            _ => text.map_or(Value::Empty, |t| Value::Text(t.clone())),
         }
     }
 
@@ -576,7 +622,7 @@ impl<'a> Run<'a> {
                 let app = self.app;
                 let Some(data) = app.data(d) else { return Value::Empty };
                 let mut out = vec![("id".to_string(), Value::Num(*id as f64))];
-                let fields = data.fields.iter().filter(|f| !matches!(f.kind, Kind::Many(_))).map(|f| &f.name);
+                let fields = data.fields.iter().filter(|f| !matches!(f.kind, Kind::Many(_) | Kind::Password)).map(|f| &f.name);
                 for n in fields.chain(data.calcs.iter().map(|c| &c.name)) {
                     let v = self.of_record(d, *id, n);
                     out.push((n.clone(), if let Value::Rec(_, i) = v { Value::Num(i as f64) } else { v }));
@@ -674,6 +720,9 @@ impl<'a> Run<'a> {
                         self.fail("Only records can be deleted.");
                         break;
                     };
+                    if !self.check("delete", d, v.clone()) {
+                        break;
+                    }
                     self.change(|h| h.delete(d, *id));
                 }
             }
@@ -781,6 +830,10 @@ impl<'a> Run<'a> {
             };
             out.entry(f.name.clone()).or_insert(start);
         }
+        let made = self.fresh(data, &out, owner.as_ref().map(|(o, i)| (o.as_str(), *i)));
+        if !self.check("add", data, made) {
+            return Value::Empty;
+        }
         let id = self.change(|h| h.save(data, None, &out, owner.as_ref().map(|(o, i)| (o.as_str(), *i))));
         id.map_or(Value::Empty, |id| Value::Rec(data.into(), id))
     }
@@ -805,6 +858,9 @@ impl<'a> Run<'a> {
                         let known = self.app.data(&d).and_then(|d| d.field(&n)).is_some_and(|f| !matches!(f.kind, Kind::Many(_)));
                         if !known {
                             self.fail(format!("\"{n}\" can't be changed in \"{d}\"."));
+                            return;
+                        }
+                        if !self.check("change", &d, Value::Rec(d.clone(), id)) {
                             return;
                         }
                         let values = BTreeMap::from([(n, stored(&value))]);
@@ -1058,12 +1114,13 @@ impl<'a> Run<'a> {
                 Some(k) => Value::text(String::from_utf8_lossy(&k.bytes).trim_start_matches('\u{feff}')),
                 None => self.fail("This file isn't here."),
             },
+            "wait" if QUICK.load(std::sync::atomic::Ordering::Relaxed) => Value::Empty,
             "wait" => {
                 std::thread::sleep(std::time::Duration::from_secs_f64(n(0).unwrap_or(0.0).clamp(0.0, 60.0)));
                 Value::Empty
             }
             "get" | "post" | "put" | "patch" | "remove" => self.request(f, &t(0), a.swap_remove(0), named),
-            _ => self.fail(format!("\"{f}\" isn't ready.")),
+            _ => self.cloud(f, a, named),
         }
     }
 
@@ -1073,42 +1130,55 @@ impl<'a> Run<'a> {
 
     fn request(&mut self, method: &str, shown: &str, url: Value, named: Pairs) -> Value {
         let url = if let Value::Secret(s) = url { s } else { shown.to_string() };
-        let Some(host) = self.host() else { return Value::Empty };
-        if let Err(e) = host.online() {
-            return self.fail(e);
-        }
         let named: Pairs = named.into_iter().map(|(k, v)| (k, self.export(&v))).collect();
-        let answer = net::request(&self.app.options.connects, method, &url, &named);
+        let full = named.iter().any(|(k, v)| k == "full" && is_true(v));
+        let Some((status, headers, body)) = self.ask(method, &url, &named) else { return Value::Empty };
+        if full {
+            return Value::map(vec![
+                ("status".into(), Value::Num(status as f64)),
+                ("headers".into(), Value::map(headers)),
+                ("body".into(), body),
+            ]);
+        }
+        if status >= 400 {
+            return self.refused(status, &body);
+        }
+        body
+    }
+
+    pub fn talk(&mut self, method: &str, url: &str, named: &Pairs) -> Option<(u16, Value)> {
+        self.ask(method, url, named).map(|(status, _, body)| (status, body))
+    }
+
+    /// Sends a request and brings the answer, whatever its status is.
+    fn ask(&mut self, method: &str, url: &str, named: &Pairs) -> Option<(u16, Pairs, Value)> {
+        let host = self.host()?;
+        let answer = host.online().and_then(|_| net::request(&self.app.options.connects, method, url, named));
         // Other things may have happened while waiting.
         self.records = host.records();
         self.links.clear();
-        let full = named.iter().any(|(k, v)| k == "full" && is_true(v));
-        let answer = match answer {
-            Ok(a) => a,
-            Err(e) => return self.fail(e),
-        };
+        let answer = answer.map_err(|e| self.fail(e)).ok()?;
         let body = match answer.body {
             net::Body::Json(j) => from_json(&j),
             net::Body::Text(t) => Value::Text(t),
             net::Body::File(kind, bytes) => match host.keep(Kept { name: "download".into(), kind, bytes }) {
                 Ok(id) => Value::Text(format!("{FILE}{id}")),
-                Err(e) => return self.fail(e),
+                Err(e) => {
+                    self.fail(e);
+                    return None;
+                }
             },
         };
-        if full {
-            return Value::map(vec![
-                ("status".into(), Value::Num(answer.status as f64)),
-                ("headers".into(), Value::map(answer.headers)),
-                ("body".into(), body),
-            ]);
-        }
-        if answer.status >= 400 {
-            let told = [body.key("error").and_then(|e| e.key("message")), body.key("message"), body.key("error")];
-            let why = told.into_iter().flatten().map(stored).find(|t| !t.is_empty()).unwrap_or_else(|| stored(&body));
-            let why: String = why.chars().take(300).collect();
-            return self.fail(format!("The service answered {}: {why}", answer.status));
-        }
-        body
+        Some((answer.status, answer.headers, body))
+    }
+
+    /// Says what the service said when it didn't do what was asked.
+    pub fn refused(&mut self, status: u16, body: &Value) -> Value {
+        let first = body.items().first().unwrap_or(body);
+        let told = [first.key("error").and_then(|e| e.key("message")), first.key("message"), first.key("msg"), first.key("error")];
+        let why = told.into_iter().flatten().map(stored).find(|t| !t.is_empty()).unwrap_or_else(|| stored(body));
+        let why: String = why.chars().take(300).collect();
+        self.fail(format!("The service answered {status}: {why}"))
     }
 }
 

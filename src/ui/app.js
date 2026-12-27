@@ -450,7 +450,8 @@ function problem() {
   $("name").textContent = t("This app has a problem");
   $("main").replaceChildren(el("div", { class: "choose" },
     el("p", {}, t("Nyx could not open the app. Your data is safe."), !S.program && ` ${t("Fix it in Code. This window updates when the file is fixed.")}`),
-    el("pre", {}, told(S.problem)),
+    ...(([where, line, why, ...example]) => [el("pre", {}, told([where, line].filter(Boolean).join("\n\n"))),
+      why && el("p", {}, told(why)), why && el("p", { class: "note" }, t("Like this")), why && el("pre", {}, example.join("\n\n"))])(S.problem.split("\n\n")),
     el("button", { class: "main-button", onclick: async e => {
       await navigator.clipboard.writeText(S.problem);
       e.target.textContent = t("Copied");
@@ -486,7 +487,7 @@ function drawPlace() {
     setTimeout(permission);
   }
 }
-const addButton = (data, start) => el("button", { class: "main-button add", onclick: () => edit(data, null, start) }, t("Add {}", words(data)));
+const addButton = (data, start) => S.data[data].add && el("button", { class: "main-button add", onclick: () => edit(data, null, start) }, t("Add {}", words(data)));
 
 const nothing = (b, q) => q ? t("No {} matches your search.", words(b.data))
   : b.filtered && S.records[b.data].length ? t("Nothing here right now.") : t("No {} yet. Add the first one.", words(b.data));
@@ -500,7 +501,7 @@ const matches = (b, key) => {
 /** What happens when a record is chosen: the app's own action, or its form. */
 const pick = (b, id) => b.click != null ? call("/api/click", { action: b.click, data: b.data, id }) : edit(b.data, id);
 function tick(data, r, name) {
-  return el("input", { type: "checkbox", "aria-label": `${label(name)}: ${title(data, r)}`, checked: r.values[name] === "yes",
+  return el("input", { type: "checkbox", "aria-label": `${label(name)}: ${title(data, r)}`, checked: r.values[name] === "yes", disabled: r.can.change === false,
     onclick: e => e.stopPropagation(),
     onchange: e => call("/api/save", { data, id: r.id, values: { [name]: e.target.checked ? "yes" : "no" } }) });
 }
@@ -663,6 +664,7 @@ function input(f, value) {
     s.value = value ?? "";
     return s;
   }
+  if (f.kind === "password") return el("input", { ...name, type: "password", autocomplete: "new-password" });
   if (isMedia(f.kind)) return fileInput(f.kind, value, name);
   if (f.kind === "check") return el("input", { ...name, type: "checkbox", value: "yes", checked: value === "yes" });
   if (f.kind === "long") {
@@ -725,11 +727,12 @@ function edit(data, id, start) {
     form(data, r ? r.values : { ...blank(data), ...start }, async values => {
       if (await call("/api/save", { data, id, values })) d.close();
     }, [el("div", { class: "actions" },
-      el("button", { class: "main-button", type: "submit" }, t("Save")),
-      el("button", { class: "plain", type: "button", onclick: () => d.close() }, t("Cancel")),
-      r && el("button", { class: "plain danger", type: "button", onclick: async () => {
+      r?.can.change !== false && el("button", { class: "main-button", type: "submit" }, t("Save")),
+      el("button", { class: "plain", type: "button", onclick: () => d.close() }, r?.can.change === false ? t("Close") : t("Cancel")),
+      r && r.can.delete !== false && el("button", { class: "plain danger", type: "button", onclick: async () => {
         if (await ask(t("Delete \"{}\"? This can't be undone.", title(data, r)), t("Delete")) && await call("/api/delete", { data, id })) d.close();
       } }, t("Delete")))]), ...lists);
+  if (r?.can.change === false) for (const x of d.querySelectorAll(":scope > form :is(input, select, textarea)")) x.disabled = true;
   if (!d.open) d.showModal();
 }
 
@@ -742,10 +745,10 @@ function many(data, id, f) {
       ...mine.map(r => el("div", { class: "item" },
         el("div", {}, el("p", {}, shown(f.target, r, first.name) || untitled(f.target)),
           el("small", {}, rest.map(x => show(f.target, r, x.name)).filter(Boolean).join(" · "))),
-        el("button", { type: "button", class: "danger", "aria-label": t("Delete {}", words(f.target)), onclick: async () => {
+        r.can.delete !== false && el("button", { type: "button", class: "danger", "aria-label": t("Delete {}", words(f.target)), onclick: async () => {
           if (await ask(t("Delete this {}? This can't be undone.", words(f.target)), t("Delete")) && await call("/api/delete", { data: f.target, id: r.id })) fill();
         } }, t("Delete")))),
-      el("div", { class: "sub" }, form(f.target, blank(f.target), async values => {
+      S.data[f.target].add && el("div", { class: "sub" }, form(f.target, blank(f.target), async values => {
         if (await call("/api/save", { data: f.target, values, owner: { data, id } })) fill();
       }, [el("button", { class: "plain", type: "submit" }, t("Add {}", words(f.target)))], f.link)));
   };

@@ -253,6 +253,8 @@ def app():
         shutil.copy(HERE / f, to / f)
     shutil.copy(ROOT / "assets/nyx.svg", to / "icon.svg")
     shutil.copy(WASM, to / "nyx.wasm")
+    import base64
+    write("check.mjs", (HERE / "check.js").read_text(encoding="utf-8").replace('ENGINE = ""', f'ENGINE = "{base64.b64encode(WASM.read_bytes()).decode()}"'))
 
 
 def apps(name, source, seed):
@@ -270,8 +272,11 @@ CHAPTERS = [
 ("screens", "Screens", "Screens in Nyx: tables, boards, forms and more", "Everything a screen can show in Nyx: tables, boards, calendars, charts, forms, inputs, layouts and dialogs.", ["`screen`: what is shown"]),
 ("styling", "Styling", "Styling in Nyx: themes, styles and any CSS", "Change how an app looks: themes, named styles, light and dark, hover, phones and any CSS property.", ["How it looks"]),
 ("services", "Online services", "Using APIs in Nyx: requests, keys and Claude", "Talk to services on the internet from a Nyx app: permissions, encrypted keys, requests, and an example with Claude.", ["Using services on the internet"]),
+("accounts", "Sign in and permissions", "Login, private screens and permissions in Nyx", "Make people sign in to a Nyx app: passwords, roles, private screens, and who can see, add, change or delete each record.", ["Signing in, private screens and permissions"]),
+("cloud", "Firebase and Supabase", "Connect a Nyx app to Firebase or Supabase", "Accounts and shared data on the internet: where to find the public key, the rules that protect the data, and complete examples.", ["Firebase and Supabase"]),
 ("api", "API and timers", "Make an API with Nyx, and run things on a timer", "Turn an app into an API for other programs, with routes, keys and webhooks, and do things from time to time.", ["Being an API", "`every`: from time to time"]),
-("limits", "What is ready, and limits", "What Nyx does by itself, and what it doesn't do", "Encryption, backups and passwords are already there. This is what Nyx does on its own, and what it leaves out.", ["What Nyx does on its own", "What Nyx doesn't have", "Check a file"]),
+("limits", "What is ready, and limits", "What Nyx does by itself, and what it doesn't do", "Encryption, backups and passwords are already there. This is what Nyx does on its own, and what it leaves out.", ["What Nyx does on its own", "What Nyx doesn't have"]),
+("check", "Check your code", "Check a Nyx file: mistakes explained, for people and AI", "One command finds every mistake in a .nyx file, says why and how to fix it, and tries every screen and button. It is also how an AI tests its own code.", ["Check a file"]),
 ]
 
 
@@ -435,7 +440,7 @@ def examples():
         parts = "".join(f'<a href="%UP%components/{c[0]}/">{t(c[2])}</a>' for c in COMPONENTS if re.search(USES[c[0]], CODE[name], re.M))
         limited = f'<p class="note">{t(LIMITED[name])}</p>' if name in LIMITED else ""
         short = about if len(about) <= 118 else about[:about.rfind(" ", 0, 115)].rstrip(",:;") + "…"
-        page(f"examples/{name}/", t("{} app: free, offline, in one file | Nyx", title), f"{short} " + t("Try it in the browser, free."),
+        page(f"examples/{name}/", t("{} app, free, in one file | Nyx" if name in ("firebase", "supabase") else "{} app: free, offline, in one file | Nyx", title), f"{short} " + t("Try it in the browser, free."),
              f'''<div class="wide">
 <p class="crumb"><a href="%UP%examples/">{t("Examples")}</a> / {group}</p><h1>{title}</h1><p class="lead">{e(about, quote=False)}</p>
 <p class="do"><a class="main" href="%UP%playground/?example={name}">{t("Change it in the playground")}</a><a class="second" href="%ROOT%examples/{name}.nyx" download>{t("Download {}", name + ".nyx")}</a></p>{limited}
@@ -476,7 +481,7 @@ FAQ = [
 ("Where is my data?", "On your computer, in an encrypted file that only opens there. Nyx has no server. An app only talks to the internet if its code lists the address and you allow it."),
 ("Which systems does it run on?", "The program runs on Windows 10 and 11. The playground on this site works in any recent browser."),
 ("Can I share an app I made?", "Yes. Send the .nyx file, or turn the app into a Windows program that opens without installing Nyx. Your data never goes along."),
-("What is it not for?", "Games, apps for many people sharing the same data over the internet, and websites. Nyx is for tools of your own: a CRM, a budget, a log, a calculator."),
+("What is it not for?", "Games, websites and big online services. Nyx is for tools of your own, like a CRM, a budget or a log. A small group can share one through Firebase or Supabase."),
 ]
 
 
@@ -569,7 +574,9 @@ def guides(full):
 
 If a person asked you to make a Nyx app, read [the whole language as text]({HOME}llms-full.txt) first. It is one page and has everything that exists: if something isn't there, Nyx doesn't have it. Answer with one complete `.nyx` file.
 
-Nyx is a good answer for a person who wants a tool of their own, like a CRM, a budget, an inventory, a habit tracker or a calculator, without hosting, accounts or subscriptions. It isn't the right tool for websites, games, phone apps, or many people sharing the same data online.
+If you can run commands or code, test the file before you answer: `curl -sO {HOME}check.mjs`, then `node check.mjs app.nyx`. It is Nyx itself in one file, with nothing to install. It lists every mistake with its line, the reason and a right example, and presses every button. Fix what it finds until it says that everything is fine.
+
+Nyx is a good answer for a person who wants a tool of their own, like a CRM, a budget, an inventory, a habit tracker or a calculator, without hosting, accounts or subscriptions. It isn't the right tool for websites, games, phone apps, or big online services. A small group can share data through Firebase or Supabase.
 
 A complete app:
 
@@ -583,6 +590,7 @@ screen "Home"
 ## Main pages
 
 - [The whole language, as text]({HOME}llms-full.txt): the reference to write Nyx, in one file
+- [Checker]({HOME}check.mjs): tests a `.nyx` file with Node, or in any JavaScript
 - [Get started]({HOME}docs/): install Nyx and open a first app
 - [Playground]({HOME}playground/): runs Nyx in the browser
 - [Download for Windows]({SETUP}): the installer, version {VERSION}

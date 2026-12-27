@@ -34,6 +34,11 @@ const editor = (() => {
     state.className = problem ? "bad" : "";
     state.textContent = writing ? t("The assistant is writing") : problem ? t("Line {}: {}", problem.line, told(problem.message)) : dirty() ? t("Not saved") : "";
     state.title = state.textContent;
+    $("why").hidden = !problem?.why || !!writing;
+    if (!$("why").hidden) {
+      const lines = paintCode(problem.example).map(parts => el("div", {}, ...parts));
+      $("why").replaceChildren(el("p", {}, el("b", {}, told(problem.message)), " ", told(problem.why)), el("div", { class: "like" }, el("small", {}, t("Like this")), el("pre", {}, ...lines)));
+    }
     $("save-code").disabled = !dirty() || !!writing;
     tellWindow();
   }
@@ -207,7 +212,7 @@ const editor = (() => {
     const line = Number(message.match(/, line (\d+):/)?.[1]);
     // "file.nyx, line 3: what is wrong", and the line itself under it.
     const rest = message.replace(/^.*?, line \d+: /s, "").split(/\n\n([^]*)/);
-    note(line ? [el("button", { type: "button", onclick: () => goTo(line) }, t("Line {}", line)), `: ${told(rest[0])}${rest[1] ? `\n\n${rest[1]}` : ""}`] : told(message), "bad stuck");
+    note(line ? [el("button", { type: "button", onclick: () => goTo(line) }, t("Line {}", line)), `: ${told(rest[0])}${rest[1] ? `\n\n${rest[1].split("\n\n")[0]}` : ""}`] : told(message), "bad stuck");
   }
 
   // ---- keys and buttons

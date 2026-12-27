@@ -44,9 +44,6 @@ style plan_card
   padding: 28
   background: panel
   border: 1px solid line
-  transition: "opacity .15s"
-  hover_opacity: 0.85
-  hover_shadow: "0 14px 34px rgba(91, 75, 219, .18)"
 
 style badge
   position: absolute

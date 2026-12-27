@@ -1,6 +1,7 @@
 //! What a Nyx app is made of, and how a `.nyx` file becomes one: names are checked,
 //! kinds are deduced and mistakes are explained.
 
+use crate::cloud::Cloud;
 use crate::syntax::{fail, lines, show, unknown, Line, Parser, Raw, Res, Tok};
 use std::collections::{BTreeSet, HashMap};
 
@@ -15,6 +16,8 @@ pub enum Kind {
     Date,
     Phone,
     Email,
+    /// Kept only as a hash, and never shown.
+    Password,
     Choice(Vec<String>),
     /// Yes or no, shown as a box to tick.
     Check,
@@ -36,6 +39,7 @@ impl Kind {
             Kind::Date => "date",
             Kind::Phone => "phone",
             Kind::Email => "email",
+            Kind::Password => "password",
             Kind::Choice(_) => "choice",
             Kind::Check => "check",
             Kind::Media(m) => m,
@@ -56,6 +60,7 @@ impl Kind {
             "date" => Kind::Date,
             "phone" => Kind::Phone,
             "email" => Kind::Email,
+            "password" => Kind::Password,
             "check" => Kind::Check,
             "image" | "photo" | "picture" => Kind::Media("image"),
             "video" => Kind::Media("video"),
@@ -86,6 +91,8 @@ pub struct Data {
     pub name: String,
     pub fields: Vec<Field>,
     pub calcs: Vec<Calc>,
+    /// What the `allow` lines say, by what they are about: see, add, change or delete.
+    pub rules: Vec<Calc>,
 }
 
 impl Data {
@@ -279,6 +286,8 @@ pub struct View {
 pub struct Screen {
     pub name: String,
     pub hidden: bool,
+    /// Who can open it.
+    pub when: Option<Expr>,
     pub look: Look,
     pub nodes: Vec<Node>,
 }
@@ -289,6 +298,7 @@ pub struct Options {
     /// The only places on the internet the app can talk to.
     pub connects: Vec<String>,
     pub secrets: Vec<String>,
+    pub cloud: Option<Cloud>,
     pub api: Option<u16>,
     /// Other computers can reach the API, not only this one.
     pub network: bool,
@@ -306,6 +316,8 @@ pub struct App {
     pub funcs: Vec<Func>,
     pub routes: Vec<Route>,
     pub timers: Vec<Timer>,
+    /// What happens when the app opens.
+    pub start: Vec<Stmt>,
     pub screens: Vec<Screen>,
     pub acts: Vec<Vec<Stmt>>,
     /// Images, videos and sounds that sit next to the file.
@@ -347,7 +359,12 @@ pub const BUILTINS: &[(&str, usize, usize, bool)] = &[
     ("reply", 1, 3, true), ("get", 1, 1, true), ("post", 1, 1, true), ("put", 1, 1, true),
     ("patch", 1, 1, true), ("remove", 1, 1, true), ("save_file", 2, 2, true), ("read_file", 1, 1, true),
     ("copy", 1, 1, true), ("wait", 1, 1, true),
+    ("me", 0, 0, false), ("sign_in", 1, 2, true), ("sign_up", 2, 2, true), ("sign_out", 0, 0, true),
+    ("reset_password", 1, 1, true), ("cloud_list", 1, 1, true), ("cloud_get", 2, 2, true),
+    ("cloud_add", 2, 2, true), ("cloud_change", 3, 3, true), ("cloud_delete", 2, 2, true),
 ];
+const LIST_NAMES: [&str; 4] = ["filter", "sort", "down", "limit"];
+const ALLOW: [&str; 4] = ["see", "add", "change", "delete"];
 const NETWORK: [&str; 5] = ["get", "post", "put", "patch", "remove"];
 const NETWORK_NAMES: [&str; 6] = ["headers", "query", "body", "form", "timeout", "full"];
 
@@ -423,13 +440,17 @@ struct Draft {
     screens: Vec<(Parser, Vec<Line>)>,
     routes: Vec<Vec<Line>>,
     timers: Vec<Vec<Line>>,
+    start: Vec<Line>,
+    /// Who can run each action.
+    whens: Vec<Option<Raw>>,
+    rules: Vec<(usize, String, Raw, usize)>,
     states: Vec<(Raw, usize)>,
     theme: Vec<(String, Raw, usize)>,
     styles: Vec<Vec<(String, Raw, usize)>>,
 }
 
-const TOP: [&str; 11] =
-    ["app", "data", "total", "state", "function", "action", "every", "route", "theme", "style", "screen"];
+const TOP: [&str; 12] =
+    ["app", "data", "total", "state", "function", "action", "every", "start", "route", "theme", "style", "screen"];
 
 pub fn parse(source: &str) -> Res<App> {
     let all = lines(source)?;
@@ -492,7 +513,7 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
             if d.app.data(&n).is_some() {
                 return fail(line, format!("\"{n}\" already exists."));
             }
-            d.app.data.push(Data { name: n, fields: vec![], calcs: vec![] });
+            d.app.data.push(Data { name: n, fields: vec![], calcs: vec![], rules: vec![] });
             for u in &l.under {
                 data_line(d, u)?;
             }
@@ -535,7 +556,9 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
                 params = p.words("a name")?;
                 p.expect(")")?;
             }
+            let when = if word == "action" && p.eat_word("when") { Some(p.expr()?) } else { None };
             p.end()?;
+            d.whens.push(when);
             for (i, x) in params.iter().enumerate() {
                 check_name(x, line)?;
                 if params[..i].contains(x) {
@@ -547,6 +570,13 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
             }
             d.app.funcs.push(Func { name: n, params, body: vec![], action: word == "action", line });
             d.bodies.push(l.under.clone());
+        }
+        "start" => {
+            p.end()?;
+            if !d.start.is_empty() || l.under.is_empty() {
+                return fail(line, "Write what happens when the app opens in indented lines below one \"start\".");
+            }
+            d.start = l.under.clone();
         }
         "every" => {
             let n = match p.peek() {
@@ -624,7 +654,7 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
                 return fail(line, format!("There is already a screen \"{n}\"."));
             }
             let hidden = p.eat_word("hidden");
-            d.app.screens.push(Screen { name: n, hidden, look: Look::default(), nodes: vec![] });
+            d.app.screens.push(Screen { name: n, hidden, when: None, look: Look::default(), nodes: vec![] });
             d.screens.push((p, l.under.clone()));
         }
         other => return fail(line, unknown(other, TOP.into_iter())),
@@ -666,6 +696,22 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
                 break;
             }
         },
+        "firebase" | "supabase" => {
+            let example = match name.as_str() {
+                "firebase" => "firebase: \"my-project\", \"AIza...\"",
+                _ => "supabase: \"https://abc.supabase.co\", \"sb_publishable_...\"",
+            };
+            let part = |p: &mut Parser| p.text("the address and the key").or_else(|_| fail(l.no, format!("Write it like: {example}")));
+            let place = part(&mut p)?;
+            p.expect(",")?;
+            let key = part(&mut p)?;
+            if o.cloud.is_some() {
+                return fail(l.no, "An app uses one of them: firebase or supabase.");
+            }
+            let cloud = Cloud::new(name == "firebase", &place, &key).or_else(|e| fail(l.no, e))?;
+            o.connects.extend(cloud.hosts());
+            o.cloud = Some(cloud);
+        }
         "api" => {
             let Some(Tok::Num(n)) = p.next().filter(|t| matches!(t, Tok::Num(n) if *n >= 1.0 && *n <= 65535.0)) else {
                 return fail(l.no, "Say the port of the API, like: api: 8080");
@@ -678,7 +724,7 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
                 }
             }
         }
-        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "api"].into_iter())),
+        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "firebase", "supabase", "api"].into_iter())),
     }
     p.end()
 }
@@ -691,6 +737,22 @@ fn data_line(d: &mut Draft, l: &Line) -> Res<()> {
     let mut p = l.parser();
     let at = d.app.data.len() - 1;
     let first = p.word("a name")?;
+    if first == "allow" && matches!(p.peek(), Some(Tok::Word(_))) {
+        let list = p.words("see, add, change or delete")?;
+        p.expect(":")?;
+        let raw = p.expr()?;
+        p.end()?;
+        for what in list {
+            if !ALLOW.contains(&what.as_str()) {
+                return fail(line, unknown(&what, ALLOW.into_iter()));
+            }
+            if d.rules.iter().any(|r| r.0 == at && r.1 == what) {
+                return fail(line, format!("There is already a rule for \"{what}\"."));
+            }
+            d.rules.push((at, what, raw.clone(), line));
+        }
+        return Ok(());
+    }
     let mut names = vec![first.clone()];
     let taken = |d: &Draft, n: &str| {
         d.app.data[at].field(n).is_some() || d.calcs.iter().any(|(of, x, ..)| *of == Some(at) && x == n)
@@ -1050,13 +1112,21 @@ impl<'a> Scope<'a> {
             return fail(self.line, format!("\"{f}\" takes {} here, not {}.", span(*least, *most), plain.len()));
         }
         for (n, _) in named {
-            if !NETWORK.contains(&f) || !NETWORK_NAMES.contains(&n.as_str()) {
-                let known = if NETWORK.contains(&f) { &NETWORK_NAMES[..] } else { &[] };
+            let known = match f {
+                "cloud_list" => &LIST_NAMES[..],
+                f if NETWORK.contains(&f) => &NETWORK_NAMES[..],
+                _ => &[],
+            };
+            if !known.contains(&n.as_str()) {
                 return fail(self.line, unknown(n, known.iter().copied()));
             }
         }
         if NETWORK.contains(&f) && self.app.options.connects.is_empty() {
             return fail(self.line, "Say which addresses the app talks to, in a line under app, like: connects: api.example.com");
+        }
+        let online = f.starts_with("cloud_") || matches!(f, "sign_up" | "reset_password") || (f == "sign_in" && plain.len() == 2);
+        if online && self.app.options.cloud.is_none() {
+            return fail(self.line, "Say where the accounts and the data are, in a line under app, like: supabase: \"https://abc.supabase.co\", \"sb_publishable_...\"");
         }
         Ok(Expr::Call(f.to_string(), self.many_exprs(plain)?, self.named(named)?))
     }
@@ -1942,12 +2012,26 @@ fn resolve_all(d: Draft) -> Res<App> {
         places.insert((of.map(|i| app.data[i].name.clone()), name.clone()), *line);
         resolved.push((*of, Calc { name: name.clone(), expr }));
     }
+    let mut rules = Vec::new();
+    for (of, name, raw, line) in &d.rules {
+        let mut s = Scope::new(&app, &calc_names, *line, Place::Calc);
+        s.layers.push(Layer::Here(app.data[*of].name.clone()));
+        let expr = s.expr(raw)?;
+        usage.append(&mut s.usage);
+        rules.push((*of, Calc { name: name.clone(), expr }));
+    }
     let mut funcs = Vec::new();
-    for (f, body) in app.funcs.iter().zip(&d.bodies) {
+    for ((f, body), when) in app.funcs.iter().zip(&d.bodies).zip(&d.whens) {
         let place = if f.action { Place::Action } else { Place::Function };
         let mut s = Scope::new(&app, &calc_names, f.line, place);
         s.layers.push(Layer::Locals(f.params.iter().map(|p| (p.clone(), None)).collect()));
-        funcs.push(s.block(body)?);
+        let guard = when.as_ref().map(|w| s.expr(w)).transpose()?;
+        let mut body = s.block(body)?;
+        if let Some(cond) = guard {
+            let stop = Stmt { line: f.line, what: Do::Stop(Expr::Text("You don't have permission to do this.".into())) };
+            body.insert(0, Stmt { line: f.line, what: Do::If(vec![(Expr::Not(Box::new(cond)), vec![stop])], vec![]) });
+        }
+        funcs.push(body);
         usage.append(&mut s.usage);
     }
     let mut routes = Vec::new();
@@ -1966,6 +2050,10 @@ fn resolve_all(d: Draft) -> Res<App> {
         timers.push(s.block(body)?);
         usage.append(&mut s.usage);
     }
+    let mut s = Scope::new(&app, &calc_names, 0, Place::Action);
+    s.layers.push(Layer::Locals(vec![]));
+    let start = s.block(&d.start)?;
+    usage.append(&mut s.usage);
     let mut states = Vec::new();
     for (raw, line) in &d.states {
         states.push(Scope::new(&app, &calc_names, *line, Place::Calc).expr(raw)?);
@@ -1987,9 +2075,15 @@ fn resolve_all(d: Draft) -> Res<App> {
     for (mut p, under) in d.screens {
         let mut s = Scope::new(&app, &calc_names, p.line, Place::Screen);
         s.acts = std::mem::take(&mut acts);
+        let when = if p.eat_word("when") {
+            let raw = p.expr()?;
+            Some(s.expr(&raw)?)
+        } else {
+            None
+        };
         let look = s.look(&mut p)?;
         p.end()?;
-        screens.push((look, s.nodes(&under)?));
+        screens.push((when, look, s.nodes(&under)?));
         acts = s.acts;
         usage.append(&mut s.usage);
         assets.append(&mut s.assets);
@@ -2001,12 +2095,17 @@ fn resolve_all(d: Draft) -> Res<App> {
             None => app.totals.push(calc),
         }
     }
+    for (of, rule) in rules {
+        app.data[of].rules.push(rule);
+    }
+    app.start = start;
     app.funcs.iter_mut().zip(funcs).for_each(|(f, body)| f.body = body);
     app.routes.iter_mut().zip(routes).for_each(|(r, body)| r.body = body);
     app.timers.iter_mut().zip(timers).for_each(|(t, body)| t.body = body);
     app.states.iter_mut().zip(states).for_each(|(s, e)| s.expr = e);
     app.styles.iter_mut().zip(styles).for_each(|(s, p)| s.1 = p);
-    app.screens.iter_mut().zip(screens).for_each(|(s, (look, nodes))| {
+    app.screens.iter_mut().zip(screens).for_each(|(s, (when, look, nodes))| {
+        s.when = when;
         s.look = look;
         s.nodes = nodes;
     });
@@ -2040,6 +2139,16 @@ pub fn expression(app: &App, text: &str) -> Res<Expr> {
     Scope::new(app, &calcs, 1, Place::Function).expr(&raw)
 }
 
+/// The same, for something that only an action can do.
+#[cfg(test)]
+pub fn action(app: &App, text: &str) -> Res<Expr> {
+    let mut p = Parser::new(crate::syntax::tokens(text, 1)?, 1);
+    let raw = p.full()?;
+    let mut s = Scope::new(app, &[], 1, Place::Action);
+    s.layers.push(Layer::Locals(vec![]));
+    s.expr(&raw)
+}
+
 type Node_ = (Option<String>, String);
 
 /// The calculations directly inside another one.
@@ -2068,6 +2177,11 @@ fn kids(e: &Expr) -> Vec<&Expr> {
         }
         _ => vec![],
     }
+}
+
+/// Whether an answer depends on the record it is about.
+pub fn about_record(e: &Expr) -> bool {
+    matches!(e, Expr::Field(..) | Expr::Calc(..) | Expr::This) || kids(e).into_iter().any(about_record)
 }
 
 fn check_cycles(app: &App, lines: &HashMap<Node_, usize>) -> Res<()> {

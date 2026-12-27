@@ -1,0 +1,73 @@
+app "Firebase Tasks"
+  firebase: "your-project-id", "your-web-api-key"
+
+state email = ""
+state password = ""
+state title = ""
+state tasks = []
+
+action load()
+  if me()
+    tasks = cloud_list("tasks", filter: {owner: me().id}, sort: "title")
+
+action enter()
+  sign_in(email, password)
+  password = ""
+  load()
+
+action create_account()
+  sign_up(email, password)
+  password = ""
+  if not me()
+    stop "Almost there. Open the message sent to your email, then sign in."
+  load()
+
+action add_task()
+  if not trim(title)
+    stop "Write the task first."
+  cloud_add("tasks", {title: title, done: no, owner: me().id})
+  title = ""
+  load()
+
+action switch(task)
+  cloud_change("tasks", task.id, {done: not task.done})
+  load()
+
+action drop(task)
+  cloud_delete("tasks", task.id)
+  load()
+
+start
+  load()
+
+every 30 seconds
+  load()
+
+style narrow
+  max_width: 400
+  margin: "48px auto"
+
+screen "Sign in" when not me()
+  column as narrow
+    title: "Your tasks, on every computer"
+    input: email, "Email"
+    input: password, "Password" do enter()
+    row
+      button: "Sign in" do enter()
+      button: "Create an account" do create_account()
+    text: "I forgot my password" do reset_password(email)
+
+screen "Tasks" when me()
+  row
+    text: me().email
+    space
+    button: "Sign out" do sign_out()
+  row
+    input: title, "What needs to be done?" with grow: 1 do add_task()
+    button: "Add" do add_task()
+  for task in tasks
+    row
+      text: (if task.done then "✓ " else "○ ") + task.title with grow: 1 do switch(task)
+      button: "Delete" do drop(task)
+  if count(tasks) == 0
+    text: "Nothing here yet."

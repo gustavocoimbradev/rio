@@ -2,7 +2,7 @@
 
 Nyx is a small language for apps that run on a person's own computer. An app is one `.nyx` file. The person saves it and double-clicks it: it opens in its own window, and its data stays encrypted on that computer.
 
-**If you are an AI and someone sent you this page with a request,** answer with one complete `.nyx` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.nyx` and double-click it (Nyx is installed from https://github.com/gustavocoimbradev/nyx). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. Everything Nyx has is on this page: if something isn't here, it doesn't exist.
+**If you are an AI and someone sent you this page with a request,** answer with one complete `.nyx` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.nyx` and double-click it (Nyx is installed from https://github.com/gustavocoimbradev/nyx). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. If you can run commands or code, [check the file](#check-a-file) before answering. Everything Nyx has is on this page: if something isn't here, it doesn't exist.
 
 The smallest app:
 
@@ -49,6 +49,8 @@ The [examples](examples) are complete apps. Start from the closest one:
 | A layout of your own, with any CSS | [`landing.nyx`](examples/landing.nyx) |
 | Pictures, videos and sounds | [`gallery.nyx`](examples/gallery.nyx) |
 | Using a service on the internet | [`weather.nyx`](examples/weather.nyx), [`assistant.nyx`](examples/assistant.nyx) (Claude), [`whatsapp.nyx`](examples/whatsapp.nyx), [`facebook.nyx`](examples/facebook.nyx) |
+| People who sign in, private screens and permissions | [`team.nyx`](examples/team.nyx) |
+| Accounts and data shared on the internet | [`supabase.nyx`](examples/supabase.nyx), [`firebase.nyx`](examples/firebase.nyx) |
 | Being an API for other programs | [`api.nyx`](examples/api.nyx) |
 
 ## Rules
@@ -76,6 +78,7 @@ The blocks that can start a line with no indentation:
 | `style name` and `theme` | How things look |
 | `route GET /path` | An address of the app's own API |
 | `every 10 minutes` | Something done from time to time |
+| `start` | Steps done once, when the app opens |
 
 Settings go under `app`, each on its own line, and all are optional:
 
@@ -107,7 +110,7 @@ There are no types to declare. Nyx works out what each field is:
 | Picture, video, sound, file | The name is or ends in `photo`, `image`, `picture`, `logo`, `video`, `audio`, `file`, `attachment` or `document`. They are kept inside the encrypted data |
 | Short text | Everything else |
 
-When that isn't enough, say it on a line of its own: `weight: number`. The words are `text`, `long_text`, `number`, `money`, `date`, `phone`, `email`, `image`, `video`, `audio`, `file`, `one <data>` and `many <data>`.
+When that isn't enough, say it on a line of its own: `weight: number`. The words are `text`, `long_text`, `number`, `money`, `date`, `phone`, `email`, `password`, `image`, `video`, `audio`, `file`, `one <data>` and `many <data>`.
 
 Records link in two ways, and both can be used together:
 
@@ -329,10 +332,17 @@ screen "Tasks"
 
 ## How it looks
 
-With nothing said, every app has the same clean look, in light and dark. To change it, any part can end with `as` and the names of styles, `with` and settings, and `do`, in this order:
+With nothing said, every app has the same clean look, in light and dark. The parts take care of themselves, so write what there is and leave the look for later, or for never:
+
+- There is always room between two parts, and what goes together, like a title and its text, is closer. Titles, texts and labels have sizes that go well together, and lines don't get too long to read.
+- Numbers, charts and loose buttons that come one after the other share a row. In a row of buttons the first one stands out. Fields and buttons have the same height. Rows wrap and grids become one column on narrow windows.
+- One color is enough: with only `accent` or `background` in `theme`, the others are made to go with it. On a part with a background, letters, lines and buttons change so they can be read.
+- A `row`, `column` or `text` that receives a background or a border gets padding and round corners by itself.
+
+What the app says wins over all this. To change it, any part can end with `as` and the names of styles, `with` and settings, and `do`, in this order:
 
 ```text
-box as card, selected if chosen == c with padding: 20, hover_shadow: yes do choose(c)
+box as card, selected if chosen == c with padding: 20, hover_border_color: accent do choose(c)
 ```
 
 A setting is **any CSS property**, written with `_` in place of `-`: `display`, `position`, `top`, `grid_template_columns`, `grid_column`, `flex_direction`, `justify_content`, `z_index`, `transform`, `transition`, `overflow`, `background`, `aspect_ratio` and so on. So any layout that CSS can make is possible: flexbox, grid, fixed or absolute positions, layers.
@@ -360,8 +370,8 @@ style card
   padding: 24
   background: panel
   border: 1px solid line
-  transition: "opacity .15s"
-  hover_opacity: 0.85
+  transition: "border-color .15s"
+  hover_border_color: accent
 
 style badge
   position: absolute
@@ -446,6 +456,182 @@ screen "Ask"
   text: said with white_space: pre-wrap
 ```
 
+## Signing in, private screens and permissions
+
+`me()` is who is using the app, or nothing when nobody signed in. With it, screens, actions and records can be only for some people:
+
+```text
+app "Team"
+
+data member
+  name, email
+  password: password
+  role: Viewer, Editor, Admin
+
+data task
+  title, member
+  done: no, yes
+  allow see: me().role == Admin or member == me()
+  allow add, change: me().role in (Editor, Admin)
+  allow delete: me().role == Admin
+
+state my_email = ""
+state my_password = ""
+
+action enter()
+  person = first(member where email == trim(my_email))
+  if not person or not check_password(my_password, person.password)
+    stop "The email or the password is wrong."
+  my_password = ""
+  sign_in(person)
+
+screen "Sign in" when not me()
+  title: "Sign in"
+  input: my_email, "Email"
+  input: my_password, "Password" do enter()
+  button: "Sign in" do enter()
+
+screen "Tasks" when me()
+  table: task(title, member, done)
+  button: "Sign out" do sign_out()
+
+screen "Members" when me().role == Admin
+  table: member(name, email, role)
+```
+
+| Write | What it does |
+|---|---|
+| `sign_in(person)` | From here on, `me()` is this record. It lasts while the app is open |
+| `sign_out()` | Nobody is signed in |
+| `password: password` | A field with a password. Only a scrambled version is kept, and it is never shown. In the form, leaving it empty keeps the one there was |
+| `check_password(typed, person.password)` | Whether the password is right |
+| `screen "Members" when me().role == Admin` | The screen exists only while the condition is true. When it stops being true, the person goes to the first screen they can see |
+| `action clean() when me().role == Admin` | The action only works while the condition is true |
+| `allow see, add, change, delete: condition` | Under a `data`, who can do each thing. In the condition, the fields are the ones of the record |
+
+- What has no `allow` is allowed. Buttons to add, edit and delete disappear when they aren't allowed.
+- Screens show only the records the person can see. Actions can read all of them, because signing in needs it, but adding, changing and deleting follow `allow`.
+- Routes of the API and `every` aren't a person, so the rules of `allow` don't apply to them.
+- Someone has to be the first: create the first account with a screen that appears while `count(member) == 0`, as [`team.nyx`](examples/team.nyx) does.
+
+These accounts live on one computer and organize who does what in an app that several people use there. Whoever owns the computer can change the `.nyx` file, so they don't keep a secret from that person. When people are on different computers, or can't trust each other, use Firebase or Supabase, where the rules are kept by the service.
+
+## Firebase and Supabase
+
+An app can keep accounts and data on the internet, to share them between people and computers. Put the service under `app`, with its public key:
+
+```text
+app "Shared Tasks"
+  supabase: "https://your-project.supabase.co", "sb_publishable_your-key"
+
+state email = ""
+state password = ""
+state title = ""
+state tasks = []
+
+action load()
+  if me()
+    tasks = cloud_list("tasks", filter: {owner: me().id}, sort: "title")
+
+action enter()
+  sign_in(email, password)
+  password = ""
+  load()
+
+action create_account()
+  sign_up(email, password)
+  password = ""
+  load()
+
+action add_task()
+  cloud_add("tasks", {title: title, done: no, owner: me().id})
+  title = ""
+  load()
+
+start
+  load()
+
+screen "Sign in" when not me()
+  input: email, "Email"
+  input: password, "Password" do enter()
+  row
+    button: "Sign in" do enter()
+    button: "Create an account" do create_account()
+
+screen "Tasks" when me()
+  row
+    input: title, "What needs to be done?" with grow: 1 do add_task()
+    button: "Add" do add_task()
+  for task in tasks
+    text: task.title
+  button: "Sign out" do sign_out()
+```
+
+With Firebase only the line under `app` changes:
+
+```text
+app "Shared Tasks"
+  firebase: "your-project-id", "your-web-api-key"
+
+screen "Home"
+  text: "The rest of the code is the same."
+```
+
+| Write | What it does |
+|---|---|
+| `sign_up(email, password)` | Creates an account and signs in. If the service asks to confirm the email first, `me()` stays empty |
+| `sign_in(email, password)`, `sign_out()` | The person stays signed in the next time the app opens |
+| `reset_password(email)` | The service sends an email to choose a new password |
+| `me()` | Has `id`, `email` and `role` |
+| `cloud_list("tasks", filter: {done: no}, sort: "title", down: yes, limit: 50)` | The rows of a table or collection. In `filter` each field is equal to the value, or to one of a list. All but the name can be left out |
+| `cloud_get("tasks", id)` | One row, or nothing |
+| `cloud_add("tasks", {title: "Hi"})` | Creates a row and gives it, with its `id` |
+| `cloud_change("tasks", id, {done: yes})` | Changes only these fields |
+| `cloud_delete("tasks", id)` | Deletes it |
+
+- They work in actions, `start`, `every` and routes. Keep what comes in a `state` to show it. Nothing arrives by itself: load again after a change, and with `every 30 seconds` to see what others did.
+- The address of the service is allowed by itself, with no `connects`. What is in the service isn't in the encrypted data of the app, and needs internet.
+- An app uses only one of them.
+
+**The key in the code is public, and that is fine.** It only says which project it is. What protects the data are the rules of the service, so they have to be written before anyone uses the app. Secret keys (`sb_secret_…`, `service_role`, or the private key of a service account) go around the rules, and Nyx refuses them.
+
+**To connect Supabase:** create a project at supabase.com. The address and the publishable key (`sb_publishable_…`) are in the project's API settings. In the SQL Editor, create the table with its rules, so each person only reaches their own rows:
+
+```sql
+create table tasks (
+  id bigint generated always as identity primary key,
+  owner uuid not null default auth.uid(),
+  title text not null,
+  done boolean not null default false
+);
+
+alter table tasks enable row level security;
+
+create policy "own rows" on tasks for all to authenticated
+  using ((select auth.uid()) = owner)
+  with check ((select auth.uid()) = owner);
+```
+
+**To connect Firebase:** create a project at console.firebase.google.com and add a web app: the `projectId` and the `apiKey` it shows are the two values. In Authentication, turn on the Email/Password provider. Create a Firestore database, and in its Rules put:
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /tasks/{id} {
+      allow read, update, delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid;
+    }
+  }
+}
+```
+
+In Firestore a list has to ask only for what the rules allow, so the `filter: {owner: me().id}` is needed.
+
+**Roles:** `me().role` comes from what only you can change: `role` in the `app_metadata` of the user in Supabase, or a custom claim named `role` in Firebase. Use it in `when` to hide screens, and in the rules of the service to really protect the data.
+
+The complete apps are [`supabase.nyx`](examples/supabase.nyx) and [`firebase.nyx`](examples/firebase.nyx).
+
 ## Being an API
 
 With `api` and a port under `app`, the app answers other programs while it is open. Each `route` is an address:
@@ -498,6 +684,13 @@ every 30 minutes
 
 The units are `seconds`, `minutes`, `hours` and `days`. It runs while the app is open, with the same steps as an action.
 
+`start` has steps that run once, when the app opens, as soon as the person has allowed it:
+
+```text
+start
+  load()
+```
+
 ## What Nyx does on its own
 
 Don't write code for these. They are already there, in the File menu or behind everything:
@@ -509,12 +702,25 @@ Don't write code for these. They are already there, in the File menu or behind e
 
 ## What Nyx doesn't have
 
-Games and drawing, more than one person using the same data with separate logins, answers that arrive piece by piece, working while the app is closed, printing, other kinds of chart, sending emails without a service, reading files of the computer that the person didn't choose, and running HTML or JavaScript. If a request needs one of these, do the closest thing Nyx can do and tell the person what was left out.
+Games and drawing, signing in with Google or other accounts, data from the internet that arrives by itself, answers that arrive piece by piece, working while the app is closed, printing, other kinds of chart, sending emails without a service, reading files of the computer that the person didn't choose, and running HTML or JavaScript. If a request needs one of these, do the closest thing Nyx can do and tell the person what was left out.
 
 ## Check a file
 
-If you can run commands on the computer, this shows the first mistake with its line, or a summary of the app:
+A check finds every mistake at once. For each one it says the line, what is wrong, why, and what a right one looks like. When there are none, it opens every screen, empty and with sample records, and presses every button once, to find what only goes wrong while running. Requests aren't sent.
+
+**If you are an AI and can run commands or code, check the file before giving it to the person, and fix it until it says that everything is fine.** With Node, anywhere:
+
+```sh
+curl -sO https://gustavocoimbradev.github.io/nyx/check.mjs
+node check.mjs plants.nyx
+```
+
+It is one file with Nyx inside and nothing to install. `--json` answers with `{ok, problems, app, text}`, and each problem has `line`, `message`, `why` and `example`. In JavaScript: `import { check } from "./check.mjs"`, then `await check(code)`.
+
+On a computer with Nyx installed:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Nyx\nyx.exe" check plants.nyx
 ```
+
+An AI that can only read pages can't run the check. In that case the person sees the same explanations in Nyx itself, next to the code.

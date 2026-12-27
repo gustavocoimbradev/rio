@@ -4,6 +4,10 @@
 
 #[path = "../../../src/answers.rs"]
 mod answers;
+#[path = "../../../src/cloud.rs"]
+mod cloud;
+#[path = "../../../src/help.rs"]
+mod help;
 #[path = "../../../src/home.rs"]
 mod home;
 #[path = "../../../src/lang.rs"]
@@ -45,7 +49,9 @@ static OPENED: Mutex<Option<Opened>> = Mutex::new(None);
 fn start(source: &str, again: bool) -> Result<Arc<Session>, String> {
     let app = lang::parse(source).map_err(|e| {
         let text = source.lines().nth(e.line.saturating_sub(1)).unwrap_or("").trim();
-        format!("app.nyx, line {}: {}\n\n  {text}", e.line, e.message)
+        let help = help::Problem::new(e.line, &e.message, false);
+        let why = if help.why.is_empty() { String::new() } else { format!("\n\n{}\n\n{}", help.why, help.example) };
+        format!("app.nyx, line {}: {}\n\n  {text}{why}", e.line, e.message)
     })?;
     let (folder, tag) = (PathBuf::from("nyx"), vault::Tag::default());
     match again {
@@ -80,12 +86,24 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
     if !header("X-Language").is_empty() {
         value::set_language(header("X-Language"));
     }
+    // Says everything that is wrong in a file. What was open here goes away.
+    if path == "/check" {
+        run::QUICK.store(true, Ordering::Relaxed);
+        store::clear();
+        *opened = None;
+        let said = help::report(&text(&b, "source")?.replace("\r\n", "\n"), "app.nyx", |app| {
+            Session::start(PathBuf::from("nyx"), app, vault::Tag::default()).map(|s| help::attempt(&s))
+        });
+        store::clear();
+        return Ok(said);
+    }
     if path == "/start" {
         store::clear();
         let source = text(&b, "source")?;
         let session = start(&source, false);
         if let Ok(s) = &session {
             fill(s, &b["seed"], None)?;
+            api::start(s);
         }
         *opened = Some(Opened { source, draft: None, session });
         return Ok(json!({}));
@@ -96,7 +114,7 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
         "/api/draft" => {
             let source = text(&b, "source")?;
             if let Err(e) = lang::parse(&source) {
-                return Ok(json!({ "problem": { "line": e.line, "message": e.message } }));
+                return Ok(json!({ "problem": help::Problem::new(e.line, &e.message, false).json(&source) }));
             }
             let draft = (source != o.source).then(|| source.clone());
             if draft != o.draft || o.session.is_err() {

@@ -10,8 +10,9 @@ use serde_json::{json, Map, Value as Json};
 use sha2::Digest;
 
 /// The kinds of fields, for forms and tables.
-pub fn data(run: &Run) -> Json {
-    let one = |d: &Data| {
+pub fn data(run: &mut Run) -> Json {
+    let app = run.app;
+    let mut one = |d: &Data| {
         let fields: Vec<Json> = d
             .fields
             .iter()
@@ -26,9 +27,10 @@ pub fn data(run: &Run) -> Json {
             })
             .collect();
         let money = d.calcs.iter().filter(|c| crate::lang::kind_of(run.app, &c.expr) == Some(Kind::Money));
-        json!({ "fields": fields, "money": money.map(|c| &c.name).collect::<Vec<_>>() })
+        let money: Vec<_> = money.map(|c| &c.name).collect();
+        json!({ "fields": fields, "money": money, "add": run.may_add(&d.name) })
     };
-    Json::Object(run.app.data.iter().map(|d| (d.name.clone(), one(d))).collect())
+    Json::Object(app.data.iter().map(|d| (d.name.clone(), one(d))).collect())
 }
 
 pub fn records(run: &mut Run) -> Json {
@@ -49,7 +51,11 @@ pub fn records(run: &mut Run) -> Json {
                 .filter(|f| f.kind.is_number())
                 .filter_map(|f| Some((f.name.clone(), json!(number(r.values.get(&f.name)?)?))))
                 .collect();
-            list.push(json!({ "id": r.id, "values": r.values, "owners": r.owners, "calcs": calcs, "numbers": numbers }));
+            let secret = |n: &String| d.field(n).is_some_and(|f| f.kind == Kind::Password);
+            let values: Map<String, Json> = r.values.iter().filter(|(n, _)| !secret(n)).map(|(n, v)| (n.clone(), json!(v))).collect();
+            let can = ["change", "delete"].map(|w| (w.to_string(), json!(run.may(w, &d.name, me.clone()))));
+            let can = Map::from_iter(can.into_iter().filter(|_| !d.rules.is_empty()));
+            list.push(json!({ "id": r.id, "can": can, "values": values, "owners": r.owners, "calcs": calcs, "numbers": numbers }));
         }
         out.insert(d.name.clone(), json!(list));
     }
@@ -195,7 +201,9 @@ impl<'a> Drawer<'a, '_> {
                 let on = self.place(place);
                 let hint = hint.as_ref().map(|h| self.text(h));
                 let value = if let Value::Bool(b) = v { json!(b) } else { json!(stored(&v)) };
-                json!({ "t": "input", "kind": kind, "value": value, "hint": hint, "options": options, "on": on, "number": matches!(v, Value::Num(_)) })
+                let last = if let Expr::State(n) = place { n.rsplit('_').next().unwrap_or("") } else { "" };
+                let hide = matches!(last, "password" | "senha" | "contraseña");
+                json!({ "t": "input", "hide": hide, "kind": kind, "value": value, "hint": hint, "options": options, "on": on, "number": matches!(v, Value::Num(_)) })
             }
             What::Layout(kind) => json!({ "t": "layout", "kind": kind, "kids": self.nodes(&n.under) }),
             What::Grid(columns) => {

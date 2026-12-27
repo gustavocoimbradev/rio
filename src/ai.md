@@ -122,6 +122,27 @@ function level(points, bonus)
 - What a screen shows is calculated again by itself whenever a state or a record changes, so text: level(points, 10) needs no button and no action.
 - Steps in functions and actions: name = value, if / else if / else, for x in list, while condition, return, break.
 
+# People and permissions, only when asked for
+```nyx
+data member
+  name, email
+  password: password
+  role: Viewer, Admin
+  allow change, delete: me().role == Admin
+
+action enter()
+  person = first(member where email == my_email)
+  if not person or not check_password(my_password, person.password)
+    stop "The email or the password is wrong."
+  sign_in(person)
+
+screen "Members" when me().role == Admin
+  table: member(name, email, role)
+```
+- me() is the record of who signed in, or nothing. sign_out() leaves. A screen or an action with when exists only while it is true.
+- allow, under a data, says who can see, add, change or delete. What has no allow is allowed.
+- A start block has steps that run once, when the app opens.
+
 # Values
 - Lists: ["a", "b"], list[0], length(list), append(list, x), x in list, for x in range(5). In a screen, for also repeats parts for each item of a list.
 - + adds when both sides are numbers, even typed ones, and joins when one is not. To join texts made of digits: join([a, b], "").

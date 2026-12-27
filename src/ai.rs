@@ -806,7 +806,10 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
                     }) => " That name isn't known here. For the sum of all records, use no name at all: write it directly on the screen, like: number: \"Total\", sum(item.amount)".to_string(),
                     _ if line.contains("input") => " There is nothing called input to read from. Each input has a state of its own, declared at the top with no indentation, like: state amount = 0. Then the screen has input: amount, and amount is what was typed.".to_string(),
                     true => format!(" A {word} block starts its line with no indentation, after an empty line: it is never inside another block."),
-                    false => String::new(),
+                    false => match crate::help::Problem::new(e.line, &e.message, false) {
+                        p if p.why.is_empty() => String::new(),
+                        p => format!(" {} A right one looks like this:\n\n{}", p.why, p.example),
+                    },
                 };
                 kept = code.clone();
                 // Only the last mistake goes back, so the conversation always fits.

@@ -7,4 +7,6 @@ pub struct Services {
     pub problem: Option<String>,
 }
 
-pub fn start(_: &Arc<Session>) {}
+pub fn start(s: &Arc<Session>) {
+    s.begin();
+}

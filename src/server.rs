@@ -187,7 +187,7 @@ impl Opened {
         }
         if let Err(e) = lang::parse(source) {
             // Code that doesn't work yet leaves the app as it was.
-            return Ok(json!({ "problem": { "line": e.line, "message": e.message } }));
+            return Ok(json!({ "problem": crate::help::Problem::new(e.line, &e.message, false).json(&source) }));
         }
         self.refresh();
         let draft = (source != self.source).then(|| source.to_string());
@@ -279,7 +279,7 @@ impl Opened {
 }
 
 /// The code with plain line endings, however the file was written.
-fn clean(text: &str) -> String {
+pub fn clean(text: &str) -> String {
     text.trim_start_matches('\u{feff}').replace("\r\n", "\n")
 }
 
@@ -292,7 +292,9 @@ pub fn read(file: &Path, source: &str) -> Result<App, String> {
     lang::parse(source).map_err(|e| {
         let name = file.file_name().unwrap_or_default().to_string_lossy();
         let text = source.lines().nth(e.line - 1).unwrap_or("").trim();
-        format!("{name}, line {}: {}\n\n  {text}", e.line, e.message)
+        let help = crate::help::Problem::new(e.line, &e.message, false);
+        let why = if help.why.is_empty() { String::new() } else { format!("\n\n{}\n\n{}", help.why, help.example) };
+        format!("{name}, line {}: {}\n\n  {text}{why}", e.line, e.message)
     })
 }
 

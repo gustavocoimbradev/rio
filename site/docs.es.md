@@ -31,6 +31,7 @@ Los bloques que pueden empezar una línea sin sangría:
 | `style name` y `theme` | El aspecto de las cosas |
 | `route GET /path` | Una dirección de la API de la propia app |
 | `every 10 minutes` | Algo que se hace cada cierto tiempo |
+| `start` | Pasos que se hacen una vez, cuando la app se abre |
 
 Los ajustes van debajo de `app`, cada uno en su línea, y todos son opcionales:
 
@@ -56,7 +57,7 @@ No hay tipos que declarar. Nyx deduce qué es cada campo. Lo hace con nombres en
 | Imagen, video, sonido, archivo | El nombre es o termina en `photo`, `image`, `picture`, `logo`, `video`, `audio`, `file`, `attachment` o `document`. Se guardan dentro de los datos cifrados |
 | Texto corto | Todo lo demás |
 
-Cuando eso no basta, dilo en una línea propia: `weight: number`. Las palabras son `text`, `long_text`, `number`, `money`, `date`, `phone`, `email`, `image`, `video`, `audio`, `file`, `one <data>` y `many <data>`.
+Cuando eso no basta, dilo en una línea propia: `weight: number`. Las palabras son `text`, `long_text`, `number`, `money`, `date`, `phone`, `email`, `password`, `image`, `video`, `audio`, `file`, `one <data>` y `many <data>`.
 
 Los registros se enlazan de dos formas, y ambas se pueden usar juntas:
 
@@ -190,7 +191,14 @@ Cada `screen "Nombre"` es una pestaña. `screen "Detalles" hidden` no tiene pest
 
 ## La apariencia
 
-Sin decir nada, toda app tiene el mismo aspecto limpio, en claro y oscuro. Para cambiarlo, cualquier parte puede terminar con `as` y los nombres de estilos, `with` y ajustes, y `do`, en este orden:
+Sin decir nada, toda app tiene el mismo aspecto limpio, en claro y en oscuro. Las partes se cuidan solas, así que escribe lo que hay y deja la apariencia para después, o para nunca:
+
+- Siempre hay espacio entre dos partes, y lo que va junto, como un título y su texto, queda más cerca. Títulos, textos y etiquetas tienen tamaños que combinan, y las líneas no se hacen demasiado largas para leer.
+- Los números, gráficos y botones sueltos que vienen uno tras otro comparten una fila. En una fila de botones, el primero se destaca. Los campos y los botones tienen la misma altura. Las filas se acomodan y las cuadrículas pasan a una columna en ventanas angostas.
+- Un color basta: solo con `accent` o `background` en `theme`, los demás se crean para combinar. En una parte con fondo, las letras, líneas y botones cambian para que se puedan leer.
+- Una `row`, `column` o `text` que recibe un fondo o un borde gana espacio interior y esquinas redondeadas por sí sola.
+
+Lo que dice la app le gana a todo esto. Para cambiarlo, cualquier parte puede terminar con `as` y los nombres de estilos, `with` y ajustes, y `do`, en este orden:
 
 @code
 
@@ -227,6 +235,71 @@ Llamar a Claude, como en [`assistant.nyx`](examples/assistant.nyx):
 
 @code
 
+## Inicio de sesión, pantallas privadas y permisos
+
+`me()` es quien está usando la app, o nada cuando nadie inició sesión. Con eso, las pantallas, acciones y registros pueden ser solo para algunas personas:
+
+@code
+
+| Escribe | Qué hace |
+|---|---|
+| `sign_in(person)` | Desde aquí, `me()` es este registro. Dura mientras la app está abierta |
+| `sign_out()` | Nadie tiene la sesión iniciada |
+| `password: password` | Un campo con contraseña. Solo se guarda una versión cifrada, y nunca se muestra. En el formulario, dejarlo vacío mantiene la que había |
+| `check_password(typed, person.password)` | Si la contraseña es correcta |
+| `screen "Members" when me().role == Admin` | La pantalla existe solo mientras la condición es verdadera. Cuando deja de serlo, la persona va a la primera pantalla que puede ver |
+| `action clean() when me().role == Admin` | La acción solo funciona mientras la condición es verdadera |
+| `allow see, add, change, delete: condition` | Debajo de un `data`, quién puede hacer cada cosa. En la condición, los campos son los del registro |
+
+- Lo que no tiene `allow` está permitido. Los botones de agregar, editar y eliminar desaparecen cuando no están permitidos.
+- Las pantallas muestran solo los registros que la persona puede ver. Las acciones pueden leer todos, porque el inicio de sesión lo necesita, pero agregar, cambiar y eliminar siguen el `allow`.
+- Las rutas de la API y `every` no son una persona, así que las reglas de `allow` no se aplican a ellos.
+- Alguien tiene que ser el primero: crea la primera cuenta en una pantalla que aparece mientras `count(member) == 0`, como hace [`team.nyx`](examples/team.nyx).
+
+Estas cuentas viven en una computadora y organizan quién hace qué en una app que varias personas usan ahí. El dueño de la computadora puede cambiar el archivo `.nyx`, así que no le guardan un secreto a esa persona. Cuando las personas están en computadoras distintas, o no pueden confiar entre sí, usa Firebase o Supabase, donde las reglas están en el servicio.
+
+## Firebase y Supabase
+
+Una app puede guardar cuentas y datos en internet, para compartirlos entre personas y computadoras. Pon el servicio debajo de `app`, con su clave pública:
+
+@code
+
+Con Firebase solo cambia la línea debajo de `app`:
+
+@code
+
+| Escribe | Qué hace |
+|---|---|
+| `sign_up(email, password)` | Crea una cuenta e inicia sesión. Si el servicio pide confirmar el correo antes, `me()` sigue vacío |
+| `sign_in(email, password)`, `sign_out()` | La persona sigue con la sesión iniciada la próxima vez que se abre la app |
+| `reset_password(email)` | El servicio envía un correo para elegir una contraseña nueva |
+| `me()` | Tiene `id`, `email` y `role` |
+| `cloud_list("tasks", filter: {done: no}, sort: "title", down: yes, limit: 50)` | Las filas de una tabla o colección. En `filter`, cada campo es igual al valor, o a uno de una lista. Solo el nombre es obligatorio |
+| `cloud_get("tasks", id)` | Una fila, o nada |
+| `cloud_add("tasks", {title: "Hola"})` | Crea una fila y la devuelve, con su `id` |
+| `cloud_change("tasks", id, {done: yes})` | Cambia solo esos campos |
+| `cloud_delete("tasks", id)` | La elimina |
+
+- Funcionan en acciones, `start`, `every` y rutas. Guarda lo que llega en un `state` para mostrarlo. Nada llega solo: vuelve a cargar después de un cambio, y con `every 30 seconds` para ver lo que hicieron los demás.
+- La dirección del servicio ya está permitida, sin `connects`. Lo que está en el servicio no está en los datos cifrados de la app, y necesita internet.
+- Una app usa solo uno de los dos.
+
+**La clave en el código es pública, y está bien.** Solo dice cuál es el proyecto. Lo que protege los datos son las reglas del servicio, así que hay que escribirlas antes de que alguien use la app. Las claves secretas (`sb_secret_…`, `service_role` o la clave privada de una cuenta de servicio) se saltan las reglas, y Nyx las rechaza.
+
+**Para conectar Supabase:** crea un proyecto en supabase.com. La dirección y la clave publishable (`sb_publishable_…`) están en la configuración de API del proyecto. En el SQL Editor, crea la tabla con sus reglas, para que cada persona llegue solo a sus propias filas:
+
+@code
+
+**Para conectar Firebase:** crea un proyecto en console.firebase.google.com y agrega una app web: el `projectId` y la `apiKey` que muestra son los dos valores. En Authentication, activa el proveedor Email/Password. Crea una base Firestore y, en sus Rules, pon:
+
+@code
+
+En Firestore una lista tiene que pedir solo lo que las reglas permiten, así que hace falta el `filter: {owner: me().id}`.
+
+**Roles:** `me().role` viene de lo que solo tú puedes cambiar: `role` en el `app_metadata` del usuario en Supabase, o una custom claim llamada `role` en Firebase. Úsalo en `when` para ocultar pantallas, y en las reglas del servicio para proteger los datos de verdad.
+
+Las apps completas son [`supabase.nyx`](examples/supabase.nyx) y [`firebase.nyx`](examples/firebase.nyx).
+
 ## Ser una API
 
 Con `api` y un puerto debajo de `app`, la app responde a otros programas mientras está abierta. Cada `route` es una dirección:
@@ -246,6 +319,10 @@ Con `api` y un puerto debajo de `app`, la app responde a otros programas mientra
 
 Las unidades son `seconds`, `minutes`, `hours` y `days`. Funciona mientras la app está abierta, con los mismos pasos que una acción.
 
+`start` tiene pasos que se ejecutan una vez, cuando la app se abre, en cuanto la persona lo permitió:
+
+@code
+
 ## Lo que Nyx hace solo
 
 No escribas código para esto. Ya está ahí, en el menú Archivo o detrás de todo:
@@ -257,10 +334,20 @@ No escribas código para esto. Ya está ahí, en el menú Archivo o detrás de t
 
 ## Lo que Nyx no tiene
 
-Juegos y dibujo, más de una persona usando los mismos datos con cuentas separadas, respuestas que llegan por partes, funcionar con la app cerrada, impresión, otros tipos de gráfico, enviar correos sin un servicio, leer archivos de la computadora que la persona no eligió, y ejecutar HTML o JavaScript. Si un pedido necesita algo de esto, haz lo más parecido que Nyx pueda y dile a la persona qué quedó fuera.
+Juegos y dibujo, iniciar sesión con Google u otras cuentas, datos de internet que llegan solos, respuestas que llegan por partes, funcionar con la app cerrada, impresión, otros tipos de gráfico, enviar correos sin un servicio, leer archivos de la computadora que la persona no eligió, y ejecutar HTML o JavaScript. Si un pedido necesita algo de esto, haz lo más parecido que Nyx pueda y dile a la persona qué quedó fuera.
 
 ## Revisar un archivo
 
-Si puedes ejecutar comandos en la computadora, esto muestra el primer error con su línea, o un resumen de la app:
+La revisión encuentra todos los errores de una vez. De cada uno dice la línea, qué está mal, por qué, y cómo sería lo correcto. Cuando no hay ninguno, abre cada pantalla, vacía y con registros de ejemplo, y presiona cada botón una vez, para encontrar lo que solo falla al funcionar. No se envía ninguna solicitud a internet.
+
+**Si eres una IA y puedes ejecutar comandos o código, revisa el archivo antes de entregarlo, y corrígelo hasta que diga que todo está bien.** Con Node, en cualquier lugar:
 
 @code
+
+Es un solo archivo, con Nyx dentro y nada que instalar. `--json` responde con `{ok, problems, app, text}`, y cada problema tiene `line`, `message`, `why` y `example`. En JavaScript: `import { check } from "./check.mjs"`, y luego `await check(code)`.
+
+En una computadora con Nyx instalado:
+
+@code
+
+Una IA que solo puede leer páginas no puede ejecutar la revisión. En ese caso, la persona ve las mismas explicaciones en Nyx, al lado del código.

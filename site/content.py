@@ -112,6 +112,9 @@ project: Clinic booking | Northside | @35 | Active | 1500 | 70
   hours_log: Research | @-9 | 24
 project: Hotel menus | Harbor | @60 | Planned | 8000 | 55
 """),
+("team", "Business", "Team tasks with login", "Each person signs in with an email and a password. Viewers look, editors add, and only admins see the overview and take care of the members.", ""),
+("supabase", "Business", "Shared tasks with Supabase", "Accounts and tasks on the internet with Supabase: sign up, sign in, get a new password, and see the same list on any computer.", ""),
+("firebase", "Business", "Shared tasks with Firebase", "Accounts and tasks on the internet with Firebase: sign up, sign in, get a new password, and see the same list on any computer.", ""),
 ("jobs", "Personal", "Job search tracker", "Every application on a board, with interviews, contacts and a reminder of who never answered.", """
 application = company | role | salary | applied_date | contact | stage
 interview = who | date | comments
@@ -337,6 +340,8 @@ task: Update the docs | @-3 | yes
 ]
 # These need what a page can't have: keys, or answering other programs.
 LIMITED = {
+    "supabase": "Here you can see the first screen. Signing in needs the installed Nyx and your own Supabase project.",
+    "firebase": "Here you can see the first screen. Signing in needs the installed Nyx and your own Firebase project.",
     "assistant": "Here you can see the screens. Sending messages needs the installed Nyx and your own key.",
     "whatsapp": "Here you can see the screens. Talking to WhatsApp needs the installed Nyx and your own keys.",
     "facebook": "Here you can see the screens. Publishing needs the installed Nyx and your own key.",

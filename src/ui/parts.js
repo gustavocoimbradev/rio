@@ -38,7 +38,30 @@ const looks = (() => {
     } else if (typeof value === "number") value = PLAIN.test(prop) ? String(value) : `${value}px`;
     else if (typeof value === "boolean") value = prop === "flex-wrap" ? (yes ? "wrap" : "nowrap") : yes ? "1" : "0";
     else value = String(value).replace(/(?<![\w-])(accent|panel|ink|muted|line|danger|highlight|page)(?![\w-])/g, c => `var(${COLORS[c]})`);
+    // Letters smaller than this can't be read.
+    if (prop === "font-size" && /^[\d.]+px$/.test(value) && parseFloat(value) < 12) value = "12px";
+    if (prop === "font-size" && /^[\d.]+px$/.test(value) && parseFloat(value) > 36) value = `min(${value}, 12vw)`;
     return [prop, value];
+  }
+
+  const said = (list, ...names) => list.find(([n]) => names.includes(n.replace(/^(background_color|border_width)$/, x => x.split("_")[0])))?.[1];
+  /** What was left unsaid, so a part never looks unfinished: lines close in big letters, and room inside of what has a background. */
+  function finish(list, kind) {
+    const more = [], text = kind === "text", put = (...rule) => more.push(rule);
+    const size = parseFloat(said(list, "size", "font_size"));
+    if (text && size && /^[\d.]+(px)?$/.test(String(said(list, "size", "font_size"))) && said(list, "line_height") == null) {
+      put("line_height", size >= 40 ? 1.1 : size >= 26 ? 1.2 : size >= 19 ? 1.35 : 1.5);
+      if (size >= 26 && said(list, "letter_spacing") == null) put("letter_spacing", "-0.02em");
+    }
+    const filled = [said(list, "background"), said(list, "border")].some(v => v != null && !/^(none|transparent|no|false|0.*)$/.test(String(v)));
+    if (filled && (text || kind === "layout") && !list.some(([n]) => /^(padding|width|height|aspect_ratio)/.test(n))) put("padding", text ? "10px 14px" : "18px 20px");
+    if (filled && (text || kind === "layout") && !list.some(([n]) => /radius/.test(n))) put("radius", "var(--radius, 9px)");
+    if (text && /^center$/.test(said(list, "align", "text_align")) && !list.some(([n]) => /^margin/.test(n))) put("margin_inline", "auto");
+    if (kind === "layout" && /auto/.test(said(list, "margin")) && said(list, "width") == null) put("width", "100%");
+    if (kind === "layout" && said(list, "width") != null && !list.some(([n]) => /^(grow|flex)/.test(n))) put("flex", "0 1 auto");
+    // Columns of a fixed width don't fit on a narrow window.
+    if (/px.*fr|fr.*px/.test(said(list, "columns")) && !/auto-fi/.test(said(list, "columns")) && said(list, "phone_columns") == null) put("phone_columns", "minmax(0, 1fr)");
+    return [...more, ...list];
   }
 
   function apply(list, kind) {
@@ -49,7 +72,7 @@ const looks = (() => {
     known.set(key, cls);
     // Written three times to win over the default look.
     const me = `.${cls}.${cls}.${cls}`;
-    for (const [full, value] of list) {
+    for (const [full, value] of finish(list, kind)) {
       const [, when, name] = full.match(/^(?:(hover|focus|active|dark|phone)_)?(.+)$/);
       const [prop, text] = read(name, value, kind);
       const rule = when === "phone" ? `@media (max-width: 700px) { ${me}${me} {} }` : `${when ? WHEN[when](me, me) : me} {}`;
@@ -61,15 +84,58 @@ const looks = (() => {
     return cls;
   }
 
-  const brush = document.createElement("canvas").getContext("2d");
-  /** Whether white or black text reads better on a color. */
-  function isDark(color) {
+  const brush = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  /** Red, green, blue and how solid it is. */
+  function rgba(color) {
+    brush.clearRect(0, 0, 1, 1);
     brush.fillStyle = "#fff";
     brush.fillStyle = color;
     brush.fillRect(0, 0, 1, 1);
-    const [r, g, b] = [...brush.getImageData(0, 0, 1, 1).data].map(c => (c / 255) ** 2.2);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.36;
+    return [...brush.getImageData(0, 0, 1, 1).data];
   }
+  function light(color) {
+    const [r, g, b] = (Array.isArray(color) ? color : rgba(color)).map(c => (c / 255) ** 2.2);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  /** Whether white or black text reads better on a color. */
+  const isDark = color => light(color) < 0.36;
+  const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  /** The color behind what is written on an element with a background, or nothing when it can't be known. */
+  function behind(style) {
+    const image = style.backgroundImage;
+    if (image !== "none") {
+      const colors = image.includes("url(") ? [] : (image.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? []).map(rgba).filter(c => c[3] > 200);
+      return colors.length ? [0, 1, 2].map(i => colors.reduce((sum, c) => sum + c[i], 0) / colors.length) : null;
+    }
+    const color = rgba(style.backgroundColor);
+    return color[3] > 140 ? color.slice(0, 3) : undefined;
+  }
+  /** Nothing is written in a color that can't be read on what is behind it. */
+  function readable() {
+    const places = new Map(), root = rgba(getComputedStyle(document.body).backgroundColor);
+    const under = e => { for (; e; e = e.parentElement) if (places.has(e)) return places.get(e); return root; };
+    for (const e of $("main").querySelectorAll("[data-on]")) { delete e.dataset.on; e.style.removeProperty("--here"); }
+    for (const e of $("main").querySelectorAll("[data-faint]")) { delete e.dataset.faint; e.style.removeProperty("color"); }
+    for (const e of [$("main"), ...$("main").querySelectorAll("[class*=look], .p-box, .numbers > section")]) {
+      if (e.matches("img, video, input, select, textarea")) continue;
+      const style = getComputedStyle(e), own = behind(style);
+      if (own !== undefined) places.set(e, own);
+      if (own && e !== $("main")) {
+        const dark = isDark(own);
+        if (contrast(light(own), light(style.getPropertyValue("--ink"))) < 4.5 && !e.matches("button")) {
+          e.style.setProperty("--here", `rgb(${own.map(Math.round)})`);
+          e.dataset.on = dark ? "dark" : "light";
+        }
+      }
+      const at = under(e);
+      if (!at || !/(^| )look/.test(e.className)) continue;
+      if (contrast(light(at), light(getComputedStyle(e).color)) < 2.6) {
+        e.dataset.faint = "";
+        e.style.color = isDark(at) ? "#fff" : "#1b1a18";
+      }
+    }
+  }
+  new MutationObserver(() => { readable(); setTimeout(readable, 260); }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
   const VARS = { accent: ["--amber", "--mark"], background: ["--bg"], panel: ["--panel"], text: ["--ink"], muted: ["--soft"], line: ["--line"],
     danger: ["--danger"], button: ["--button"], button_text: ["--button-ink"], highlight: ["--amber-bg"] };
   let last = "";
@@ -84,6 +150,14 @@ const looks = (() => {
       root.setProperty("--button", t.accent);
       root.setProperty("--button-ink", isDark(t.accent) ? "#fff" : "#1b1a18");
     } else if (t.button && !t.button_text) root.setProperty("--button-ink", isDark(t.button) ? "#fff" : "#1b1a18");
+    // One color is enough: the others that go with it are made from it.
+    const base = t.background, ink = t.text && (!base || contrast(light(base), light(t.text)) >= 4.5) ? t.text : base ? (isDark(base) ? "#f3f1ec" : "#1b1a18") : null;
+    if (ink) root.setProperty("--ink", ink);
+    if (base) {
+      if (!t.panel) root.setProperty("--panel", isDark(base) ? `color-mix(in srgb, ${base} 91%, #fff)` : `color-mix(in srgb, ${base} 25%, #fff)`);
+      if (!t.line) root.setProperty("--line", `color-mix(in srgb, ${base} 86%, ${ink})`);
+      if (!t.muted) root.setProperty("--soft", `color-mix(in srgb, ${base} 34%, ${ink})`);
+    }
     if (t.radius != null) root.setProperty("--radius", typeof t.radius === "number" ? `${t.radius}px` : t.radius);
     if (t.font) root.setProperty("--font", t.font.asset ? family(t.font.asset) : t.font);
     if (t.size) root.setProperty("--size", typeof t.size === "number" ? `${t.size}px` : t.size);
@@ -92,7 +166,7 @@ const looks = (() => {
     theme.apply();
     document.body.dataset.tabs = [false, "no", "hidden", "none"].includes(t.tabs) ? "no" : t.tabs ?? "top";
   }
-  return { apply, theme: setTheme };
+  return { apply, readable, theme: setTheme };
 })();
 
 // ---- changing only what is different
@@ -164,6 +238,9 @@ async function use(act, button) {
   if (button?.isConnected) button.disabled = false;
 }
 
+/** Whether the app itself says the room between the parts. */
+const gapped = css => css?.some(([n]) => /^(gap|row_gap|display|direction|flex_direction)$/.test(n));
+
 const parts = {
   text(n) {
     if (n.tag === "code") return el("pre", { class: "p-code" }, n.text);
@@ -210,23 +287,28 @@ const parts = {
       const e = fileInput("file", n.value, {}, v => call("/api/use", { set: n.on, act: n.act, value: v }));
       return e;
     }
-    const e = field({ type: n.kind === "area" ? null : /password/i.test(n.hint ?? "") ? "password" : "text", inputmode: n.number ? "decimal" : null });
+    const e = field({ type: n.kind === "area" ? null : n.hide || /password|senha|contraseña/i.test(n.hint ?? "") ? "password" : "text", inputmode: n.number ? "decimal" : null });
     e.value = n.value;
     e._sent = n.value;
     return e;
   },
   layout(n, key) {
-    const e = el("div", { class: `p-${n.kind}` }, ...drawAll(n.kids ?? [], key));
-    if (n.columns) e.classList.add(looks.apply([["columns", n.columns]], "layout"));
+    const e = el("div", { class: `p-${n.kind}` }, ...drawAll(n.kids ?? [], key, n.kind === "box" && !gapped(n.css)));
+    if (!gapped(n.css)) e.classList.add("flow");
+    if (n.columns) {
+      const small = n.columns > 1 && n.kids?.some(k => !["button", "text"].includes(k.t));
+      e.classList.add(looks.apply([["columns", n.columns], ...(small ? [["phone_columns", "repeat(auto-fit, minmax(min(210px, 100%), 1fr))"]] : [])], "layout"));
+    }
     return e;
   },
   dialog(n, key) {
     const e = el("dialog", { class: "p-dialog", oncancel: x => { x.preventDefault(); call("/api/use", { set: n.on, value: false }); } },
-      n.title && el("h2", {}, n.title), ...drawAll(n.kids, key));
+      n.title && el("h2", {}, n.title), ...drawAll(n.kids, key, true));
     return e;
   },
   form(n) {
     const r = n.id != null ? find(n.data, n.id) : null;
+    if (r ? r.can.change === false : !S.data[n.data].add) return el("p", { class: "p-text" }, t("You don't have permission to do this."));
     const make = () => {
       const f = form(n.data, r ? r.values : blank(n.data), async values => {
         if (!await call("/api/save", { data: n.data, id: n.id, values })) return;
@@ -253,7 +335,7 @@ function drawOne(n, key) {
     e._sig = `${key}${JSON.stringify(rest)}${n.data ? version : ""}`;
   }
   e._part = n.t;
-  if (n.css?.length) e.classList.add(looks.apply(n.css, n.t === "layout" ? "layout" : ""));
+  if (n.css?.length) e.classList.add(looks.apply(n.css, n.t === "layout" || n.t === "text" ? n.t : ""));
   if (n.act != null && n.t !== "button" && n.t !== "input") {
     e.classList.add("p-acts");
     (e._on ??= {}).onclick = e.onclick = x => { if (!x.target.closest("button, a, input, select, textarea, label") || x.target === e) use(() => n.act); };
@@ -263,13 +345,14 @@ function drawOne(n, key) {
   }
   return e;
 }
-/** Numbers and charts that come together share a row. */
-function drawAll(nodes, key) {
+/** Numbers and charts that come together share a row, and so do buttons when nothing else places them. */
+function drawAll(nodes, key, loose) {
   const out = [];
   let row, last;
   nodes.forEach((n, i) => {
     const e = drawOne(n, `${key}.${i}`);
-    if (n.t !== "number" && n.t !== "chart") {
+    const near = loose && n.t === "button" && [nodes[i - 1], nodes[i + 1]].some(x => x?.t === "button");
+    if (n.t !== "number" && n.t !== "chart" && !near) {
       last = null;
       out.push(e);
       return;
@@ -289,11 +372,15 @@ function drawScreen(s) {
   if (seen !== S.records) { seen = S.records; version++; }
   const main = $("main");
   main.className = looks.apply(s.css, "layout");
-  const kids = drawAll(s.nodes, String(screen));
+  const own = gapped(s.css);
+  if (!own) main.classList.add("flow");
+  main.toggleAttribute("data-own", !!s.css?.some(([n]) => /^(max_)?width$|^display$|^padding/.test(n)));
+  const kids = drawAll(s.nodes, String(screen), !own);
   // A different screen starts from nothing.
   if (main._screen !== screen || main._parts !== true) main.replaceChildren(...kids);
   else morph(main, kids);
   main._screen = screen;
   main._parts = true;
+  looks.readable();
   for (const d of main.querySelectorAll("dialog.p-dialog:not([open])")) d.showModal();
 }
