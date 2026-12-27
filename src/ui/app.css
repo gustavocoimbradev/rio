@@ -155,6 +155,7 @@ main .row > section { margin: 0; }
 .p-column { display: flex; flex-direction: column; gap: 12px; }
 .p-box { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 9px); }
 .p-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.p-grid > button:not([style*=width]) { width: 100%; }
 .p-row > *, .p-column > *, .p-box > *, .p-grid > * { margin: 0; }
 .p-divider { height: 1px; background: var(--line); align-self: stretch; }
 .p-space { flex: 1; min-height: 12px; }
@@ -227,6 +228,7 @@ div.card, div.card:hover { border-color: var(--line); }
 #paint > .bad { text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
 #paint > .bad::before { color: var(--danger); font-weight: 700; }
 #paint > .fresh { background: var(--amber-bg); }
+#paint > .writing::after { content: ""; display: inline-block; width: 8px; height: 17px; margin-left: 1px; vertical-align: -3px; border-radius: 2px; background: var(--amber); animation: blink 1s steps(2) infinite; }
 #paint > .fresh::before { color: var(--amber-ink); font-weight: 700; }
 #text { position: absolute; inset: 0; width: 100%; height: 100%; padding: 12px 20px 40px 58px; border: 0; border-radius: 0; background: none; color: transparent; caret-color: var(--ink); resize: none; overflow: hidden; outline: none; }
 #text::selection { background: #e2a33655; }
@@ -241,7 +243,8 @@ div.card, div.card:hover { border-color: var(--line); }
 .link { border: 0; background: none; color: var(--soft); padding: 2px 4px; }
 
 /* The assistant. */
-#ai { flex: 0 0 clamp(300px, 34%, 430px); display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--bg); }
+/* Its width never depends on what is written in it. */
+#ai { flex: 0 0 380px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--bg); }
 .aibar { display: flex; align-items: center; gap: 8px; flex: none; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
 #ai-tools { display: flex; gap: 6px; margin-left: auto; font-size: 13px; }
 #close-ai { font-size: 19px; line-height: 1; padding: 0 8px 2px; }
@@ -249,9 +252,9 @@ div.card, div.card:hover { border-color: var(--line); }
   #work { flex-direction: column; }
   #ai { flex: 0 0 46%; border-left: 0; border-top: 1px solid var(--line); }
 }
-#chat, #models { flex: 1; overflow: auto; padding: 12px 14px; }
+#chat, #models { flex: 1; min-width: 0; overflow: hidden auto; scrollbar-gutter: stable; padding: 12px 14px; }
 #chat { display: flex; flex-direction: column; gap: 8px; }
-.said { max-width: 88%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 14px; }
+.said { flex: none; min-width: 0; max-width: 88%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 14px; }
 .said.me { align-self: flex-end; background: var(--logo); color: var(--logo-ink); border-bottom-right-radius: 4px; }
 .said.nyx { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 .said.bad { color: var(--danger); }
@@ -259,8 +262,6 @@ div.card, div.card:hover { border-color: var(--line); }
 .said .link { text-decoration: underline; padding: 0; }
 .said.waiting b { display: block; font-weight: 600; }
 .said.waiting b::after { content: "…"; animation: blink 1.2s steps(2) infinite; }
-.said pre { margin: 4px 0 0; max-height: 88px; overflow: hidden; color: var(--soft); font: 12px/18px "Cascadia Code", Consolas, ui-monospace, Menlo, monospace; white-space: pre; }
-.said pre:empty { display: none; }
 @keyframes blink { to { opacity: .25; } }
 #say { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 12px; flex: none; }
 #wish { flex: 1; resize: none; min-height: 38px; max-height: 120px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); outline: none; font-size: 14px; line-height: 20px; }

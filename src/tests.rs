@@ -763,3 +763,16 @@ fn a_program_carries_the_app() {
     lying.extend_from_slice(b"NYX-APP2");
     assert_eq!(embedded(&write("lying", &lying)), None);
 }
+
+#[test]
+fn a_part_of_a_screen_inside_an_action_says_where_it_goes() {
+    let e = crate::lang::parse("app \"A\"\n\naction go_on()\n  text: \"x\"\n\nscreen \"B\"\n  text: \"y\"\n").unwrap_err();
+    assert_eq!(e.line, 4);
+    assert!(e.message.contains("Put it under a screen"), "{}", e.message);
+}
+
+#[test]
+fn a_total_without_a_name_says_so() {
+    let e = crate::lang::parse("app \"A\"\n\ntotal = 1 + 1\n\nscreen \"B\"\n  text: \"y\"\n").unwrap_err();
+    assert!(e.line == 3 && e.message.contains("needs a name"), "{}", e.message);
+}

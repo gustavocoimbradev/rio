@@ -109,7 +109,14 @@ const assistant = (() => {
     if (r.stopped) return wait.replaceChildren("Stopped.");
     if (r.problem) {
       wait.classList.add("bad");
-      return wait.replaceChildren(r.problem);
+      if (!r.source) return wait.replaceChildren(r.problem);
+      // What was written isn't lost: it can be kept and fixed, by hand or by asking again.
+      const keep = el("small", {}, el("button", { class: "link", onclick: () => {
+        editor.replace(r.source);
+        editor.see("code");
+        keep.replaceChildren("The code is in the editor, not saved. Fix the line marked, or ask me to fix it.");
+      } }, "Keep the code and fix it"));
+      return wait.replaceChildren(r.problem, keep);
     }
     const note = r.note || (r.source ? "Done." : "");
     said.push([request, note]);
@@ -133,10 +140,10 @@ const assistant = (() => {
 
   async function follow(wait, request, before) {
     let seen = 0, round = 0, written = "";
-    const stage = el("b", {}, "Starting"), preview = el("pre", {});
-    wait.replaceChildren(stage, preview);
+    const stage = el("b", {}, "Starting"), words = el("span", {});
+    wait.replaceChildren(stage, words);
     while (job !== null) {
-      await new Promise(r => setTimeout(r, 350));
+      await new Promise(r => setTimeout(r, 120));
       let f;
       try {
         f = await send("/api/ai/follow", { job, seen, round });
@@ -147,12 +154,15 @@ const assistant = (() => {
         written = f.restarted ? f.text : written + f.text;
         seen = f.at;
         round = f.round;
-        // The end of what is being written, so there is something to watch.
-        preview.textContent = written.split("\n").slice(-4).join("\n");
-        stage.textContent = f.stage || "Starting";
+        // The code goes to the editor as it is written. The chat has only the words.
+        const code = written.match(/```[^\n]*\n([\s\S]*?)(\n```|$)/);
+        if (code && (f.text || f.restarted)) editor.write(code[1]);
+        stage.textContent = code && f.stage === "Thinking" ? "Writing the code" : f.stage || "Starting";
+        words.textContent = code || written.startsWith("`") ? "" : written;
       }
       if (f.done) {
         job = null;
+        editor.written();
         finish(wait, request, before, f.result ?? { problem: "The assistant stopped." });
       }
       chat.scrollTop = chat.scrollHeight;

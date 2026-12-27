@@ -498,6 +498,9 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
             }
         }
         "total" => {
+            if matches!(p.peek(), Some(Tok::Sym("="))) {
+                return fail(line, "A total needs a name, which is what the screen uses. Write it like: total sales = sum(client.value)");
+            }
             let n = p.word("a name")?;
             check_name(&n, line)?;
             if d.calcs.iter().any(|(of, x, ..)| of.is_none() && *x == n) {
@@ -1270,6 +1273,9 @@ impl<'a> Scope<'a> {
             Some(Tok::Word(w)) if !next_is(p, &["=", ".", "["]) => w.clone(),
             _ => String::new(),
         };
+        if PARTS.contains(&word.as_str()) && (next_is(p, &[":"]) || p.peek_at(1).is_none()) {
+            return fail(line, format!("\"{word}\" is a part of a screen, so it can't be inside an action or a function. Put it under a screen."));
+        }
         let what = match word.as_str() {
             "if" => {
                 p.next();

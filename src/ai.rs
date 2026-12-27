@@ -729,14 +729,36 @@ fn write(port: u16, key: &str, messages: &[Json], warm: bool, job: &Job) -> Resu
     Ok(answer)
 }
 
+/// New data that no screen shows in a way that lets records be added.
+fn forgotten(before: &str, code: &str) -> Option<String> {
+    let names = |s: &str| s.lines().filter_map(|l| l.strip_prefix("data ")).map(|n| n.trim().to_string()).collect::<Vec<_>>();
+    let old = names(before);
+    names(code).into_iter().filter(|n| !old.contains(n)).find(|n| {
+        !code.lines().any(|l| {
+            let l = l.trim_start();
+            let shown = ["table:", "cards:", "board:", "calendar:", "form:"].iter().find_map(|p| l.strip_prefix(p));
+            let is = |rest: &str| rest.trim_start().strip_prefix(n.as_str()).is_some_and(|r| !r.starts_with(|c: char| c.is_alphanumeric() || c == '_'));
+            shown.is_some_and(is) || l.split("add ").skip(1).any(is) || l.split("open new ").skip(1).any(is)
+        })
+    })
+}
+
 fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)], job: &Job) -> Result<Json, String> {
     // About three letters for each piece the model reads, and the answer is the whole app again.
     if GUIDE.len() / 3 + source.len() * 2 / 3 + 600 > CONTEXT {
         return Err("This app is too long for the assistant on this computer. It works with apps of up to about 200 lines.".into());
     }
     let (port, key) = start(m, job)?;
-    let mut all = messages(source, text, before);
+    // Code that doesn't work yet, like one left from another request, goes with what is wrong in it.
+    let text = match lang::parse(source) {
+        Err(e) if !source.trim().is_empty() => format!("{text}\n\n(Nyx refuses the file as it is now. Line {}: {} Fix that too.)", e.line, e.message),
+        _ => text.to_string(),
+    };
+    let mut all = messages(source, &text, before);
+    let mut kept = String::new();
+    let asked = all.len();
     let mut last = String::new();
+    let mut good = None;
     for attempt in 0..TRIES {
         job.say(if attempt == 0 { "Thinking" } else { "Fixing a mistake" });
         {
@@ -757,7 +779,16 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
             };
         };
         match lang::parse(&code) {
+            // The app works, but there is data nobody could fill in. Worth one more try, not a failure.
+            Ok(_) if attempt == 0 && forgotten(source, &code).is_some() => {
+                let name = forgotten(source, &code).unwrap_or_default();
+                good = Some(json!({ "source": code, "note": note, "tries": 1 }));
+                all.push(json!({ "role": "assistant", "content": answer }));
+                all.push(json!({ "role": "user", "content": format!(
+                    "Good, but there is no way to add a record of {name}. Add a line \"table: {name}\" to the screen where it belongs, keep everything else as it is, and send the complete file again, with the sentence about the whole change.") }));
+            }
             Ok(_) => return Ok(json!({ "source": code, "note": note, "tries": attempt + 1 })),
+            Err(_) if good.is_some() => break,
             Err(e) => {
                 last = format!("Line {}: {}", e.line, e.message);
                 let written = code.lines().nth(e.line.saturating_sub(1)).unwrap_or("");
@@ -765,16 +796,27 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
                 // The mistake small models make most: a block written inside another one.
                 let word = line.split([' ', ':']).next().unwrap_or("");
                 let hint = match written.starts_with(' ') && BLOCKS.contains(&word) {
+                    _ if e.message.starts_with("I don't know") && code.lines().any(|l| {
+                        let name = e.message.split('"').nth(1).unwrap_or("");
+                        name.starts_with("total") || (l.starts_with(' ') && l.trim_start().starts_with(&format!("{name} = ")))
+                    }) => " That name isn't known here. For the sum of all records, use no name at all: write it directly on the screen, like: number: \"Total\", sum(item.amount)".to_string(),
+                    _ if line.contains("input") => " There is nothing called input to read from. Each input has a state of its own, declared at the top with no indentation, like: state amount = 0. Then the screen has input: amount, and amount is what was typed.".to_string(),
                     true => format!(" A {word} block starts its line with no indentation, after an empty line: it is never inside another block."),
                     false => String::new(),
                 };
+                kept = code.clone();
+                // Only the last mistake goes back, so the conversation always fits.
+                all.truncate(asked);
                 all.push(json!({ "role": "assistant", "content": answer }));
                 all.push(json!({ "role": "user", "content": format!(
                     "Nyx refused that file. Line {}: {}{hint}\n\n  {line}\n\nFix it using only what the guide describes, and send the complete file again.", e.line, e.message) }));
             }
         }
     }
-    Err(format!("The assistant didn't manage to write code that Nyx accepts ({last}). Try asking in another way, or use a larger model."))
+    if let Some(good) = good {
+        return Ok(good);
+    }
+    Ok(json!({ "problem": format!("Almost: Nyx didn't accept one part of the code. {last}"), "source": kept }))
 }
 
 /// Starts a request and gives the number to follow it with.
@@ -891,6 +933,17 @@ mod tests {
         // A block that never closed is not code.
         assert_eq!(split("```nyx\napp \"A\"\nscreen"), (None, String::new()));
         assert_eq!(split("  Use `count(task)`.  "), (None, "Use `count(task)`.".to_string()));
+    }
+
+    #[test]
+    fn data_without_a_place_to_add_records_is_noticed() {
+        let app = |screen: &str| format!("app \"A\"\n\ndata expense\n  category, amount\n\nscreen \"A\"\n  {screen}\n");
+        assert_eq!(forgotten("", &app("chart: sum(expense.amount) by category")).as_deref(), Some("expense"));
+        assert_eq!(forgotten("", &app("table: expenses")).as_deref(), Some("expense"));
+        assert_eq!(forgotten("", &app("table: expense(category)")), None);
+        assert_eq!(forgotten("", &app("button: \"New\" do add expense(amount: 1)")), None);
+        // What was already that way is the person's choice.
+        assert_eq!(forgotten(&app("text: \"x\""), &app("text: \"y\"")), None);
     }
 
     #[test]

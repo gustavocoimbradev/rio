@@ -1,6 +1,6 @@
 [package]
 name = "nyx"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 description = "Describe a personal app in one file and run it on your computer"
 publish = false

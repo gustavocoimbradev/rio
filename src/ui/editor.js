@@ -9,6 +9,7 @@ const editor = (() => {
   let timer, checks = 0;
   let fresh = new Set();  // the lines the assistant just changed
   let replacing = false;
+  let writing = null;     // while the assistant writes: { old, line }
   let view = "app";       // what is on the left: the code or the app
   let loading = false;
 
@@ -73,16 +74,16 @@ const editor = (() => {
     const painted = [];
     lines.forEach((line, i) => {
       if (line.trim() && !line.startsWith(" ")) inside = line.match(/^\w*/)[0];
-      const mark = problem?.line === i + 1 ? "bad" : fresh.has(i + 1) && "fresh";
+      const mark = writing?.line === i + 1 ? "fresh writing" : problem?.line === i + 1 ? "bad" : fresh.has(i + 1) && "fresh";
       // One block for each line: a long line wraps, and its number stays beside its start.
       painted.push(el("div", { class: mark }, ...paintLine(line, inside)));
     });
     $("paint").replaceChildren(...painted);
     const state = $("file-state");
     state.className = problem ? "bad" : "";
-    state.textContent = problem ? `Line ${problem.line}: ${problem.message}` : dirty() ? "Not saved" : "";
+    state.textContent = writing ? "The assistant is writing" : problem ? `Line ${problem.line}: ${problem.message}` : dirty() ? "Not saved" : "";
     state.title = state.textContent;
-    $("save-code").disabled = !dirty();
+    $("save-code").disabled = !dirty() || !!writing;
     tellWindow();
   }
 
@@ -143,7 +144,7 @@ const editor = (() => {
     }
   }
   async function save(force) {
-    if (!isOpen() || !dirty()) return;
+    if (!isOpen() || !dirty() || writing) return;
     const source = text.value;
     try {
       const done = await post("/api/write", { source, base: saved, force: force === true });
@@ -166,7 +167,7 @@ const editor = (() => {
    */
   async function follow() {
     if (!S || S.hub || S.program || S.locked || S.choices) return void ($("editbar").hidden = true);
-    if (loading || (isOpen() && (dirty() || S.revision === revision))) return;
+    if (loading || writing || (isOpen() && (dirty() || S.revision === revision))) return;
     loading = true;
     try {
       const file = await post("/api/source");
@@ -198,6 +199,41 @@ const editor = (() => {
     changed();
     if (fresh.size) reveal(Math.min(...fresh));
     return fresh.size;
+  }
+
+  /** Shows the code while the assistant writes it: what is new so far, and under it what it hasn't reached yet. */
+  function write(code) {
+    if (!writing) {
+      writing = { old: text.value, line: 0 };
+      text.readOnly = true;
+      ++checks;
+      clearTimeout(timer);
+      problem = null;
+      show("code");
+    }
+    const old = writing.old.split("\n"), lines = code.split("\n");
+    const now = lines.pop();
+    let reached = 0;
+    for (const l of lines) {
+      const at = l.trim() ? old.indexOf(l, reached) : old[reached] === l ? reached : -1;
+      if (at >= 0) reached = at + 1;
+    }
+    const rest = old.slice(now && old[reached]?.startsWith(now) ? reached + 1 : reached);
+    writing.line = lines.length + 1;
+    const known = new Set(old);
+    fresh = new Set(lines.map((l, i) => known.has(l) ? 0 : i + 1).filter(Boolean));
+    text.value = [...lines, now, ...rest].join("\n");
+    paint();
+    reveal(writing.line);
+  }
+  /** Ends it, with the code as it was before. What the assistant wrote comes after, as one change. */
+  function written() {
+    if (!writing) return;
+    text.value = writing.old;
+    writing = null;
+    text.readOnly = false;
+    fresh = new Set();
+    changed();
   }
 
   // ---- notes under the code: what went wrong, and what the app writes with log
@@ -264,6 +300,6 @@ const editor = (() => {
     /** Goes from the app to its code and back. */
     toggle: () => show(view === "code" ? "app" : "code"),
     label: () => view === "code" ? "Show the app" : "Show the code",
-    see: show, save, dirty, follow, note, isOpen, replace, value: () => text.value,
+    see: show, save, dirty, follow, note, isOpen, replace, write, written, value: () => text.value,
   };
 })();
