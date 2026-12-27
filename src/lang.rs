@@ -231,6 +231,8 @@ pub struct Look {
 
 #[derive(Debug, Clone)]
 pub struct Node {
+    /// Where it is in the file, so an editor can go from the screen to the code.
+    pub line: usize,
     pub what: What,
     pub look: Look,
     /// What happens when it is used, in `App::acts`.
@@ -1645,7 +1647,7 @@ impl<'a> Scope<'a> {
                 p.end()?;
                 let cond = self.expr(&raw)?;
                 let inner = self.nodes(&l.under)?;
-                return Ok(Node { what: What::If(vec![(cond, inner)], vec![]), look: Look::default(), act: None, under });
+                return Ok(Node { line, what: What::If(vec![(cond, inner)], vec![]), look: Look::default(), act: None, under });
             }
             "for" => {
                 p = l.parser();
@@ -1653,7 +1655,7 @@ impl<'a> Scope<'a> {
                 let made = self.for_each(&mut p).and_then(|(n, list)| Ok((n, list, self.nodes(&l.under)?)));
                 self.layers.pop();
                 let (name, list, under) = made?;
-                return Ok(Node { what: What::For(name, list), look: Look::default(), act: None, under });
+                return Ok(Node { line, what: What::For(name, list), look: Look::default(), act: None, under });
             }
             "text" | "title" | "subtitle" | "code" => {
                 needs(&p)?;
@@ -1783,7 +1785,7 @@ impl<'a> Scope<'a> {
         } else if let Some(u) = l.under.first() {
             return fail(u.no, format!("\"{word}\" can't hold other parts. Use row, column, box or grid."));
         }
-        Ok(Node { what, look, act, under })
+        Ok(Node { line, what, look, act, under })
     }
 
     fn chart(&mut self, p: &mut Parser) -> Res<What> {

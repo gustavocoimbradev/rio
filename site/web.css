@@ -11,7 +11,6 @@
   /* Wide enough for both: the code on the left and the app on the right. */
   .split #code, .split #code[hidden] { display: flex !important; flex: 0 0 46%; border-right: 1px solid var(--line); }
   .split.coding main { display: block; }
-  .split:not([data-tabs=side]) #tabs { padding-left: calc(46% + 18px); }
   /* Tabs on the side stay beside the app they belong to. */
   .split[data-tabs=side] #work { display: contents; }
   .split[data-tabs=side] #tabs { order: 1; width: 150px; }
@@ -20,4 +19,61 @@
   .split.coding #tabs:not([hidden]) { display: flex; }
   .split #editbar:not(:has(#file-state.bad)) { display: none; }
   .split .switch { display: none; }
+}
+
+/* The visual side of the playground. */
+:root { --pick: #4a55b8; } :root[data-theme=dark] { --pick: #8f97e8; }
+#how { margin-left: auto; display: flex; align-items: center; gap: 4px; padding-right: 10px; height: 100%; }
+#top #how button { height: 28px; padding: 0 7px; border-radius: 7px; color: var(--soft); }
+#top #how button:hover { color: var(--ink); background: var(--bg); }
+#how svg, #kit svg, #tune svg, #ghost svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+.visual svg .f { fill: currentColor; stroke: none; } .visual svg .w { stroke-width: 3; } .visual svg .n { stroke: var(--panel); }
+.modes { display: flex; padding: 2px; margin-left: 6px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); }
+#top #how .modes button { height: 24px; padding: 0 13px; font-weight: 600; font-size: 13px; }
+#top #how .modes button[aria-pressed=true] { background: var(--logo); color: #fff; }
+.visual #name { left: 27%; }
+#kit { flex: none; display: flex; flex-wrap: wrap; gap: 2px 0; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--bg); }
+#kit > div { display: contents; }
+#kit > div + div > :first-child { margin-left: 12px; }
+#kit button { border: 0; background: none; border-radius: 8px; min-width: 50px; padding: 6px 5px 4px; display: grid; justify-items: center; gap: 3px; font-size: 11.5px; line-height: 1.2; color: var(--soft); touch-action: manipulation; user-select: none; }
+#kit button svg { color: var(--pick); }
+#kit button:hover { background: var(--panel); color: var(--ink); }
+#tune { flex: none; border-top: 1px solid var(--line); background: var(--bg); padding: 9px 14px 12px; max-height: 46%; overflow: auto; font-size: 13.5px; }
+#tune .head { display: flex; align-items: center; gap: 8px; min-height: 30px; } #tune .head > svg { color: var(--pick); }
+#tune .tip { color: var(--soft); margin-left: 6px; line-height: 1.35; }
+#tune .tools { margin-left: auto; display: flex; gap: 2px; }
+#tune .sets { display: flex; flex-wrap: wrap; gap: 9px 18px; align-items: center; margin-top: 6px; }
+#tune .set, #tune .set > * { margin: 0; }
+#tune .set { display: flex; align-items: center; gap: 8px; } #tune .set > span { color: var(--soft); flex: none; }
+#tune .set.wide { flex-basis: 100%; }
+#tune input[type=text], #tune select { min-height: 32px; border: 1px solid var(--line); border-radius: 7px; background-color: var(--panel); padding: 4px 9px; min-width: 0; }
+#tune input[type=text] { width: 210px; max-width: 100%; } #tune .mono { font: 13px/1.5 "Cascadia Code", Consolas, ui-monospace, monospace; width: 290px; }
+#tune button { border: 0; background: none; border-radius: 7px; min-width: 30px; height: 30px; padding: 0 6px; display: grid; place-items: center; color: var(--soft); }
+#tune button:hover:not(:disabled) { background: var(--panel); color: var(--ink); } #tune button:disabled { opacity: .3; cursor: default; }
+#tune button[aria-pressed=true] { background: color-mix(in srgb, var(--logo) 22%, var(--panel)); color: var(--ink); }
+#tune .look { display: flex; gap: 2px; } #tune .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+#tune .chips button { border: 1px solid var(--line); padding: 0 11px; height: 28px; border-radius: 14px; }
+#tune .colors { gap: 1px; } #tune .colors > span { margin-right: 7px; }
+#tune .colors button { min-width: 25px; height: 27px; padding: 0; } #tune .colors i { width: 18px; height: 18px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+#tune .colors button[aria-pressed=true] { background: none; } #tune .colors [aria-pressed=true] i { outline: 2px solid var(--ink); outline-offset: 2px; }
+#tune .none { background: linear-gradient(135deg, transparent 46%, var(--danger) 46% 54%, transparent 54%); }
+#tune input[type=color] { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; margin-left: 5px; }
+#over { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+#over i { position: absolute; border-radius: 8px; }
+#over .near { outline: 1.5px dashed var(--pick); } #over .on { outline: 2px solid var(--pick); }
+#over .bar { background: var(--gold); border-radius: 2px; } #over .in { outline: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+#ghost { position: fixed; top: 0; left: 0; z-index: 50; pointer-events: none; display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 9px; background: var(--logo); color: #fff; font-size: 13.5px; font-weight: 600; } #ghost svg .n { stroke: var(--logo); }
+.dragging, .dragging * { cursor: grabbing !important; user-select: none; }
+.editing #main, .editing #main * { cursor: default; } .editing #main [class*=p-] { cursor: grab; }
+#paint .chosen { background: color-mix(in srgb, var(--logo) 16%, transparent); }
+@media (max-width: 859px) {
+  #kit { flex-wrap: nowrap; overflow-x: auto; }
+  .visual #name { left: 40px; transform: none; max-width: 34%; }
+}
+/* On a wide screen the app has all of its side. */
+:root:has(.split) { --width: 1800px; }
+@media (min-width: 860px) {
+  .split { --room: 54%; }
+  .split[data-tabs=side] { --room: calc(60% - 150px); }
+  .split:not([data-tabs=side]) #tabs { padding-left: calc(46% + 26px); }
 }

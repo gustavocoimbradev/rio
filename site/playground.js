@@ -2,7 +2,7 @@
 const play = document.getElementById("play"), pick = document.getElementById("pick");
 const rio = () => play.contentWindow.web;
 function show(query, hash = "") {
-  const to = new URL(`${root}app/${query}${hash}`, location.href).href;
+  const to = new URL(`${root}app/?visual${query.replace("?", "&")}${hash}`, location.href).href;
   if (play.src) play.contentWindow.location.replace(to);
   else play.src = to;
 }

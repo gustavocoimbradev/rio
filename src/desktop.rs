@@ -39,6 +39,7 @@ fn build_program(opened: &Mutex<Opened>) -> Result<Vec<u8>, String> {
 }
 
 const ROOMY: LogicalSize<f64> = LogicalSize::new(1180.0, 760.0);
+const SMALL: LogicalSize<f64> = LogicalSize::new(480.0, 540.0);
 
 /// Puts the window in the middle of its screen.
 fn center(window: &tao::window::Window) {
@@ -56,9 +57,8 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
     let icon = |size: u32| Icon::from_resource(1, Some(tao::dpi::PhysicalSize::new(size, size))).ok();
     let window = WindowBuilder::new()
         .with_title(opened.name())
-        .with_inner_size(if small { LogicalSize::new(480.0, 540.0) } else { ROOMY })
-        .with_min_inner_size(LogicalSize::new(420.0, 320.0))
-        .with_resizable(!small)
+        .with_inner_size(if small { SMALL } else { ROOMY })
+        .with_min_inner_size(if small { SMALL } else { LogicalSize::new(420.0, 320.0) })
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_window_icon(icon(32))
@@ -67,13 +67,17 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
         .build(&events)
         .map_err(|e| format!("Could not open a window: {e}"))?;
 
+    let back = if window.theme() == Theme::Dark { (18, 18, 17, 255) } else { (244, 243, 240, 255) };
+    window.set_background_color(Some(back));
     if small {
+        // Windows paints a white frame around a window that can't be resized, so this one has a single size instead.
+        window.set_max_inner_size(Some(SMALL));
+        window.set_maximizable(false);
         center(&window);
     }
     let opened = Arc::new(Mutex::new(opened));
     let (for_page, to_loop, on_load) = (opened.clone(), events.create_proxy(), events.create_proxy());
     let mut context = WebContext::new(Some(folder.join("webview")));
-    let back = if window.theme() == Theme::Dark { (18, 18, 17, 255) } else { (244, 243, 240, 255) };
     let page = WebViewBuilder::new_with_web_context(&mut context)
         .with_background_color(back)
         // Each request has its own thread, so waiting for the internet doesn't stop the window.
@@ -156,6 +160,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                     "close" | "quit" => *flow = ControlFlow::Exit,
                     "unsaved" => unsaved = true,
                     "saved" => unsaved = false,
+                    size if small && size.starts_with("resize") => {}
                     "minimize" => window.set_minimized(true),
                     "maximize" => window.set_maximized(!window.is_maximized()),
                     "drag" => {

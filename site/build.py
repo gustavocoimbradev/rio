@@ -8,6 +8,7 @@ import datetime, html, json, re, shutil, sys, unicodedata
 from pathlib import Path
 
 sys.dont_write_bytecode = True
+import course
 from content import COMPONENTS, EXAMPLES, LIMITED
 
 HERE = Path(__file__).parent
@@ -67,7 +68,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": at(p)} for i, (n, p) in enumerate(steps)]})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
-    nav = [(t("Docs"), "docs/"), (t("Components"), "components/"), (t("Examples"), "examples/"), ("Playground", "playground/")]
+    nav = [(t("Learn"), "learn/"), (t("Docs"), "docs/"), (t("Components"), "components/"), (t("Examples"), "examples/"), ("Playground", "playground/")]
     say = json.dumps({k: t(k) for k in ["Copy", "Copied", "Could not copy", "Open in the playground", "Leave what you changed and start from another app?"]}, ensure_ascii=False)
     choices = "".join(f'<option value="{root}{f}{path if index else ""}" lang="{c}"{" selected" if i == tongue else ""}>{n}</option>' for i, (f, n, c, _) in enumerate(TONGUES))
     tongues = "".join(f'<a href="{root}{f}{path if index else ""}" hreflang="{c}" lang="{c}"{" aria-current=true" if i == tongue else ""}>{n}</a>' for i, (f, n, c, _) in enumerate(TONGUES))
@@ -116,8 +117,8 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 {body.replace("%UP%", up).replace("%ROOT%", root)}
 </main>
 <footer><div class="wide">
-  <div class="about"><a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="40" height="40" alt="rio"></a><p>{t("A small language for personal apps. They run on your computer, and your data stays with you.")}</p></div>
-  <nav aria-label="{t("Learn")}"><b>{t("Learn")}</b><a href="{up}docs/">{t("Docs")}</a><a href="{up}components/">{t("Components")}</a><a href="{up}examples/">{t("Examples")}</a><a href="{up}playground/">Playground</a></nav>
+  <div class="about"><a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="40" height="40" alt="rio"></a><p>{t("Made for vibe coders")}</p></div>
+  <nav aria-label="{t("Learn")}"><b>{t("Learn")}</b><a href="{up}learn/">{COURSE("title")}</a><a href="{up}docs/">{t("Docs")}</a><a href="{up}components/">{t("Components")}</a><a href="{up}examples/">{t("Examples")}</a><a href="{up}playground/">Playground</a></nav>
   <nav aria-label="{t("Get rio")}"><b>{t("Get rio")}</b><a href="{SETUP}">{t("Download for Windows")}</a><a href="{REPO}/releases">{t("Versions")}</a><a href="{REPO}">{t("Source code")}</a><a href="{REPO}/blob/main/LICENSE">{t("License")}</a><a href="{REPO}/issues">{t("Report a problem")}</a></nav>
 </div><div class="wide end">
   <p>{t("Created by {}", f'<a rel="author" href="{AUTHOR["url"]}">{AUTHOR["name"]}</a>')} · © {TODAY[:4]}</p>
@@ -248,8 +249,10 @@ def app():
     text = text.replace('<script src="/assistant.js"></script>\n', "").replace("<title>", '<meta name="robots" content="noindex">\n<title>')
     text = text.replace('<script src="/motion.js">', '<script src="/web.js"></script>\n<script src="/motion.js">')
     text = text.replace('<link rel="stylesheet" href="/app.css">', '<link rel="stylesheet" href="/app.css">\n<link rel="stylesheet" href="/web.css">')
+    text = text.replace('<script src="/hub.js"></script>', '<script src="/hub.js"></script>\n<script src="/visual.js"></script>')
+    assert "visual.js" in text
     write("app/index.html", re.sub(r'(src|href)="/', r'\1="./', text))
-    for f in ["web.js", "web.css"]:
+    for f in ["web.js", "web.css", "visual.js"]:
         shutil.copy(HERE / f, to / f)
     shutil.copy(ROOT / "assets/rio.svg", to / "icon.svg")
     shutil.copy(WASM, to / "rio.wasm")
@@ -470,6 +473,60 @@ def playground():
          trail=[("Playground", "playground/")], cls="playing", scripts=["playground.js"])
 
 
+# ---------------------------------------------------------------- the course
+
+def COURSE(key, *values):
+    text = course.SAYS[key][tongue]
+    for v in values:
+        text = text.replace("{}", str(v), 1)
+    return text
+
+
+def lessons():
+    """The code of a lesson is in the language of the page, and so are the samples it opens with."""
+    say = lambda x: x[tongue]
+    here = lambda text: inline(re.sub(r"`([^`]+)`", lambda m: "`" + course.local(m[1], tongue) + "`", text), str)
+    course.check(tongue)
+    all_, code = course.LESSONS, ["en", "pt", "es"][tongue]
+    names = [say(l["title"]) for l in all_]
+    title = COURSE("title")
+    bend = '<svg viewBox="0 0 150 168" preserveAspectRatio="none" aria-hidden="true"><path d="M75 -2C75 34 108 46 108 84S75 134 75 170"/><path d="M75 -2C75 34 108 46 108 84S75 134 75 170"/></svg>'
+    stops = "".join(f'''<li data-lesson="{l["slug"]}"><div class="bend">{bend}<span class="stop">{course.art(l["art"])}</span></div>
+<a class="stone" href="{l["slug"]}/"><small>{i + 1} <span class="was" hidden>· {COURSE("done")}</span></small><b>{names[i]}</b><span>{say(l["about"])}</span></a></li>''' for i, l in enumerate(all_))
+    page("learn/", COURSE("tab"), COURSE("about"), f'''<section class="learn-hero">{course.SCENE % e(COURSE("scene"))}<div class="wide"><h1>{title}</h1><p class="lead">{COURSE("lead")}</p>
+<p class="do"><a class="main" id="go" href="{all_[0]["slug"]}/" data-on="{COURSE("go on")}" data-again="{COURSE("again")}">{COURSE("start")}</a></p></div></section>
+<ol class="river" id="river">{stops}</ol>
+<section class="sea"><div class="wide"><h2>{COURSE("sea head")}</h2><p>{COURSE("sea text")}</p><div class="demo tall">{frame(f"example=learn-looks-{code}&only", COURSE("sea head"))}</div></div></section>''',
+         data=[{"@type": "Course", "name": title, "description": COURSE("about"), "url": at("learn/"), "inLanguage": TONGUES[tongue][2], "provider": AUTHOR, "isAccessibleForFree": True,
+                "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "category": "Free"},
+                "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "Online", "courseWorkload": "PT1H"},
+                "hasPart": [{"@type": "LearningResource", "position": i + 1, "name": n, "url": at(f"learn/{l['slug']}/")} for i, (n, l) in enumerate(zip(names, all_))]}],
+         trail=[(title, "learn/")], cls="learn", scripts=["learn.js"])
+    for i, l in enumerate(all_):
+        slug_, last = l["slug"], i == len(all_) - 1
+        start, answer = (course.local(l[k], tongue) for k in ("start", "answer"))
+        apps(f"learn-{slug_}-{code}", start, course.local(l["seed"], tongue).replace('"', ""))
+        pieces = "".join(f'<li><code data-paint>{e(course.local(c, tongue).strip(), quote=False)}</code><span>{here(say(w))}</span></li>' for c, w in l["pieces"])
+        def hint(h):
+            lines = course.local(h, tongue).split("\n")
+            return f'<pre data-paint>{e(chr(10).join(x[len(lines[0]) - len(lines[0].lstrip()):] for x in lines), quote=False)}</pre>' if h else f"<p>{COURSE('in app')}</p>"
+        goals = "".join(f'''<li><span class="tick" role="img"><svg viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.500"/></svg></span><div>{here(say(w))}<details><summary>{COURSE("hint")}</summary>{hint(h)}</details></div></li>''' for w, h, _ in l["goals"])
+        knows = {"slug": slug_, "goals": [course.for_page(course.pattern(g[2], tongue)) if g[2][0] == "^" else g[2] for g in l["goals"]], "answer": answer, "well": COURSE("well"), "done": COURSE("done"), "file": COURSE("file")}
+        end = f'''<section id="end" hidden><h2>{COURSE("end")}</h2><p>{COURSE("end text")}</p><p class="do"><button type="button" id="keep">{COURSE("download")}</button><a class="second" id="play-it" href="%UP%playground/">{COURSE("open")}</a></p>
+<p>{COURSE("after", SETUP)}</p>{block(HOME + "llms-full.txt" + chr(10) * 2 + COURSE("ask"), False)}</section>''' if last else ""
+        back = f'<a href="../{all_[i - 1]["slug"]}/">{COURSE("back")}</a>' if i else ""
+        on = f'<a class="on" href="../">{COURSE("finish")}</a>' if last else f'<a class="on" href="../{all_[i + 1]["slug"]}/">{COURSE("next", names[i + 1])}</a>'
+        page(f"learn/{slug_}/", f"{names[i]} | {title}", f'{say(l["about"])} {COURSE("free")}', f'''<div class="teach">{course.DAWN}<div>
+<p class="crumb"><a href="../">{COURSE("all")}</a> / {COURSE("lesson", i + 1)}</p><h1>{names[i]}</h1><p>{here(say(l["text"]))}</p><ul class="pieces">{pieces}</ul>
+<h2>{COURSE("do")}</h2><ol class="goals">{goals}</ol><p id="well" role="status"></p>{end}
+<div class="moves">{back}{on}</div><div class="helps"><button type="button" id="show">{COURSE("show")}</button><button type="button" id="reset">{COURSE("reset")}</button></div>
+<noscript><h2>{COURSE("code")}</h2><pre>{e(start, quote=False)}</pre></noscript></div></div>
+<iframe id="work" data-language="{TONGUES[tongue][2][:2]}" title="{COURSE("work")}" src="%ROOT%app/?example=learn-{slug_}-{code}"></iframe>
+<script type="application/json" id="lesson">{json.dumps(knows, ensure_ascii=False).replace("<", chr(92) + "u003c")}</script>''', "article",
+             [{"@type": "LearningResource", "name": names[i], "description": say(l["about"]), "url": at(f"learn/{slug_}/"), "inLanguage": TONGUES[tongue][2], "isAccessibleForFree": True, "isPartOf": {"@type": "Course", "name": title, "url": at("learn/")}, "author": AUTHOR}],
+             [(title, "learn/"), (names[i], f"learn/{slug_}/")], "lesson", ["learn.js"])
+
+
 # ---------------------------------------------------------------- home
 
 FAQ = [
@@ -488,23 +545,8 @@ FAQ = [
 def home():
     shown = [("crm", "CRM"), ("habits", "Habits"), ("money", "Budget"), ("kanban", "Kanban"), ("landing", "Any layout")]
     tabs = "".join(f'<button type="button" data-app="{n}" aria-pressed="{"true" if i == 0 else "false"}">{t(w)}</button>' for i, (n, w) in enumerate(shown))
-    faq = "".join(f"<details><summary>{e(t(q), quote=False)}</summary><p>{e(t(a), quote=False)}</p></details>" for q, a in FAQ)
     pick = {x[0]: x for x in EXAMPLES}
     first = next(c for c in COMPONENTS if c[0] == "board")
-    small = '''app "Plants"
-
-data plant
-  name, waterings
-  every_days: number
-  last_watered = last(waterings.date)
-  thirsty = today - last_watered >= every_days
-
-data watering
-  date
-
-screen "Today"
-  cards: plant(name, last_watered)
-  highlight: thirsty'''
     body = f'''<section class="hero"><div class="wide">
 <p class="over">{t('The rio programming language')}</p>
 <h1>{t('Made for vibe coders')}</h1>
@@ -516,33 +558,13 @@ screen "Today"
 <p class="fine">{t('This is rio itself, running in this page. Change the code on the left.')}</p>
 </div></section>
 
-<section class="wide"><h2>{t('From a sentence to an app')}</h2>
-<ol class="steps"><li><b>{t('Say it')}</b><p>{t('Tell Claude, ChatGPT or any AI what you need, with a link that teaches it rio.')}</p></li>
-<li><b>{t('Save it')}</b><p>{t('Paste what it gives you in rio. It is one file, short enough to read.')}</p></li>
-<li><b>{t('Use it')}</b><p>{t('Double-click it. It opens in its own window, like any program.')}</p></li></ol>
-{block(HOME + "llms-full.txt" + chr(10) * 2 + t("Make a rio app to track my plants: when I watered each one and which are thirsty today."), False)}</section>
-
-<section class="wide split"><div><h2>{t('You can read what the AI wrote')}</h2>
-<p>{t('Each line says what there is, not how to do it. The window, the forms, the search and the storage come by themselves, so an app is a page long, and a wrong line is easy to spot.')}</p>
-<p>{t('When something is off, rio says which line and why, in words that you, or the AI, can act on.')}</p>
-<p>{t('<a href="%UP%docs/">Learn the language</a>')}</p></div>
-<div class="code" data-run><pre><code>{e(small, quote=False)}</code></pre></div></section>
-
 <section class="wide split"><div class="demo">{frame("part=board&only", t("A board, running"), first[8])}</div>
 <div><h2>{t('{} components, already good looking', len(COMPONENTS))}</h2><p>{t('Tables, boards, calendars, charts and forms, in light and dark. Drag a card in this one. And any layout that CSS can make is there when you want it.')}</p>
 <p class="chips">{"".join(f'<a href="%UP%components/{c[0]}/">{t(c[2])}</a>' for c in COMPONENTS[:12])}</p><p>{t('<a href="%UP%components/">See all the components</a>')}</p></div></section>
 
-<section class="wide"><h2>{t('Yours, for real')}</h2><dl class="facts">
-<div><dt>{t('Encrypted')}</dt><dd>{t('The data only opens on the computer and for the person that created it.')}</dd></div>
-<div><dt>{t('Offline')}</dt><dd>{t('There is no server behind it. Your apps keep working without internet.')}</dd></div>
-<div><dt>{t('Asks first')}</dt><dd>{t('An app only reaches the addresses in its code, and only after you allow them.')}</dd></div>
-<div><dt>{t('Easy to share')}</dt><dd>{t("Send the file, or turn the app into a program for someone who doesn't have rio.")}</dd></div></dl></section>
-
 <section class="wide"><h2>{t('Start from an app that works')}</h2><p>{t('{} examples to use as they are, or to hand to an AI and ask for changes.', len(EXAMPLES))}</p>
 <div class="cards shots">{"".join(shot(pick[n]) for n in ("money", "inventory", "appointments", "plants", "workouts", "calculator"))}</div>
 <p>{t('<a href="%UP%examples/">See all the examples</a>')}</p></section>
-
-<section class="wide faq"><h2 id="questions">{t('Questions')}</h2>{faq}</section>
 
 <section class="last"><div class="wide"><h2>{t('What will you make first?')}</h2>
 <p class="do"><a class="main" href="{SETUP}">{t('Download for Windows')}</a><a class="second" href="%UP%playground/">{t('Open the playground')}</a></p>
@@ -553,7 +575,6 @@ screen "Today"
         {"@type": ["SoftwareApplication", "ComputerLanguage"], "@id": HOME + "#rio", "name": "rio", "alternateName": ["rio lang", "rio programming language"], "url": HOME, "slogan": "Made for vibe coders",
          "description": t(FAQ[0][1]), "license": "https://opensource.org/license/mit", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSION, "downloadUrl": SETUP,
          "image": HOME + "social.png", "sameAs": [REPO], "author": AUTHOR, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
-        {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": t(q), "acceptedAnswer": {"@type": "Answer", "text": t(a)}} for q, a in FAQ]},
     ]
     page("", t("rio lang: the programming language made for vibe coders"), t("rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data."),
          body, data=data, cls="home", scripts=["home.js"])
@@ -591,6 +612,7 @@ screen "Home"
 
 - [The whole language, as text]({HOME}llms-full.txt): the reference to write rio, in one file
 - [Checker]({HOME}check.mjs): tests a `.rio` file with Node, or in any JavaScript
+- [Learn rio]({HOME}learn/): a hands-on course for people, in ten short lessons
 - [Get started]({HOME}docs/): install rio and open a first app
 - [Playground]({HOME}playground/): runs rio in the browser
 - [Download for Windows]({SETUP}): the installer, version {VERSION}
@@ -630,11 +652,12 @@ for tongue in range(len(TONGUES)):
     components()
     examples()
     playground()
+    lessons()
 if missing: sys.exit("no translation in words.json:\n" + "\n".join(dict.fromkeys(missing)))
 tongue = 0
 page("", "This page isn't here | rio lang", "This page isn't here.", '<div class="wide lost"><h1>Nothing here</h1><p class="lead">This page doesn\'t exist, or moved.</p><p class="do"><a class="main" href="%UP%">Go to the start</a><a class="second" href="%UP%examples/">See the examples</a></p></div>', cls="paper", index=False)
 guides(guide())
-for f in ["site.css", "site.js", "home.js", "playground.js", "social.png", "touch.png"]:
+for f in ["site.css", "site.js", "home.js", "learn.js", "playground.js", "social.png", "touch.png"]:
     shutil.copy(HERE / f, OUT / f)
 for f in ["theme.js", "paint.js"]:
     shutil.copy(ROOT / "src/ui" / f, OUT / f)

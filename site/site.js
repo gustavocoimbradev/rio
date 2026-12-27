@@ -39,6 +39,8 @@ for (const box of document.querySelectorAll(".code")) {
   box.append(tools);
 }
 
+for (const code of document.querySelectorAll("[data-paint]")) code.replaceChildren(...paintCode(code.textContent).flatMap((parts, i) => i ? ["\n", ...parts] : parts));
+
 // Made here and not in a frame, because what a frame makes is lost when it goes away.
 let engine;
 window.rioEngine = () => engine ??= fetch(`${root}app/rio.wasm`).then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b));

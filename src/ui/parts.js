@@ -173,6 +173,7 @@ const looks = (() => {
 
 const COPY = new Set(["open"]);
 function patch(old, now) {
+  old._line = now._line;
   if (old._sig !== undefined && old._sig === now._sig) {
     old.className = now.className;
     return;
@@ -331,10 +332,12 @@ function drawOne(n, key) {
   else {
     e = el("section", {}, ...blocks[n.t](n, key));
     // Lists look at every record of their data, and at the ones those point to.
-    const { act, css, ...rest } = n;
+    const { act, css, line, ...rest } = n;
     e._sig = `${key}${JSON.stringify(rest)}${n.data ? version : ""}`;
   }
   e._part = n.t;
+  // The line of the code it comes from.
+  e._line = n.line;
   if (n.css?.length) e.classList.add(looks.apply(n.css, n.t === "layout" || n.t === "text" ? n.t : ""));
   if (n.act != null && n.t !== "button" && n.t !== "input") {
     e.classList.add("p-acts");

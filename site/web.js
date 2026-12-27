@@ -104,7 +104,7 @@ const web = (() => {
     }
     return list;
   }
-  const EMPTY = `app "${t("My app")}"\n\nscreen "${t("Home")}"\n  title: "${t("Hello")}"\n  text: "${t("Change the code and see it here.")}"\n`;
+  const EMPTY = `app "${t("My app")}"\n\nscreen "${t("Home")}"\n  title: "${t("rio, lovely as ever")}"\n  text: "${t("Change the code and see it here.")}"\n`;
   async function app() {
     const name = (asked.get("example") ?? asked.get("part") ?? "").replace(/[^a-z_-]/g, "");
     const shared = location.hash.match(/^#code=([\w-]+)$/)?.[1];
@@ -138,6 +138,7 @@ const web = (() => {
       console.error(e);
       out = JSON.stringify({ error: BROKEN });
     }
+    if (window.web.heard && !raw) window.web.heard(url.pathname, JSON.parse(text(body)), JSON.parse(typeof out === "string" ? out : text(out)));
     return new Response(out, { headers: { "Content-Type": "application/json" } });
   };
 
@@ -164,7 +165,7 @@ const web = (() => {
     addEventListener("resize", fit);
   }
 
-  return window.web = { place, quiet, encode, only, code: () => editor.value(), original: () => opened, ready };
+  return window.web = { place, quiet, encode, only, code: () => editor.value(), write: code => editor.replace(code), original: () => opened, ready };
 })();
 // The assistant is part of the program only.
 const assistant = { busy: () => false, open: () => false, toggle() {} };

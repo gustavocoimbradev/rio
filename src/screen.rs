@@ -273,6 +273,7 @@ impl<'a> Drawer<'a, '_> {
                 json!({ "t": "rows", "cards": cards, "columns": names, "rows": rows })
             }
         };
+        j["line"] = json!(n.line);
         j["css"] = self.look(&n.look);
         j["act"] = self.act(n);
         out.push(j);

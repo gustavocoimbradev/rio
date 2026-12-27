@@ -4,3 +4,4 @@
 *.db.backup-*
 *.key
 *.riodata
+__pycache__/
