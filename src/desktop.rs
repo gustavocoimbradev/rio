@@ -3,6 +3,7 @@
 use crate::program;
 use crate::server::{self, Opened};
 use crate::session::lock;
+use crate::words::{t, with};
 use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -24,7 +25,7 @@ pub fn problem(text: &str) {
 }
 
 pub fn pick_app() -> Option<PathBuf> {
-    rfd::FileDialog::new().set_title("Open an app").add_filter("Nyx app", &["nyx"]).pick_file()
+    rfd::FileDialog::new().set_title(t("Open an app")).add_filter(t("Nyx app"), &["nyx"]).pick_file()
 }
 
 fn safe_name(title: &str) -> String {
@@ -33,7 +34,7 @@ fn safe_name(title: &str) -> String {
 
 /// Everything about this program, ready to be written with an app inside.
 fn build_program(opened: &Mutex<Opened>) -> Result<Vec<u8>, String> {
-    let nyx = std::env::current_exe().and_then(std::fs::read).map_err(|e| format!("Could not read Nyx: {e}"))?;
+    let nyx = std::env::current_exe().and_then(std::fs::read).map_err(|e| with("Could not read Nyx: {}", e))?;
     Ok(program::build(&nyx, &lock(opened).to_share()?))
 }
 
@@ -113,7 +114,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
         .with_hotkeys_zoom(true)
         .with_url("nyx://localhost/")
         .build(&window)
-        .map_err(|e| format!("Could not draw the window. Nyx needs Microsoft Edge WebView2.\n\n{e}"))?;
+        .map_err(|e| format!("{}\n\n{e}", t("Could not draw the window. Nyx needs Microsoft Edge WebView2.")))?;
 
     let mut zoom = 1.0_f64;
     let mut maximized = false;
@@ -146,7 +147,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
             Event::UserEvent(News::Message(m)) => {
                 let say = |text: &str, bad: bool| {
                     let text = serde_json::Value::from(text);
-                    let _ = page.evaluate_script(&format!("say({text}, {bad})"));
+                    let _ = page.evaluate_script(&format!("say(told({text}), {bad})"));
                 };
                 match m.as_str() {
                     "close" if unsaved => {
@@ -187,14 +188,14 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         let day = chrono::Local::now().format("%Y-%m-%d");
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
-                            .set_title("Save a copy of your data")
-                            .add_filter("Nyx data", &["nyxdata"])
+                            .set_title(t("Save a copy of your data"))
+                            .add_filter(t("Nyx data"), &["nyxdata"])
                             .set_file_name(format!("{name} {day}.nyxdata"))
                             .save_file();
                         if let Some(file) = file {
                             match std::fs::write(&file, copy) {
-                                Ok(()) => say(&format!("Copy saved in {}", file.display()), false),
-                                Err(e) => say(&format!("Could not save the copy: {e}"), true),
+                                Ok(()) => say(&with("Copy saved in {}", file.display()), false),
+                                Err(e) => say(&with("Could not save the copy: {}", e), true),
                             }
                         }
                     }
@@ -205,22 +206,22 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         };
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
-                            .set_title("Create a program to share")
-                            .add_filter("Program", &["exe"])
+                            .set_title(t("Create a program to share"))
+                            .add_filter(t("Program"), &["exe"])
                             .set_file_name(format!("{}.exe", safe_name(&window.title())))
                             .save_file();
                         if let Some(file) = file {
                             match std::fs::write(&file, bytes) {
-                                Ok(()) => say(&format!("Program created in {}", file.display()), false),
-                                Err(e) => say(&format!("Could not create the program: {e}"), true),
+                                Ok(()) => say(&with("Program created in {}", file.display()), false),
+                                Err(e) => say(&with("Could not create the program: {}", e), true),
                             }
                         }
                     }
                     "restore" => {
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
-                            .set_title("Restore a copy of your data")
-                            .add_filter("Nyx data", &["nyxdata"])
+                            .set_title(t("Restore a copy of your data"))
+                            .add_filter(t("Nyx data"), &["nyxdata"])
                             .pick_file();
                         if let Some(file) = file {
                             match std::fs::read(&file) {
@@ -228,7 +229,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                                     lock(&opened).parcel = Some(bytes);
                                     let _ = page.evaluate_script("openCopy()");
                                 }
-                                Err(e) => say(&format!("Could not read the copy: {e}"), true),
+                                Err(e) => say(&with("Could not read the copy: {}", e), true),
                             }
                         }
                     }

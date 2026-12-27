@@ -1,12 +1,12 @@
 "use strict";
 // What shows when no app is open: create a project, open one, or install Nyx.
 
-const when = t => {
-  const days = Math.floor((Date.now() - new Date(t)) / 864e5);
-  return days < 1 ? "today" : days < 2 ? "yesterday" : days < 30 ? `${days} days ago` : new Date(t).toLocaleDateString();
+const when = date => {
+  const days = Math.floor((Date.now() - new Date(date)) / 864e5);
+  return days < 1 ? t("today") : days < 2 ? t("yesterday") : days < 30 ? t("{} days ago", days) : new Date(date).toLocaleDateString(tongue.locale);
 };
 /** Leaving the app that is open, unless there is code that would be lost. */
-const leaving = async () => !editor.dirty() || await ask("The code has changes that aren't saved. Leave without saving?", "Leave");
+const leaving = async () => !editor.dirty() || await ask(t("The code has changes that aren't saved. Leave without saving?"), t("Leave"));
 async function move(path, body) {
   try {
     await send(path, body);
@@ -20,8 +20,8 @@ async function move(path, body) {
 }
 async function newProject() {
   if (!await leaving()) return;
-  askFor("New project", "Give your app a name. You can change it later.", [["name", "Name", "My app", "text"]], "Create",
-    v => v.name.trim() ? move("/api/hub/new", { name: v.name }) : (complain("Give the app a name."), false));
+  askFor(t("New project"), t("Give your app a name. You can change it later."), [["name", t("Name"), t("My app"), "text"]], t("Create"),
+    v => v.name.trim() ? move("/api/hub/new", { name: v.name }) : (complain(t("Give the app a name.")), false));
 }
 async function openProject() {
   if (await leaving()) tell("open");
@@ -48,18 +48,18 @@ function hub() {
   if (S.install) return setup(main);
   const recent = p => el("div", { class: "hub-row" },
     el("button", { class: "hub-item", disabled: p.missing, onclick: () => move("/api/hub/open", { file: p.file }) },
-      el("b", {}, p.name), el("span", {}, p.missing ? "This file isn't there anymore" : p.file), el("small", {}, when(p.used))),
-    el("button", { class: "hub-forget", "aria-label": `Remove ${p.name} from this list`, title: "Remove from this list",
+      el("b", {}, p.name), el("span", {}, p.missing ? t("This file isn't there anymore") : p.file), el("small", {}, when(p.used))),
+    el("button", { class: "hub-forget", "aria-label": t("Remove {} from this list", p.name), title: t("Remove from this list"),
       onclick: async () => { try { await send("/api/hub/forget", { file: p.file }); call("/api/state"); } catch (e) { complain(trouble(e)); } } }, "×"));
   main.replaceChildren(el("div", { class: "hub-box" },
     el("div", { class: "hub-head" }, LOGO(), el("h1", {}, "Nyx"), SLOGAN(),
-      el("p", {}, "Make your own apps. They run on your computer, and your data stays here.")),
+      el("p", {}, t("Make your own apps. They run on your computer, and your data stays here."))),
     el("div", { class: "hub-actions" },
-      el("button", { class: "first", onclick: newProject }, el("b", {}, "New project"), el("span", {}, "Start with an empty app")),
-      native && el("button", { onclick: openProject }, el("b", {}, "Open a project"), el("span", {}, "Choose a .nyx file on this computer"))),
-    S.recent.length > 0 && el("h2", {}, "Recent"),
+      el("button", { class: "first", onclick: newProject }, el("b", {}, t("New project")), el("span", {}, t("Start with an empty app"))),
+      native && el("button", { onclick: openProject }, el("b", {}, t("Open a project")), el("span", {}, t("Choose a .nyx file on this computer")))),
+    S.recent.length > 0 && el("h2", {}, t("Recent")),
     ...S.recent.map(recent),
-    el("p", { class: "hub-foot" }, `Nyx ${S.version}`, S.folder && ` · New projects are kept in ${S.folder}`)));
+    el("p", { class: "hub-foot" }, `Nyx ${S.version}`, S.folder && ` · ${t("New projects are kept in {}", S.folder)}`)));
 }
 
 const SVG = (tag, props, ...kids) => {
@@ -71,11 +71,11 @@ const SVG = (tag, props, ...kids) => {
 function setup(main) {
   const i = S.install;
   const update = !!i.installed && i.installed !== i.version;
-  const verb = update ? "Update" : "Install";
+  const verb = t(update ? "Update" : "Install");
   const desk = el("input", { type: "checkbox", checked: true });
   const go = el("button", { class: "setup-go", onclick: async () => {
     settingUp = go.disabled = desk.disabled = true;
-    go.textContent = update ? "Updating…" : "Installing…";
+    go.textContent = t(update ? "Updating…" : "Installing…");
     box.classList.add("working");
     try {
       // Long enough to be seen, even on a fast computer.
@@ -93,20 +93,20 @@ function setup(main) {
         await motion.leave(box);
         tell("quit");
       } catch (e) { complain(trouble(e)); }
-    } }, "Open Nyx");
+    } }, t("Open Nyx"));
     box.classList.remove("working");
     box.replaceChildren(
       SVG("svg", { class: "setup-done", viewBox: "0 0 104 104", "aria-hidden": "true" },
         SVG("circle", { cx: 52, cy: 52, r: 52 }), SVG("path", { d: "M33 54 46.5 67.5 72 39", pathLength: 1 })),
-      el("h1", {}, update ? "Nyx is up to date" : "Nyx is installed"), SLOGAN(), open);
+      el("h1", {}, t(update ? "Nyx is up to date" : "Nyx is installed")), SLOGAN(), open);
     for (const a of box.getAnimations()) a.cancel();
     motion.enter([...box.children].slice(1), { y: 14, step: 70, duration: 560 });
     open.focus({ focusVisible: false });
   } }, verb);
   const box = el("div", { class: "setup" },
     el("div", { class: "setup-mark" }, LOGO(), el("span", { class: "orbit", "aria-hidden": "true" })),
-    el("h1", {}, update ? `Update Nyx to ${i.version}` : "Install Nyx"), SLOGAN(),
-    el("label", { class: "setup-check" }, desk, "Put a shortcut on the desktop"),
+    el("h1", {}, update ? t("Update Nyx to {}", i.version) : t("Install Nyx")), SLOGAN(),
+    el("label", { class: "setup-check" }, desk, t("Put a shortcut on the desktop")),
     go);
   main.replaceChildren(box);
   go.focus({ focusVisible: false });

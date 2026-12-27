@@ -56,7 +56,7 @@ const looks = (() => {
       const made = sheet.cssRules[sheet.insertRule(rule, sheet.cssRules.length)];
       const style = (made.cssRules?.[0] ?? made).style;
       style.setProperty(prop, text);
-      if (!style.length) editor.note(`"${full}" doesn't work with the value "${typeof value === "object" ? value.asset : value}"`, "bad");
+      if (!style.length) editor.note(t("\"{}\" doesn't work with the value \"{}\"", full, typeof value === "object" ? value.asset : value), "bad");
     }
     return cls;
   }
@@ -202,7 +202,7 @@ const parts = {
     if (n.kind === "select") {
       const known = n.options.some(([v]) => v === n.value);
       const e = field({ placeholder: null });
-      e.append(...(known ? [] : [el("option", { value: n.value }, n.value || n.hint || "Choose")]), ...n.options.map(([v, t]) => el("option", { value: v }, t)));
+      e.append(...(known ? [] : [el("option", { value: n.value }, n.value || n.hint || t("Choose"))]), ...n.options.map(([v, t]) => el("option", { value: v }, t)));
       e.value = n.value;
       return e;
     }
@@ -230,9 +230,9 @@ const parts = {
     const make = () => {
       const f = form(n.data, r ? r.values : blank(n.data), async values => {
         if (!await call("/api/save", { data: n.data, id: n.id, values })) return;
-        say("Saved");
+        say(t("Saved"));
         if (!r && f.isConnected) f.replaceWith(make());
-      }, [el("button", { class: "main-button", type: "submit" }, r ? "Save" : `Add ${words(n.data)}`)]);
+      }, [el("button", { class: "main-button", type: "submit" }, r ? t("Save") : t("Add {}", words(n.data)))]);
       f._sig = `form${n.data}${n.id ?? ""}${r ? JSON.stringify(r.values) : ""}`;
       f._part = "form";
       f.className = "p-form";

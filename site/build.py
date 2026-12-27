@@ -4,7 +4,7 @@
 The docs come from LANGUAGE.md, the examples from examples/, and the playground is the page of
 Nyx itself with the engine in WebAssembly, so the site never says something the program doesn't do.
 """
-import datetime, html, json, re, shutil, sys
+import datetime, html, json, re, shutil, sys, unicodedata
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -23,6 +23,29 @@ INDEXNOW = "5d0c1a7e93b24f6f8a417be2c96d30ff"
 e = html.escape
 pages = []
 
+# The site is made once for each language: its folder, its name, and how pages and social networks call it.
+TONGUES = [("", "English", "en", "en_US"), ("pt/", "Português", "pt-BR", "pt_BR"), ("es/", "Español", "es", "es_ES")]
+WORDS = json.loads((HERE / "words.json").read_text(encoding="utf-8"))
+tongue = 0
+missing = []
+
+
+def t(text, *values):
+    """A text in the language of the page being made, with what goes in each {}."""
+    if tongue:
+        if text not in WORDS:
+            missing.append(text)
+        else:
+            text = WORDS[text][tongue - 1]
+    for v in values:
+        text = text.replace("{}", str(v), 1)
+    return text
+
+
+def at(path=""):
+    """The whole address of a page, in the language being made."""
+    return HOME + TONGUES[tongue][0] + path
+
 
 def write(path, text):
     to = OUT / path
@@ -32,20 +55,26 @@ def write(path, text):
 
 def page(path, title, about, body, kind="website", data=(), trail=(), cls="", scripts=(), index=True):
     """One page. `path` is its folder, like "docs/data/", and "" is the home."""
+    folder, _, code, country = TONGUES[tongue]
+    root = "../" * (folder + path).count("/") if index else "/nyx/"
     up = "../" * path.count("/") if index else "/nyx/"
-    here = HOME + path
+    here = at(path)
+    others = "".join(f'<link rel="alternate" hreflang="{c}" href="{HOME}{f}{path}">\n' for f, _, c, _ in [*TONGUES, ("", "", "x-default", "")]) if index else ""
     assert len(about) <= 170, (path, len(about))
     graph = list(data)
     if trail:
         steps = [("Nyx", ""), *trail]
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": i + 1, "name": n, "item": HOME + p} for i, (n, p) in enumerate(steps)]})
+            {"@type": "ListItem", "position": i + 1, "name": n, "item": at(p)} for i, (n, p) in enumerate(steps)]})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
-    nav = [("Docs", "docs/"), ("Components", "components/"), ("Examples", "examples/"), ("Playground", "playground/")]
+    nav = [(t("Docs"), "docs/"), (t("Components"), "components/"), (t("Examples"), "examples/"), ("Playground", "playground/")]
+    say = json.dumps({k: t(k) for k in ["Copy", "Copied", "Could not copy", "Open in the playground", "Leave what you changed and start from another app?"]}, ensure_ascii=False)
+    choices = "".join(f'<option value="{root}{f}{path if index else ""}" lang="{c}"{" selected" if i == tongue else ""}>{n}</option>' for i, (f, n, c, _) in enumerate(TONGUES))
+    tongues = "".join(f'<a href="{root}{f}{path if index else ""}" hreflang="{c}" lang="{c}"{" aria-current=true" if i == tongue else ""}>{n}</a>' for i, (f, n, c, _) in enumerate(TONGUES))
     links = "".join(f'<a href="{up}{p}"{" aria-current=page" if path.startswith(p) else ""}>{n}</a>' for n, p in nav)
     robots = "index, follow, max-image-preview:large, max-snippet:-1" if index else "noindex"
-    write((path if index else "") + ("index.html" if index else "404.html"), f'''<!doctype html>
-<html lang="en">
+    write((folder + path if index else "") + ("index.html" if index else "404.html"), f'''<!doctype html>
+<html lang="{code}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -53,8 +82,9 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 <meta name="description" content="{e(about)}">
 <meta name="robots" content="{robots}">
 <link rel="canonical" href="{here}">
-<meta property="og:type" content="{kind}">
+{others}<meta property="og:type" content="{kind}">
 <meta property="og:site_name" content="Nyx">
+<meta property="og:locale" content="{country}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(about)}">
 <meta property="og:url" content="{here}">
@@ -64,39 +94,42 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 <meta property="og:image:alt" content="Nyx. Made for vibe coders.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#3a3f86">
-<link rel="icon" href="{up}icon.svg" type="image/svg+xml">
-<link rel="icon" href="{up}favicon.ico" sizes="32x32">
-<link rel="apple-touch-icon" href="{up}touch.png">
-<link rel="alternate" type="text/plain" href="{up}llms.txt" title="Nyx for AI assistants">
-<link rel="stylesheet" href="{up}site.css">
-<script src="{up}theme.js"></script>
+<link rel="icon" href="{root}icon.svg" type="image/svg+xml">
+<link rel="icon" href="{root}favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="{root}touch.png">
+<link rel="alternate" type="text/plain" href="{root}llms.txt" title="Nyx for AI assistants">
+<link rel="stylesheet" href="{root}site.css">
+<script src="{root}theme.js"></script>
 <script type="application/ld+json">{ld}</script>
 </head>
-<body class="{cls}" data-up="{up}">
-<a class="skip" href="#main">Skip to the content</a>
+<body class="{cls}" data-up="{up}" data-root="{root}" data-say="{e(say)}">
+<a class="skip" href="#main">{t("Skip to the content")}</a>
 <header class="top"><div class="wide">
-  <a class="brand" href="{up or './'}"><img src="{up}icon.svg" width="30" height="30" alt="">Nyx</a>
-  <nav aria-label="Site">{links}</nav>
-  <button id="look" type="button" aria-label="Light or dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2v14a7 7 0 0 1 0-14z"/></svg></button>
+  <a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="30" height="30" alt="">Nyx</a>
+  <nav aria-label="{t("Site")}">{links}</nav>
+  <button id="look" type="button" aria-label="{t("Light or dark")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2v14a7 7 0 0 1 0-14z"/></svg></button>
+  <select id="tongue" aria-label="{t("Language")}">{choices}</select>
   <a class="hub" href="{REPO}">GitHub</a>
-  <a class="get" href="{SETUP}">Download</a>
+  <a class="get" href="{SETUP}">{t("Download")}</a>
 </div></header>
 <main id="main">
-{body.replace("%UP%", up)}
+{body.replace("%UP%", up).replace("%ROOT%", root)}
 </main>
 <footer><div class="wide">
-  <div><a class="brand" href="{up or './'}"><img src="{up}icon.svg" width="26" height="26" alt="">Nyx</a><p>Made for vibe coders.</p></div>
-  <nav aria-label="Learn"><b>Learn</b><a href="{up}docs/">Docs</a><a href="{up}components/">Components</a><a href="{up}examples/">Examples</a><a href="{up}playground/">Playground</a></nav>
-  <nav aria-label="Get Nyx"><b>Get Nyx</b><a href="{SETUP}">Download for Windows</a><a href="{REPO}/releases">Versions</a><a href="{REPO}">GitHub</a></nav>
-  <nav aria-label="For AI"><b>For AI</b><a href="{up}llms.txt">llms.txt</a><a href="{up}llms-full.txt">The whole language, as text</a></nav>
+  <div class="about"><a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="30" height="30" alt="">Nyx</a><p>{t("A small language for personal apps. They run on your computer, and your data stays with you.")}</p></div>
+  <nav aria-label="{t("Learn")}"><b>{t("Learn")}</b><a href="{up}docs/">{t("Docs")}</a><a href="{up}components/">{t("Components")}</a><a href="{up}examples/">{t("Examples")}</a><a href="{up}playground/">Playground</a></nav>
+  <nav aria-label="{t("Get Nyx")}"><b>{t("Get Nyx")}</b><a href="{SETUP}">{t("Download for Windows")}</a><a href="{REPO}/releases">{t("Versions")}</a><a href="{REPO}">{t("Source code")}</a><a href="{REPO}/issues">{t("Report a problem")}</a></nav>
+</div><div class="wide end">
+  <p>{t("Created by {}", f'<a rel="author" href="{AUTHOR["url"]}">{AUTHOR["name"]}</a>')} · © {TODAY[:4]}</p>
+  <nav aria-label="{t("Language")}">{tongues}</nav>
 </div></footer>
-<script src="{up}paint.js"></script>
-<script src="{up}site.js"></script>{"".join(f'<script src="{up}{s}"></script>' for s in scripts)}
+<script src="{root}paint.js"></script>
+<script src="{root}site.js"></script>{"".join(f'<script src="{root}{s}"></script>' for s in scripts)}
 </body>
 </html>
 ''')
     if index:
-        pages.append(path)
+        pages.append((tongue, path))
 
 
 # ---------------------------------------------------------------- texts
@@ -115,6 +148,7 @@ def inline(text, link):
 
 
 def slug(text):
+    text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>|&\w+;", "", text).lower()).strip("-")
 
 
@@ -183,7 +217,7 @@ def sample(text):
 
 def frame(query, title, least=None, cls=""):
     fit = f' data-fit="{least}" style="height:{least}px"' if least else ""
-    return f'<iframe class="live {cls}" title="{e(title)}" data-src="%UP%app/?{query}"{fit}></iframe>'
+    return f'<iframe class="live {cls}" title="{e(title)}" data-language="en" data-src="%ROOT%app/?{query}"{fit}></iframe>'
 
 
 # ---------------------------------------------------------------- the playground: the page of Nyx itself
@@ -200,6 +234,7 @@ def app():
         write(f"app/{name}", text)
     for name in ["theme.js", "motion.js", "paint.js", "app.css"]:
         take(name)
+    write("app/words.js", '"use strict";\nconst MEANINGS = ' + (ui / "words.json").read_text(encoding="utf-8") + ";\n" + (ui / "words.js").read_text(encoding="utf-8"))
     take("hub.js", ('"/icon.svg"', '"icon.svg"', 1))
     take("editor.js", ("if (!native && dirty()) e.preventDefault();", "", 1))
     take("app.js", ('"/icon.svg"', '"icon.svg"', 1), ("? `/file/${encodeURIComponent(v.slice(FILE.length))}`", "? web.place(`/file/${encodeURIComponent(v.slice(FILE.length))}`)", 1),
@@ -240,10 +275,24 @@ CHAPTERS = [
 ]
 
 
-def docs():
+def guide():
+    """LANGUAGE.md in the language being made. The translations have only the text: each @code is the next piece of code."""
     full = (ROOT / "LANGUAGE.md").read_text(encoding="utf-8")
+    if not tongue:
+        return full
+    pieces = re.findall(r"^```.*?^```", full, re.S | re.M)
+    text = (HERE / f"docs.{TONGUES[tongue][2][:2]}.md").read_text(encoding="utf-8")
+    assert text.count("@code") == len(pieces), "a piece of code is missing in a translation"
+    return re.sub("@code", lambda m: pieces.pop(0), text)
+
+
+def docs():
+    english = [p.split("\n", 1)[0].strip() for p in re.split(r"^## ", (ROOT / "LANGUAGE.md").read_text(encoding="utf-8"), flags=re.M)[1:]]
+    full = guide()
     intro, *rest = re.split(r"^## ", full, flags=re.M)
-    parts = {p.split("\n", 1)[0].strip(): p.split("\n", 1)[1] for p in rest}
+    assert len(rest) == len(english)
+    heads = {en: p.split("\n", 1)[0].strip() for en, p in zip(english, rest)}
+    parts = {en: p.split("\n", 1)[1] for en, p in zip(english, rest)}
     used = [p for c in CHAPTERS for p in c[4]]
     assert sorted(used) == sorted(parts), set(used) ^ set(parts)
 
@@ -253,50 +302,50 @@ def docs():
         return "%UP%examples/" if to == "examples" else to
 
     def menu(here):
-        items = [("", "Get started"), *((c[0] + "/", c[1]) for c in CHAPTERS)]
-        return '<aside class="side"><nav aria-label="Docs"><b>Docs</b>' + "".join(
+        items = [("", t("Get started")), *((c[0] + "/", t(c[1])) for c in CHAPTERS)]
+        return '<aside class="side"><nav aria-label="' + t("Docs") + '"><b>' + t("Docs") + "</b>" + "".join(
             f'<a href="%UP%docs/{p}"{" aria-current=page" if p == here else ""}>{n}</a>' for p, n in items) + "</nav></aside>"
 
     def around(i):
-        items = [("docs/", "Get started"), *((f"docs/{c[0]}/", c[1]) for c in CHAPTERS)]
-        before = f'<a href="%UP%{items[i - 1][0]}"><small>Before</small>{items[i - 1][1]}</a>' if i else "<span></span>"
-        after = f'<a href="%UP%{items[i + 1][0]}"><small>Next</small>{items[i + 1][1]}</a>' if i + 1 < len(items) else "<span></span>"
-        return f'<nav class="around" aria-label="Pages">{before}{after}</nav>'
+        items = [("docs/", t("Get started")), *((f"docs/{c[0]}/", t(c[1])) for c in CHAPTERS)]
+        before = f'<a href="%UP%{items[i - 1][0]}"><small>{t("Before")}</small>{items[i - 1][1]}</a>' if i else "<span></span>"
+        after = f'<a href="%UP%{items[i + 1][0]}"><small>{t("Next")}</small>{items[i + 1][1]}</a>' if i + 1 < len(items) else "<span></span>"
+        return f'<nav class="around" aria-label="{t("Pages")}">{before}{after}</nav>'
 
     typical = re.findall(r"```text\n(.*?)```", intro, re.S)
-    start = f'''<h1>Get started with Nyx</h1>
-<p class="lead">Nyx is a small language for personal apps. An app is one <code>.nyx</code> file: you describe what you keep and what you want to see, and Nyx makes the window, the forms and the encrypted data.</p>
-<h2 id="install">1. Install Nyx</h2>
-<p>Nyx runs on Windows 10 and 11. <a href="{SETUP}">Download the installer</a>, open it and click <strong>Install</strong>. It doesn't ask for administrator rights.</p>
-<p>Or open PowerShell, paste this and press Enter:</p>
+    start = f'''<h1>{t("Get started with Nyx")}</h1>
+<p class="lead">{t('Nyx is a small language for personal apps. An app is one <code>.nyx</code> file: you describe what you keep and what you want to see, and Nyx makes the window, the forms and the encrypted data.')}</p>
+<h2 id="install">{t('1. Install Nyx')}</h2>
+<p>{t('Nyx runs on Windows 10 and 11. <a href="{}">Download the installer</a>, open it and click <strong>Install</strong>. It doesn\'t ask for administrator rights.', SETUP)}</p>
+<p>{t('Or open PowerShell, paste this and press Enter:')}</p>
 {block(COMMAND, False)}
-<p class="note">Nyx isn't digitally signed yet, so Windows may show a warning. Not ready to install? <a href="%UP%playground/">Try it in the browser</a>.</p>
-<h2 id="ask">2. Ask an AI for an app</h2>
-<p>Send this to Claude, ChatGPT, Gemini or another AI. The link teaches it the whole language.</p>
-{block(HOME + "llms-full.txt" + chr(10) * 2 + "Make a Nyx app to track my plants: when I watered each one and which are thirsty today.", False)}
-<h2 id="open">3. Open it</h2>
-<p>In Nyx, click <strong>New project</strong>, paste the code and click <strong>Save</strong>. Or save it as a file, like <code>plants.nyx</code>, and double-click it.</p>
-<h2 id="read">Read your first app</h2>
-<p>You don't have to write Nyx to use it, but it was made to be read. This is the smallest app:</p>
+<p class="note">{t('Nyx isn\'t digitally signed yet, so Windows may show a warning. Not ready to install? <a href="%UP%playground/">Try it in the browser</a>.')}</p>
+<h2 id="ask">{t('2. Ask an AI for an app')}</h2>
+<p>{t('Send this to Claude, ChatGPT, Gemini or another AI. The link teaches it the whole language.')}</p>
+{block(HOME + "llms-full.txt" + chr(10) * 2 + t("Make a Nyx app to track my plants: when I watered each one and which are thirsty today."), False)}
+<h2 id="open">{t('3. Open it')}</h2>
+<p>{t('In Nyx, click <strong>New project</strong>, paste the code and click <strong>Save</strong>. Or save it as a file, like <code>plants.nyx</code>, and double-click it.')}</p>
+<h2 id="read">{t('Read your first app')}</h2>
+<p>{t("You don't have to write Nyx to use it, but it was made to be read. This is the smallest app:")}</p>
 {block(typical[0].rstrip(), True)}
-<p>And this one keeps clients, shows a board to drag them through the sales, adds up the forecast and marks who was forgotten:</p>
+<p>{t('And this one keeps clients, shows a board to drag them through the sales, adds up the forecast and marks who was forgotten:')}</p>
 {block(typical[1].rstrip(), True)}
-<p>Each line says what there is, never how to do it. The forms to add and edit, the search and the drag come by themselves.</p>
-<h2 id="next">Where to go next</h2>
+<p>{t('Each line says what there is, never how to do it. The forms to add and edit, the search and the drag come by themselves.')}</p>
+<h2 id="next">{t('Where to go next')}</h2>
 <div class="cards three">
-<a class="card" href="%UP%playground/"><b>Playground</b><span>Change an app and see it change, right here.</span></a>
-<a class="card" href="%UP%components/"><b>Components</b><span>Everything a screen can show, one by one.</span></a>
-<a class="card" href="%UP%examples/"><b>Examples</b><span>{len(EXAMPLES)} complete apps to start from.</span></a>
+<a class="card" href="%UP%playground/"><b>Playground</b><span>{t('Change an app and see it change, right here.')}</span></a>
+<a class="card" href="%UP%components/"><b>{t("Components")}</b><span>{t('Everything a screen can show, one by one.')}</span></a>
+<a class="card" href="%UP%examples/"><b>{t("Examples")}</b><span>{t('{} complete apps to start from.', len(EXAMPLES))}</span></a>
 </div>'''
-    article = lambda t, d, p: {"@type": "TechArticle", "headline": t, "description": d, "url": HOME + p, "dateModified": TODAY, "inLanguage": "en",
+    article = lambda n, d, p: {"@type": "TechArticle", "headline": n, "description": d, "url": at(p), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
                                "author": AUTHOR, "about": {"@id": HOME + "#nyx"}, "image": HOME + "social.png"}
-    t, d = "Get started with Nyx: make your first app with AI", "Install Nyx on Windows, ask an AI for an app and open it: a three-step guide to your first personal app, with nothing to set up."
-    page("docs/", t, d, f'<div class="wide docs">{menu("")}<article>{start}{around(0)}</article></div>', "article", [article(t, d, "docs/")], [("Docs", "docs/")], "paper")
-    for i, (at, name, title, about, names) in enumerate(CHAPTERS):
-        body = f"<h1>{e(name)}</h1>\n" + "\n".join(markdown(("" if len(names) == 1 else f"## {n}\n") + parts[n], link) for n in names)
-        page(f"docs/{at}/", f"{title} | Nyx docs", about, f'<div class="wide docs">{menu(at + "/")}<article>{body}{around(i + 1)}</article></div>', "article",
-             [article(title, about, f"docs/{at}/")], [("Docs", "docs/"), (name, f"docs/{at}/")], "paper")
-    return full
+    name, d = t("Get started with Nyx: make your first app with AI"), t("Install Nyx on Windows, ask an AI for an app and open it: a three-step guide to your first personal app, with nothing to set up.")
+    page("docs/", name, d, f'<div class="wide docs">{menu("")}<article>{start}{around(0)}</article></div>', "article", [article(name, d, "docs/")], [(t("Docs"), "docs/")], "paper")
+    for i, (part, name, title, about, names) in enumerate(CHAPTERS):
+        name, title, about = t(name), t(title), t(about)
+        body = f"<h1>{e(name)}</h1>\n" + "\n".join(markdown(("" if len(names) == 1 else f"## {heads[n]}\n") + parts[n], link) for n in names)
+        page(f"docs/{part}/", t("{} | Nyx docs", title), about, f'<div class="wide docs">{menu(part + "/")}<article>{body}{around(i + 1)}</article></div>', "article",
+             [article(title, about, f"docs/{part}/")], [(t("Docs"), "docs/"), (name, f"docs/{part}/")], "paper")
 
 
 # ---------------------------------------------------------------- components and examples
@@ -320,95 +369,98 @@ def groups(items):
 
 
 def components():
-    plain = lambda t: t
-    for c in COMPONENTS:
+    plain = lambda to: to
+    list_ = [(c[0], t(c[1]), t(c[2]), t(c[3]), t(c[4]), [(a, t(b)) for a, b in c[5]], *c[6:]) for c in COMPONENTS]
+    for c in COMPONENTS if not tongue else []:
         apps(f"part-{c[0]}", c[7], c[6])
 
     def menu(here):
-        out = '<aside class="side"><nav aria-label="Components"><b><a href="%UP%components/">Components</a></b>'
-        for g, items in groups(COMPONENTS):
+        out = '<aside class="side"><nav aria-label="' + t("Components") + '"><b><a href="%UP%components/">' + t("Components") + "</a></b>"
+        for g, items in groups(list_):
             out += f"<i>{g}</i>" + "".join(f'<a href="%UP%components/{c[0]}/"{" aria-current=page" if c[0] == here else ""}>{c[2]}</a>' for c in items)
         return out + "</nav></aside>"
-    body = f'<h1>Components</h1><p class="lead">Everything a Nyx app is made of. Each one is live: click, type and drag, then open it in the playground and change it.</p>'
-    for g, items in groups(COMPONENTS):
+    body = f'<h1>{t("Components")}</h1><p class="lead">{t('Everything a Nyx app is made of. Each one is live: click, type and drag, then open it in the playground and change it.')}</p>'
+    for g, items in groups(list_):
         body += f'<h2 id="{slug(g)}">{g}</h2><div class="cards">' + "".join(
             f'<a class="card part" href="%UP%components/{c[0]}/"><b>{c[2]}</b><span>{inline(c[3], plain)}</span></a>' for c in items) + "</div>"
-    page("components/", "Nyx components: tables, boards, charts, forms and more",
-         f"The {len(COMPONENTS)} building blocks of a Nyx app, each with a live preview, its code and every option: tables, boards, calendars, charts, forms and layouts.",
-         f'<div class="wide docs">{menu("")}<article>{body}</article></div>', data=[{"@type": "CollectionPage", "name": "Nyx components", "url": HOME + "components/",
-         "hasPart": [{"@type": "TechArticle", "headline": c[2], "url": f"{HOME}components/{c[0]}/"} for c in COMPONENTS]}], trail=[("Components", "components/")], cls="paper")
-    for i, (at, group, title, short, know, options, _, code, least) in enumerate(COMPONENTS):
+    page("components/", t("Nyx components: tables, boards, charts, forms and more"),
+         t("The {} building blocks of a Nyx app, each with a live preview, its code and every option: tables, boards, calendars, charts, forms and layouts.", len(COMPONENTS)),
+         f'<div class="wide docs">{menu("")}<article>{body}</article></div>', data=[{"@type": "CollectionPage", "name": t("Nyx components"), "url": at("components/"),
+         "hasPart": [{"@type": "TechArticle", "headline": c[2], "url": at(f"components/{c[0]}/")} for c in list_]}], trail=[(t("Components"), "components/")], cls="paper")
+    for i, (part, group, title, short, know, options, _, code, least) in enumerate(list_):
         rows = "".join(f"<tr><td>{inline(a, plain)}</td><td>{inline(b, plain)}</td></tr>" for a, b in options)
-        seen = [x for x in EXAMPLES if re.search(USES[at], CODE[x[0]], re.M)][:6]
-        used = "".join(f'<a href="%UP%examples/{x[0]}/">{x[2]}</a>' for x in seen)
-        before = COMPONENTS[i - 1] if i else None
-        after = COMPONENTS[i + 1] if i + 1 < len(COMPONENTS) else None
+        seen = [x for x in EXAMPLES if re.search(USES[part], CODE[x[0]], re.M)][:6]
+        used = "".join(f'<a href="%UP%examples/{x[0]}/">{t(x[2])}</a>' for x in seen)
+        before = list_[i - 1] if i else None
+        after = list_[i + 1] if i + 1 < len(COMPONENTS) else None
         side = lambda c, n: f'<a href="%UP%components/{c[0]}/"><small>{n}</small>{c[2]}</a>' if c else "<span></span>"
-        name = title if at not in ("if", "for") else f'"{title.lower()}"'
-        page(f"components/{at}/", f"{title} | Nyx components", f"{re.sub('`', '', short)} See it live, copy the code and read every option of {name.lower()} in the Nyx language."[:168],
-             f'''<div class="wide docs">{menu(at)}<article>
+        name = title if part not in ("if", "for") else f'"{title.lower()}"'
+        page(f"components/{part}/", t("{} | Nyx components", title), (re.sub("`", "", short) + " " + t("See it live, copy the code and read every option of {} in the Nyx language.", name.lower()))[:168],
+             f'''<div class="wide docs">{menu(part)}<article>
 <p class="crumb">{group}</p><h1>{title}</h1><p class="lead">{inline(short, plain)}</p>
-<div class="demo">{frame(f"part={at}&only", f"{title}: live preview", least)}</div>
-<div class="code" data-run="part={at}"><pre><code>{e(code.strip(), quote=False)}</code></pre></div>
-<h2 id="how">How it works</h2><p>{inline(know, plain)}</p>
-<h2 id="options">Options</h2><div class="table"><table><thead><tr><th>Write</th><th>To get</th></tr></thead><tbody>{rows}</tbody></table></div>
-{f'<h2 id="examples">Apps that use it</h2><p class="chips">{used}</p>' if used else ""}
-<nav class="around" aria-label="Pages">{side(before, "Before")}{side(after, "Next")}</nav></article></div>''', "article",
-             [{"@type": "TechArticle", "headline": f"{title} in Nyx", "description": re.sub("`", "", short), "url": f"{HOME}components/{at}/", "dateModified": TODAY,
-               "author": AUTHOR, "about": {"@id": HOME + "#nyx"}, "image": HOME + "social.png"}], [("Components", "components/"), (title, f"components/{at}/")], "paper")
+<div class="demo">{frame(f"part={part}&only", t("{}: live preview", title), least)}</div>
+<div class="code" data-run="part={part}"><pre><code>{e(code.strip(), quote=False)}</code></pre></div>
+<h2 id="how">{t("How it works")}</h2><p>{inline(know, plain)}</p>
+<h2 id="options">{t("Options")}</h2><div class="table"><table><thead><tr><th>{t("Write")}</th><th>{t("To get")}</th></tr></thead><tbody>{rows}</tbody></table></div>
+{f'<h2 id="examples">{t("Apps that use it")}</h2><p class="chips">{used}</p>' if used else ""}
+<nav class="around" aria-label="{t("Pages")}">{side(before, t("Before"))}{side(after, t("Next"))}</nav></article></div>''', "article",
+             [{"@type": "TechArticle", "headline": t("{} in Nyx", title), "description": re.sub("`", "", short), "url": at(f"components/{part}/"), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
+               "author": AUTHOR, "about": {"@id": HOME + "#nyx"}, "image": HOME + "social.png"}], [(t("Components"), "components/"), (title, f"components/{part}/")], "paper")
 
 
 def shot(x):
-    return f'''<a class="card shot" href="%UP%examples/{x[0]}/"><span class="view">{frame(f"example={x[0]}&only&quiet", x[2] + ": preview", cls="small").replace("<iframe", '<iframe tabindex="-1" aria-hidden="true"')}</span><b>{x[2]}</b><span>{e(x[3], quote=False)}</span></a>'''
+    return f'''<a class="card shot" href="%UP%examples/{x[0]}/"><span class="view">{frame(f"example={x[0]}&only&quiet", t("{}: preview", t(x[2])), cls="small").replace("<iframe", '<iframe tabindex="-1" aria-hidden="true"')}</span><b>{t(x[2])}</b><span>{e(t(x[3]), quote=False)}</span></a>'''
 
 
 def examples():
-    for name, _, _, _, seed in EXAMPLES:
+    for name, _, _, _, seed in EXAMPLES if not tongue else []:
         apps(name, CODE[name], seed)
         write(f"examples/{name}.nyx", CODE[name])
     order = ["Business", "Money", "Personal", "Home", "Health", "Design", "Online services", "First steps"]
-    body = f'<div class="wide"><h1>Examples</h1><p class="lead">{len(EXAMPLES)} complete apps, running right here with sample data. Open one, change it in the playground, or give its code to an AI and ask for yours.</p>'
-    body += '<p class="chips">' + "".join(f'<a href="#{slug(g)}">{g}</a>' for g in order) + "</p>"
+    body = f'<div class="wide"><h1>{t("Examples")}</h1><p class="lead">{t("{} complete apps, running right here with sample data. Open one, change it in the playground, or give its code to an AI and ask for yours.", len(EXAMPLES))}</p>'
+    body += '<p class="chips">' + "".join(f'<a href="#{slug(t(g))}">{t(g)}</a>' for g in order) + "</p>"
     by = dict(groups(EXAMPLES))
     assert set(order) == set(by)
     for g in order:
-        body += f'<h2 id="{slug(g)}">{g}</h2><div class="cards shots">' + "".join(shot(x) for x in by[g]) + "</div>"
-    page("examples/", f"{len(EXAMPLES)} free app examples made with Nyx: CRM, budget, habits and more",
-         f"{len(EXAMPLES)} free apps to use, copy and change: CRM, budget, habit tracker, inventory, kanban and more. Each one is a single file you can try in the browser.",
-         body + "</div>", data=[{"@type": "ItemList", "name": "Apps made with Nyx", "numberOfItems": len(EXAMPLES), "itemListElement": [
-             {"@type": "ListItem", "position": i + 1, "name": x[2], "url": f"{HOME}examples/{x[0]}/"} for i, x in enumerate(EXAMPLES)]}], trail=[("Examples", "examples/")], cls="paper")
+        body += f'<h2 id="{slug(t(g))}">{t(g)}</h2><div class="cards shots">' + "".join(shot(x) for x in by[g]) + "</div>"
+    page("examples/", t("{} free app examples made with Nyx: CRM, budget, habits and more", len(EXAMPLES)),
+         t("{} free apps to use, copy and change: CRM, budget, habit tracker, inventory, kanban and more. Each one is a single file you can try in the browser.", len(EXAMPLES)),
+         body + "</div>", data=[{"@type": "ItemList", "name": t("Apps made with Nyx"), "numberOfItems": len(EXAMPLES), "itemListElement": [
+             {"@type": "ListItem", "position": i + 1, "name": t(x[2]), "url": at(f"examples/{x[0]}/")} for i, x in enumerate(EXAMPLES)]}], trail=[(t("Examples"), "examples/")], cls="paper")
     for name, group, title, about, _ in EXAMPLES:
+        kind, title, about = group, t(title), t(about)
+        group = t(group)
         lines = sum(1 for l in CODE[name].split("\n") if l.strip())
-        near = [x for x in EXAMPLES if x[1] == group and x[0] != name] + [x for x in EXAMPLES if x[0] in ("crm", "habits", "money", "kanban") and x[1] != group]
-        parts = "".join(f'<a href="%UP%components/{c[0]}/">{c[2]}</a>' for c in COMPONENTS if re.search(USES[c[0]], CODE[name], re.M))
-        limited = f'<p class="note">{LIMITED[name]}</p>' if name in LIMITED else ""
+        near = [x for x in EXAMPLES if x[1] == kind and x[0] != name] + [x for x in EXAMPLES if x[0] in ("crm", "habits", "money", "kanban") and x[1] != kind]
+        parts = "".join(f'<a href="%UP%components/{c[0]}/">{t(c[2])}</a>' for c in COMPONENTS if re.search(USES[c[0]], CODE[name], re.M))
+        limited = f'<p class="note">{t(LIMITED[name])}</p>' if name in LIMITED else ""
         short = about if len(about) <= 118 else about[:about.rfind(" ", 0, 115)].rstrip(",:;") + "…"
-        page(f"examples/{name}/", f"{title} app: free, offline, in one file | Nyx", f"{short} Try it in the browser, free.",
+        page(f"examples/{name}/", t("{} app: free, offline, in one file | Nyx", title), f"{short} " + t("Try it in the browser, free."),
              f'''<div class="wide">
-<p class="crumb"><a href="%UP%examples/">Examples</a> / {group}</p><h1>{title}</h1><p class="lead">{e(about, quote=False)}</p>
-<p class="do"><a class="main" href="%UP%playground/?example={name}">Change it in the playground</a><a class="second" href="%UP%examples/{name}.nyx" download>Download {name}.nyx</a></p>{limited}
-<div class="demo tall">{frame(f"example={name}&only", f"{title}, running")}</div>
-<div class="two"><div><h2 id="code">The whole app, in {lines} lines</h2>
+<p class="crumb"><a href="%UP%examples/">{t("Examples")}</a> / {group}</p><h1>{title}</h1><p class="lead">{e(about, quote=False)}</p>
+<p class="do"><a class="main" href="%UP%playground/?example={name}">{t("Change it in the playground")}</a><a class="second" href="%ROOT%examples/{name}.nyx" download>{t("Download {}", name + ".nyx")}</a></p>{limited}
+<div class="demo tall">{frame(f"example={name}&only", t("{}, running", title))}</div>
+<div class="two"><div><h2 id="code">{t('The whole app, in {} lines', lines)}</h2>
 <div class="code" data-run="example={name}"><pre><code>{e(CODE[name].strip(), quote=False)}</code></pre></div></div>
-<div><h2 id="yours">Make it yours</h2><p>Send this to Claude, ChatGPT or another AI, with what you want to change:</p>
-{block(f"{HOME}llms-full.txt" + chr(10) + f"{HOME}examples/{name}.nyx" + chr(10) * 2 + "Start from this Nyx app and change it: {{ what you want }}", False)}
-<p>To keep it with your own data, <a href="{SETUP}">install Nyx</a>, save the file and double-click it. The data stays encrypted on your computer.</p>
-<h2 id="parts">Made with</h2><p class="chips">{parts}</p></div></div>
-<h2 id="more">More apps</h2><div class="cards shots">{"".join(shot(x) for x in near[:3])}</div></div>''', "article",
-             [{"@type": "SoftwareSourceCode", "name": f"{title} in Nyx", "description": about, "url": f"{HOME}examples/{name}/", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Nyx", "url": HOME},
+<div><h2 id="yours">{t('Make it yours')}</h2><p>{t('Send this to Claude, ChatGPT or another AI, with what you want to change:')}</p>
+{block(f"{HOME}llms-full.txt" + chr(10) + f"{HOME}examples/{name}.nyx" + chr(10) * 2 + t("Start from this Nyx app and change it: [what you want]"), False)}
+<p>{t('To keep it with your own data, <a href="{}">install Nyx</a>, save the file and double-click it. The data stays encrypted on your computer.', SETUP)}</p>
+<h2 id="parts">{t('Made with')}</h2><p class="chips">{parts}</p></div></div>
+<h2 id="more">{t("More apps")}</h2><div class="cards shots">{"".join(shot(x) for x in near[:3])}</div></div>''', "article",
+             [{"@type": "SoftwareSourceCode", "name": t("{} in Nyx", title), "description": about, "url": at(f"examples/{name}/"), "programmingLanguage": {"@type": "ComputerLanguage", "name": "Nyx", "url": HOME},
                "codeRepository": f"{REPO}/blob/main/examples/{name}.nyx", "author": AUTHOR, "image": HOME + "social.png"}],
-             [("Examples", "examples/"), (title, f"examples/{name}/")], "paper")
+             [(t("Examples"), "examples/"), (title, f"examples/{name}/")], "paper")
 
 
 def playground():
-    names = "".join(f'<optgroup label="{g}">' + "".join(f'<option value="{x[0]}">{x[2]}</option>' for x in items) + "</optgroup>" for g, items in groups(EXAMPLES))
-    page("playground/", "Nyx playground: write an app and see it run in your browser", "Write Nyx code and watch the app change as you type. The real language, running in your browser, with nothing to install and nothing sent anywhere.",
-         f'''<div class="bar"><h1>Playground</h1><label>Start from <select id="pick"><option value="">An empty app</option>{names}</select></label>
-<span class="note">What you type stays in this page and is gone when it closes.</span>
-<span class="tools"><button type="button" id="share">Copy a link</button><button type="button" id="save">Download the .nyx</button></span></div>
-<iframe id="play" title="Nyx, with the code and the app" allow="clipboard-write"></iframe>
-<noscript><p class="wide">The playground needs JavaScript. The <a href="%UP%examples/">examples</a> can be read without it.</p></noscript>''',
-         data=[{"@type": "WebApplication", "name": "Nyx playground", "url": HOME + "playground/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
+    names = "".join(f'<optgroup label="{t(g)}">' + "".join(f'<option value="{x[0]}">{t(x[2])}</option>' for x in items) + "</optgroup>" for g, items in groups(EXAMPLES))
+    page("playground/", t("Nyx playground: write an app and see it run in your browser"), t("Write Nyx code and watch the app change as you type. The real language, running in your browser, with nothing to install and nothing sent anywhere."),
+         f'''<div class="bar"><h1>Playground</h1><label>{t("Start from")} <select id="pick"><option value="">{t("An empty app")}</option>{names}</select></label>
+<span class="note">{t('What you type stays in this page and is gone when it closes.')}</span>
+<span class="tools"><button type="button" id="share">{t('Copy a link')}</button><button type="button" id="save">{t('Download the .nyx')}</button></span></div>
+<iframe id="play" data-language="{TONGUES[tongue][2][:2]}" title="{t("Nyx, with the code and the app")}" allow="clipboard-write"></iframe>
+<noscript><p class="wide">{t('The playground needs JavaScript. The <a href="%UP%examples/">examples</a> can be read without it.')}</p></noscript>''',
+         data=[{"@type": "WebApplication", "name": "Nyx playground", "url": at("playground/"), "applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
                 "browserRequirements": "Requires JavaScript and WebAssembly", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": AUTHOR}],
          trail=[("Playground", "playground/")], cls="playing", scripts=["playground.js"])
 
@@ -430,8 +482,8 @@ FAQ = [
 
 def home():
     shown = [("crm", "CRM"), ("habits", "Habits"), ("money", "Budget"), ("kanban", "Kanban"), ("landing", "Any layout")]
-    tabs = "".join(f'<button type="button" data-app="{n}" aria-pressed="{"true" if i == 0 else "false"}">{t}</button>' for i, (n, t) in enumerate(shown))
-    faq = "".join(f"<details><summary>{e(q, quote=False)}</summary><p>{e(a, quote=False)}</p></details>" for q, a in FAQ)
+    tabs = "".join(f'<button type="button" data-app="{n}" aria-pressed="{"true" if i == 0 else "false"}">{t(w)}</button>' for i, (n, w) in enumerate(shown))
+    faq = "".join(f"<details><summary>{e(t(q), quote=False)}</summary><p>{e(t(a), quote=False)}</p></details>" for q, a in FAQ)
     pick = {x[0]: x for x in EXAMPLES}
     first = next(c for c in COMPONENTS if c[0] == "board")
     small = '''app "Plants"
@@ -449,56 +501,56 @@ screen "Today"
   cards: plant(name, last_watered)
   highlight: thirsty'''
     body = f'''<section class="hero"><div class="wide">
-<p class="over">The Nyx programming language</p>
-<h1>Made for vibe coders</h1>
-<p class="lead">Tell an AI what you need and get a real app: one small file, on your computer, with your data encrypted. No servers, no setup, no subscription.</p>
-<p class="do"><a class="main" href="{SETUP}">Download for Windows</a><a class="second" href="%UP%playground/">Try it in the browser</a></p>
-<p class="fine">Free. Windows 10 and 11. Version {VERSION}.</p>
-<div class="stage"><div class="tabs" role="group" aria-label="App to show">{tabs}</div>
-<iframe id="stage" class="live" title="Nyx, with the code and the app side by side" data-src="%UP%app/?example=crm"></iframe></div>
-<p class="fine">This is Nyx itself, running in this page. Change the code on the left.</p>
+<p class="over">{t('The Nyx programming language')}</p>
+<h1>{t('Made for vibe coders')}</h1>
+<p class="lead">{t('Tell an AI what you need and get a real app: one small file, on your computer, with your data encrypted. No servers, no setup, no subscription.')}</p>
+<p class="do"><a class="main" href="{SETUP}">{t('Download for Windows')}</a><a class="second" href="%UP%playground/">{t('Try it in the browser')}</a></p>
+<p class="fine">{t('Free. Windows 10 and 11. Version {}.', VERSION)}</p>
+<div class="stage"><div class="tabs" role="group" aria-label="{t("App to show")}">{tabs}</div>
+<iframe id="stage" class="live" data-language="en" title="{t("Nyx, with the code and the app side by side")}" data-src="%ROOT%app/?example=crm"></iframe></div>
+<p class="fine">{t('This is Nyx itself, running in this page. Change the code on the left.')}</p>
 </div></section>
 
-<section class="wide"><h2>From a sentence to an app</h2>
-<ol class="steps"><li><b>Say it</b><p>Tell Claude, ChatGPT or any AI what you need, with a link that teaches it Nyx.</p></li>
-<li><b>Save it</b><p>Paste what it gives you in Nyx. It is one file, short enough to read.</p></li>
-<li><b>Use it</b><p>Double-click it. It opens in its own window, like any program.</p></li></ol>
-{block(HOME + "llms-full.txt" + chr(10) * 2 + "Make a Nyx app to track my plants: when I watered each one and which are thirsty today.", False)}</section>
+<section class="wide"><h2>{t('From a sentence to an app')}</h2>
+<ol class="steps"><li><b>{t('Say it')}</b><p>{t('Tell Claude, ChatGPT or any AI what you need, with a link that teaches it Nyx.')}</p></li>
+<li><b>{t('Save it')}</b><p>{t('Paste what it gives you in Nyx. It is one file, short enough to read.')}</p></li>
+<li><b>{t('Use it')}</b><p>{t('Double-click it. It opens in its own window, like any program.')}</p></li></ol>
+{block(HOME + "llms-full.txt" + chr(10) * 2 + t("Make a Nyx app to track my plants: when I watered each one and which are thirsty today."), False)}</section>
 
-<section class="wide split"><div><h2>You can read what the AI wrote</h2>
-<p>Each line says what there is, not how to do it. The window, the forms, the search and the storage come by themselves, so an app is a page long, and a wrong line is easy to spot.</p>
-<p>When something is off, Nyx says which line and why, in words that you, or the AI, can act on.</p>
-<p><a href="%UP%docs/">Learn the language</a></p></div>
+<section class="wide split"><div><h2>{t('You can read what the AI wrote')}</h2>
+<p>{t('Each line says what there is, not how to do it. The window, the forms, the search and the storage come by themselves, so an app is a page long, and a wrong line is easy to spot.')}</p>
+<p>{t('When something is off, Nyx says which line and why, in words that you, or the AI, can act on.')}</p>
+<p>{t('<a href="%UP%docs/">Learn the language</a>')}</p></div>
 <div class="code" data-run><pre><code>{e(small, quote=False)}</code></pre></div></section>
 
-<section class="wide split"><div class="demo">{frame("part=board&only", "A board, running", first[8])}</div>
-<div><h2>{len(COMPONENTS)} components, already good looking</h2><p>Tables, boards, calendars, charts and forms, in light and dark. Drag a card in this one. And any layout that CSS can make is there when you want it.</p>
-<p class="chips">{"".join(f'<a href="%UP%components/{c[0]}/">{c[2]}</a>' for c in COMPONENTS[:12])}</p><p><a href="%UP%components/">See all the components</a></p></div></section>
+<section class="wide split"><div class="demo">{frame("part=board&only", t("A board, running"), first[8])}</div>
+<div><h2>{t('{} components, already good looking', len(COMPONENTS))}</h2><p>{t('Tables, boards, calendars, charts and forms, in light and dark. Drag a card in this one. And any layout that CSS can make is there when you want it.')}</p>
+<p class="chips">{"".join(f'<a href="%UP%components/{c[0]}/">{t(c[2])}</a>' for c in COMPONENTS[:12])}</p><p>{t('<a href="%UP%components/">See all the components</a>')}</p></div></section>
 
-<section class="wide"><h2>Yours, for real</h2><dl class="facts">
-<div><dt>Encrypted</dt><dd>The data only opens on the computer and for the person that created it.</dd></div>
-<div><dt>Offline</dt><dd>There is no server behind it. Your apps keep working without internet.</dd></div>
-<div><dt>Asks first</dt><dd>An app only reaches the addresses in its code, and only after you allow them.</dd></div>
-<div><dt>Easy to share</dt><dd>Send the file, or turn the app into a program for someone who doesn't have Nyx.</dd></div></dl></section>
+<section class="wide"><h2>{t('Yours, for real')}</h2><dl class="facts">
+<div><dt>{t('Encrypted')}</dt><dd>{t('The data only opens on the computer and for the person that created it.')}</dd></div>
+<div><dt>{t('Offline')}</dt><dd>{t('There is no server behind it. Your apps keep working without internet.')}</dd></div>
+<div><dt>{t('Asks first')}</dt><dd>{t('An app only reaches the addresses in its code, and only after you allow them.')}</dd></div>
+<div><dt>{t('Easy to share')}</dt><dd>{t("Send the file, or turn the app into a program for someone who doesn't have Nyx.")}</dd></div></dl></section>
 
-<section class="wide"><h2>Start from an app that works</h2><p>{len(EXAMPLES)} examples to use as they are, or to hand to an AI and ask for changes.</p>
+<section class="wide"><h2>{t('Start from an app that works')}</h2><p>{t('{} examples to use as they are, or to hand to an AI and ask for changes.', len(EXAMPLES))}</p>
 <div class="cards shots">{"".join(shot(pick[n]) for n in ("money", "inventory", "appointments", "plants", "workouts", "calculator"))}</div>
-<p><a href="%UP%examples/">See all the examples</a></p></section>
+<p>{t('<a href="%UP%examples/">See all the examples</a>')}</p></section>
 
-<section class="wide faq"><h2 id="questions">Questions</h2>{faq}</section>
+<section class="wide faq"><h2 id="questions">{t('Questions')}</h2>{faq}</section>
 
-<section class="last"><div class="wide"><h2>What will you make first?</h2>
-<p class="do"><a class="main" href="{SETUP}">Download for Windows</a><a class="second" href="%UP%playground/">Open the playground</a></p>
-<p>Or paste this in PowerShell:</p>{block(COMMAND, False)}
-<p class="fine">Nyx isn't digitally signed yet, so Windows may show a warning.</p></div></section>'''
+<section class="last"><div class="wide"><h2>{t('What will you make first?')}</h2>
+<p class="do"><a class="main" href="{SETUP}">{t('Download for Windows')}</a><a class="second" href="%UP%playground/">{t('Open the playground')}</a></p>
+<p>{t('Or paste this in PowerShell:')}</p>{block(COMMAND, False)}
+<p class="fine">{t("Nyx isn't digitally signed yet, so Windows may show a warning.")}</p></div></section>'''
     data = [
-        {"@type": "WebSite", "@id": HOME + "#site", "name": "Nyx", "alternateName": ["Nyx language", "Nyx programming language"], "url": HOME, "inLanguage": "en", "publisher": AUTHOR},
+        {"@type": "WebSite", "@id": HOME + "#site", "name": "Nyx", "alternateName": ["Nyx language", "Nyx programming language"], "url": at(), "inLanguage": TONGUES[tongue][2], "publisher": AUTHOR},
         {"@type": ["SoftwareApplication", "ComputerLanguage"], "@id": HOME + "#nyx", "name": "Nyx", "alternateName": "Nyx programming language", "url": HOME, "slogan": "Made for vibe coders",
-         "description": FAQ[0][1], "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSION, "downloadUrl": SETUP,
+         "description": t(FAQ[0][1]), "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSION, "downloadUrl": SETUP,
          "image": HOME + "social.png", "sameAs": [REPO], "author": AUTHOR, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
-        {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]},
+        {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": t(q), "acceptedAnswer": {"@type": "Answer", "text": t(a)}} for q, a in FAQ]},
     ]
-    page("", "Nyx: the programming language made for vibe coders", "Nyx is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data.",
+    page("", t("Nyx: the programming language made for vibe coders"), t("Nyx is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data."),
          body, data=data, cls="home", scripts=["home.js"])
 
 
@@ -535,6 +587,7 @@ screen "Home"
 - [Playground]({HOME}playground/): runs Nyx in the browser
 - [Download for Windows]({SETUP}): the installer, version {VERSION}
 - [Repository]({REPO}): code and versions
+- This site in [Portuguese]({HOME}pt/) and [Spanish]({HOME}es/). The language itself is always written in English, and the texts of an app can be in any language
 
 ## Docs
 
@@ -552,8 +605,9 @@ screen "Home"
 
 {faq}
 ''')
-    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
-        f"  <url><loc>{HOME}{p}</loc><lastmod>{TODAY}</lastmod></url>\n" for p in pages) + "</urlset>\n")
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "".join(
+        f"  <url><loc>{HOME}{TONGUES[i][0]}{p}</loc><lastmod>{TODAY}</lastmod>" + "".join(
+        f'<xhtml:link rel="alternate" hreflang="{c}" href="{HOME}{f}{p}"/>' for f, _, c, _ in [*TONGUES, ("", "", "x-default", "")]) + "</url>\n" for i, p in pages) + "</urlset>\n")
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {HOME}sitemap.xml\n")
     write(f"{INDEXNOW}.txt", INDEXNOW)
 
@@ -562,13 +616,16 @@ if OUT.exists():
     assert (OUT / "app/nyx.wasm").exists() or not any(OUT.iterdir()), f"{OUT} has something else in it"
     shutil.rmtree(OUT)
 app()
-home()
-full = docs()
-components()
-examples()
-playground()
+for tongue in range(len(TONGUES)):
+    home()
+    docs()
+    components()
+    examples()
+    playground()
+if missing: sys.exit("no translation in words.json:\n" + "\n".join(dict.fromkeys(missing)))
+tongue = 0
 page("", "This page isn't here | Nyx", "This page isn't here.", '<div class="wide lost"><h1>Nothing here</h1><p class="lead">This page doesn\'t exist, or moved.</p><p class="do"><a class="main" href="%UP%">Go to the start</a><a class="second" href="%UP%examples/">See the examples</a></p></div>', cls="paper", index=False)
-guides(full)
+guides(guide())
 for f in ["site.css", "site.js", "home.js", "playground.js", "social.png", "touch.png"]:
     shutil.copy(HERE / f, OUT / f)
 for f in ["theme.js", "paint.js"]:

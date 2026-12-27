@@ -2,14 +2,14 @@
 const play = document.getElementById("play"), pick = document.getElementById("pick");
 const nyx = () => play.contentWindow.web;
 function show(query, hash = "") {
-  const to = new URL(`${up}app/${query}${hash}`, location.href).href;
+  const to = new URL(`${root}app/${query}${hash}`, location.href).href;
   if (play.src) play.contentWindow.location.replace(to);
   else play.src = to;
 }
 pick.value = new URLSearchParams(location.search).get("example") ?? "";
 show(location.search, location.hash);
 pick.onchange = () => {
-  if (nyx() && nyx().code() !== nyx().original() && !confirm("Leave what you changed and start from another app?")) return void (pick.value = "");
+  if (nyx() && nyx().code() !== nyx().original() && !confirm(words["Leave what you changed and start from another app?"])) return void (pick.value = "");
   const query = pick.value ? `?example=${pick.value}` : "";
   history.replaceState(null, "", location.pathname + query);
   show(query);

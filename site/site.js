@@ -5,7 +5,11 @@ function el(tag, props = {}, ...kids) {
   e.append(...kids);
   return e;
 }
-const up = document.body.dataset.up;
+const { up, root } = document.body.dataset, words = JSON.parse(document.body.dataset.say);
+const tongue = document.getElementById("tongue");
+tongue.onchange = () => { location.href = tongue.value + location.search + location.hash; };
+// Going back brings the page as it was left, with the other language chosen.
+addEventListener("pageshow", () => { for (const o of tongue.options) o.selected = o.defaultSelected; });
 document.getElementById("look").onclick = () => theme.set(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 
 /** Puts code in a link, small enough to send to someone. */
@@ -16,7 +20,7 @@ async function pack(code) {
 }
 async function copy(text, button) {
   const was = button.textContent;
-  try { await navigator.clipboard.writeText(text); button.textContent = "Copied"; } catch { button.textContent = "Could not copy"; }
+  try { await navigator.clipboard.writeText(text); button.textContent = words["Copied"]; } catch { button.textContent = words["Could not copy"]; }
   setTimeout(() => { button.textContent = was; }, 1600);
 }
 
@@ -26,9 +30,9 @@ for (const box of document.querySelectorAll(".code")) {
   if (/^(app|data|screen|theme|style|every|total|state|function|action|route) ?/m.test(text) && !/^(irm|https?:|&)/.test(text)) {
     code.replaceChildren(...paintCode(text).flatMap((parts, i) => i ? ["\n", ...parts] : parts));
   }
-  const tools = el("div", { class: "tools" }, el("button", { type: "button", onclick: e => copy(text, e.target) }, "Copy"));
+  const tools = el("div", { class: "tools" }, el("button", { type: "button", onclick: e => copy(text, e.target) }, words["Copy"]));
   if (box.dataset.run != null) {
-    const link = el("a", { href: `${up}playground/${box.dataset.run ? `?${box.dataset.run}` : ""}` }, "Open in the playground");
+    const link = el("a", { href: `${up}playground/${box.dataset.run ? `?${box.dataset.run}` : ""}` }, words["Open in the playground"]);
     if (!box.dataset.run) pack(text).then(p => { link.href = `${up}playground/#code=${p}`; });
     tools.append(link);
   }
@@ -37,7 +41,7 @@ for (const box of document.querySelectorAll(".code")) {
 
 // Made here and not in a frame, because what a frame makes is lost when it goes away.
 let engine;
-window.nyxEngine = () => engine ??= fetch(`${up}app/nyx.wasm`).then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b));
+window.nyxEngine = () => engine ??= fetch(`${root}app/nyx.wasm`).then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b));
 
 // Apps run only while they are near the window, so a page with many of them stays light.
 const near = new IntersectionObserver(all => {

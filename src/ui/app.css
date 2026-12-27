@@ -4,7 +4,7 @@
   --bg: #f4f3f0; --panel: #fff; --ink: #1b1a18; --soft: #6a665f; --line: #dfdcd5;
   --amber: #e2a336; --amber-ink: #7a4e00; --amber-bg: #fdf1d8; --danger: #b3261e;
   --button: #1b1a18; --button-ink: #fff;
-  --logo: #3a3f86; --logo-ink: #fbf6ec; --moon: #f4bd57; --glow: #3a3f8633;
+  --logo: #3a3f86; --logo-ink: #fbf6ec; --gold: #f4bd57; --glow: #3a3f8633;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
@@ -208,9 +208,9 @@ div.card, div.card:hover { border-color: var(--line); }
 #see-ai { flex: none; display: grid; place-items: center; width: 34px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--logo); transition: background .15s, color .15s, transform .15s; }
 #see-ai[hidden] { display: none; }
 #see-ai svg { width: 21px; height: 21px; fill: currentColor; }
-#see-ai:hover { border-color: var(--logo); transform: translateY(-1px); }
-#see-ai[aria-pressed=true] { background: var(--logo); border-color: var(--logo); color: var(--moon); }
-:root[data-theme=dark] #see-ai:not([aria-pressed=true]) { color: var(--moon); }
+#see-ai:hover { border-color: var(--logo); }
+#see-ai[aria-pressed=true] { background: var(--logo); border-color: var(--logo); color: var(--gold); }
+:root[data-theme=dark] #see-ai:not([aria-pressed=true]) { color: var(--gold); }
 .about { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
 .about img { width: 56px; height: 56px; border-radius: 15px; }
 .about h2 { margin: 0; font-size: 24px; }
@@ -291,8 +291,8 @@ main.hub > * + * { margin-top: 0; }
 .hub .hub-slogan { margin: 0 0 12px; color: var(--amber-ink); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 .hub h1:has(+ .hub-slogan) { margin-bottom: 4px; }
 .hub-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 30px 0 34px; }
-.hub-actions button { display: grid; align-content: start; gap: 3px; text-align: left; padding: 18px 20px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); transition: transform .12s, box-shadow .12s; }
-.hub-actions button:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #0000001f; }
+.hub-actions button { display: grid; align-content: start; gap: 3px; text-align: left; padding: 18px 20px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+.hub-actions button:hover { border-color: var(--logo); }
 .hub-actions b { font-size: 16px; }
 .hub-actions span { color: var(--soft); font-size: 14px; }
 .hub-actions .first { background: var(--logo); border-color: var(--logo); color: var(--logo-ink); }
@@ -317,8 +317,8 @@ main.hub:has(> .setup) { align-content: center; padding: 32px; }
 .setup .setup-mark .hub-logo { transition: transform .6s var(--out); }
 .setup.working .hub-logo { transform: scale(.84); }
 .orbit { position: absolute; inset: -14px; border-radius: 50%; border: 2px solid var(--line); opacity: 0; transform: scale(.86); transition: opacity .4s, transform .6s var(--out); }
-.orbit::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--moon); }
-.orbit::after { content: ""; position: absolute; top: -7px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--moon); }
+.orbit::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--gold); }
+.orbit::after { content: ""; position: absolute; top: -7px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: var(--gold); }
 .setup.working .orbit { opacity: 1; transform: none; animation: orbit 1.5s linear infinite; }
 .setup h1, .setup .setup-check, .setup-go { transition: opacity .3s, filter .2s, transform .15s; }
 .setup.working .setup-check { opacity: .45; }
@@ -330,7 +330,7 @@ main.hub:has(> .setup) { align-content: center; padding: 32px; }
 .setup-check input { width: 17px; height: 17px; accent-color: var(--logo); }
 .setup-done { display: block; width: 104px; height: 104px; margin: 0 auto; overflow: visible; }
 .setup-done circle { fill: var(--logo); transform-origin: center; animation: pop .6s var(--spring) backwards; }
-.setup-done path { fill: none; stroke: var(--moon); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: check .45s .3s var(--out) backwards; }
+.setup-done path { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: check .45s .3s var(--out) backwards; }
 .setup .hub-slogan + .setup-go { margin-top: 28px; }
 @keyframes pop { from { transform: scale(.5); opacity: 0; } }
 @keyframes check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -357,3 +357,34 @@ dialog[open]::backdrop { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; } }
 .link { border: 0; background: none; color: var(--soft); padding: 2px 4px; }
+
+/* A thin bar to scroll, seen only as much as needed. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--soft) 40%, transparent) transparent; } }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--soft) 34%, transparent) content-box; border: 3px solid transparent; border-radius: 99px; min-height: 40px; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--soft) 62%, transparent); }
+::-webkit-scrollbar-thumb:active { background-color: var(--soft); }
+::-webkit-scrollbar-button { display: none; }
+
+/* A list to choose from, with the same look as the rest. It is still a select: the keyboard and screen readers know it. */
+select { appearance: none; cursor: pointer; padding-right: 34px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(-45deg, transparent 50%, var(--soft) 50%);
+  background-size: 5px 5px; background-position: right 17px center, right 12px center; background-repeat: no-repeat; }
+select:hover { border-color: var(--soft); }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; gap: 10px; padding-right: 12px; background-image: none; min-height: 0; line-height: inherit; }
+  select::picker-icon { content: ""; flex: none; margin: -4px 2px 0 auto; width: 7px; height: 7px; border: solid var(--soft); border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate .2s, margin .2s; }
+  select:open::picker-icon { rotate: 225deg; margin-top: 4px; }
+  ::picker(select) { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 5px; margin: 6px 0; min-width: anchor-size(width); max-height: min(340px, 60vh);
+    box-shadow: 0 12px 34px #00000026; opacity: 0; translate: 0 -4px; transition: opacity .14s, translate .18s, overlay .18s allow-discrete, display .18s allow-discrete; }
+  ::picker(select):popover-open { opacity: 1; translate: 0 0; }
+  @starting-style { ::picker(select):popover-open { opacity: 0; translate: 0 -4px; } }
+  option { display: flex; align-items: center; gap: 14px; padding: 7px 11px; border-radius: 8px; min-height: 34px; cursor: pointer; }
+  option:hover, option:focus-visible { background: var(--bg); outline: 0; }
+  option:checked { font-weight: 600; }
+  option::checkmark { content: ""; order: 1; flex: none; margin: -3px 3px 0 auto; width: 5px; height: 10px; border: solid var(--amber); border-width: 0 2px 2px 0; rotate: 45deg; }
+  optgroup { font-weight: 400; }
+  optgroup::before, optgroup > legend { color: var(--soft); }
+}

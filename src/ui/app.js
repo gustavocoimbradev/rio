@@ -1,5 +1,10 @@
 "use strict";
 const $ = id => document.getElementById(id);
+// The texts written in the page itself.
+for (const e of document.querySelectorAll("body *")) {
+  for (const name of ["aria-label", "title", "placeholder"]) if (e.hasAttribute(name)) e.setAttribute(name, t(e.getAttribute(name)));
+  for (const n of e.childNodes) if (n.nodeType === 3 && /[a-z]/i.test(n.data) && e.tagName !== "SCRIPT") n.data = t(n.data);
+}
 let S = null, screen = 0, queries = {};
 
 function el(tag, props = {}, ...kids) {
@@ -19,8 +24,8 @@ const words = n => n.replaceAll("_", " ");
 const label = n => (n[0].toUpperCase() + n.slice(1)).replaceAll("_", " ");
 const fold = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const num = (n, money) => money && S.currency
-  ? new Intl.NumberFormat(undefined, { style: "currency", currency: S.currency }).format(n)
-  : new Intl.NumberFormat(undefined, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
+  ? new Intl.NumberFormat(tongue.locale, { style: "currency", currency: S.currency }).format(n)
+  : new Intl.NumberFormat(tongue.locale, { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n);
 const fieldsOf = data => S.data[data].fields.filter(f => f.kind !== "many");
 const find = (data, id) => S.records[data].find(r => r.id === id);
 const fieldOf = (data, name) => S.data[data].fields.find(f => f.name === name);
@@ -45,13 +50,13 @@ function show(data, r, name) {
     const to = find(f.target, Number(v));
     return to ? title(f.target, to) : String(v);
   }
-  if (isMedia(kind)) return v.startsWith(FILE) ? label(kind) : v;
-  if (typeof v === "boolean") return v ? "Yes" : "No";
+  if (isMedia(kind)) return v.startsWith(FILE) ? t(label(kind)) : v;
+  if (typeof v === "boolean") return t(v ? "Yes" : "No");
   if (typeof v === "number") return num(v, S.data[data].money.includes(name));
   if (typeof v === "object") return JSON.stringify(v);
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
     const [y, m, d] = v.split("-").map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString();
+    return new Date(y, m - 1, d).toLocaleDateString(tongue.locale);
   }
   return monthName(v);
 }
@@ -62,8 +67,9 @@ function shown(data, r, name) {
 }
 // Months are kept as "2026-12".
 const monthName = v => /^\d{4}-\d{2}$/.test(v)
-  ? new Date(v.slice(0, 4), v.slice(5) - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : v;
-const title = (data, r) => show(data, r, fieldsOf(data)[0].name) || `Untitled ${words(data)}`;
+  ? new Date(v.slice(0, 4), v.slice(5) - 1, 1).toLocaleDateString(tongue.locale, { month: "short", year: "numeric" }) : v;
+const untitled = data => t("Untitled {}", words(data));
+const title = (data, r) => show(data, r, fieldsOf(data)[0].name) || untitled(data);
 
 let hide;
 function say(text, bad) {
@@ -78,7 +84,7 @@ function say(text, bad) {
   hide = setTimeout(() => m.hidePopover(), bad ? 9000 : 6000);
 }
 const complain = text => say(text, true);
-function ask(text, yes, no = "Cancel") {
+function ask(text, yes, no = t("Cancel")) {
   return new Promise(done => {
     const d = $("ask");
     let answer = false;
@@ -102,15 +108,14 @@ function askFor(title, note, fields, yes, run, extra) {
   } }, el("h2", {}, title), note && el("p", { class: "note" }, note),
     ...fields.map(([name, text, hint, kind = "password"]) => el("label", {}, el("span", {}, text),
       el("input", { name, type: kind, placeholder: hint, autocomplete: kind === "password" ? "new-password" : "off", spellcheck: "false" }))),
-    el("div", { class: "actions" }, extra, el("button", { class: "plain", type: "button", onclick: () => d.close() }, "Cancel"),
+    el("div", { class: "actions" }, extra, el("button", { class: "plain", type: "button", onclick: () => d.close() }, t("Cancel")),
       el("button", { class: "main-button", type: "submit" }, yes)));
   d.onclose = null;
   d.replaceChildren(f);
   d.showModal();
   f.querySelector("input")?.focus();
 }
-const OFF = "Nyx is not running. Start it again.";
-const trouble = e => e instanceof TypeError ? OFF : e.message;
+const trouble = e => e instanceof TypeError ? t("Nyx is not running. Start it again.") : told(e.message);
 let asked = 0, drawn = 0, busy = 0;
 /** Sends something to Nyx and gets what it answers. */
 async function send(path, body, headers = {}) {
@@ -131,7 +136,7 @@ async function call(path, body) {
   busy++;
   const slow = setTimeout(() => document.body.classList.add("busy"), 250);
   try {
-    const json = await send(path, body, { "X-Screen": String(screen), "X-Seen": String(S?.records ? S.changes : 0), "X-Language": navigator.language });
+    const json = await send(path, body, { "X-Screen": String(screen), "X-Seen": String(S?.records ? S.changes : 0), "X-Language": tongue.locale });
     // A slow answer doesn't undo a newer one.
     if (mine > drawn) {
       drawn = mine;
@@ -163,12 +168,12 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 const effects = {
-  say: e => say(e.text, e.bad),
+  say: e => say(e.bad ? told(e.text) : e.text, e.bad),
   go: e => goTo(e.screen),
   open: e => edit(e.data, e.id),
   new: e => edit(e.data, null, e.values),
   visit: e => send("/api/visit", { url: e.url }).catch(x => complain(trouble(x))),
-  copy: e => navigator.clipboard.writeText(e.text).then(() => say("Copied"), () => complain("Could not copy.")),
+  copy: e => navigator.clipboard.writeText(e.text).then(() => say(t("Copied")), () => complain(t("Could not copy."))),
   download: e => download(new Blob([/\.csv$/i.test(e.name) ? "\ufeff" : "", e.text]), e.name),
   keys: () => keys(),
 };
@@ -176,14 +181,14 @@ const effects = {
 function choose() {
   $("tabs").replaceChildren();
   $("main").replaceChildren(el("div", { class: "choose" },
-    el("h2", {}, "Is this an app you already use?"),
-    el("p", { class: "note" }, "There is data on this computer that may belong to it. Only choose it if you know where this app came from. Nothing is deleted, whatever you choose."),
+    el("h2", {}, t("Is this an app you already use?")),
+    el("p", { class: "note" }, t("There is data on this computer that may belong to it. Only choose it if you know where this app came from. Nothing is deleted, whatever you choose.")),
     ...S.choices.map((c, i) => el("button", { class: "card", onclick: () => call("/api/choose", { choice: i }) },
-      el("b", {}, `Yes, use the data from ${c.name}`),
-      el("span", {}, `Last used ${new Date(c.used).toLocaleDateString()}`),
-      el("span", {}, c.file.startsWith("program ") ? "From a program" : c.file))),
+      el("b", {}, t("Yes, use the data from {}", c.name)),
+      el("span", {}, t("Last used {}", new Date(c.used).toLocaleDateString(tongue.locale))),
+      el("span", {}, c.file.startsWith("program ") ? t("From a program") : c.file))),
     el("button", { class: "card", onclick: () => call("/api/choose", { choice: null }) },
-      el("b", {}, "No, start empty"), el("span", {}, "This is a different app"))));
+      el("b", {}, t("No, start empty")), el("span", {}, t("This is a different app")))));
 }
 function unlock() {
   $("tabs").replaceChildren();
@@ -192,9 +197,9 @@ function unlock() {
     e.preventDefault();
     const field = f.querySelector("input");
     if (!await call("/api/unlock", { password: field.value })) { field.value = ""; field.focus(); }
-  } }, el("h2", {}, "Type the password to open it"),
-    el("label", {}, el("span", {}, "Password"), el("input", { type: "password", name: "password", autocomplete: "off" })),
-    el("button", { class: "main-button", type: "submit" }, "Open"));
+  } }, el("h2", {}, t("Type the password to open it")),
+    el("label", {}, el("span", {}, t("Password")), el("input", { type: "password", name: "password", autocomplete: "off" })),
+    el("button", { class: "main-button", type: "submit" }, t("Open")));
   $("main").replaceChildren(f);
   f.querySelector("input").focus();
 }
@@ -205,14 +210,14 @@ const tell = what => window.ipc.postMessage(what);
 document.body.classList.toggle("native", native);
 
 // ---- copies, passwords, keys and permissions
-const LOST = "Write it down somewhere safe. Nyx doesn't keep it, and without it nobody can recover what it protects.";
+const LOST = t("Write it down somewhere safe. Nyx doesn't keep it, and without it nobody can recover what it protects.");
 function twice(v) {
   if (v.password === v.again) return true;
-  complain("The two passwords aren't the same.");
+  complain(t("The two passwords aren't the same."));
 }
 function saveCopy() {
-  askFor("Save a copy of the data", `The copy is encrypted with this password and can be opened on another computer. ${LOST}`,
-    [["password", "New password", "At least 10 characters"], ["again", "The same password again"]], "Save the copy", async v => {
+  askFor(t("Save a copy of the data"), `${t("The copy is encrypted with this password and can be opened on another computer.")} ${LOST}`,
+    [["password", t("New password"), t("At least 10 characters")], ["again", t("The same password again")]], t("Save the copy"), async v => {
       if (!twice(v)) return;
       try {
         const made = await send("/api/export", { password: v.password }, { "X-Window": native ? "1" : "0" });
@@ -223,15 +228,15 @@ function saveCopy() {
     });
 }
 async function restore() {
-  if (!await ask("Replace the current data with a copy you saved before?\n\nThe current data is kept, encrypted, in the data folder.", "Choose the copy")) return;
+  if (!await ask(t("Replace the current data with a copy you saved before?\n\nThe current data is kept, encrypted, in the data folder."), t("Choose the copy"))) return;
   if (native) tell("restore");
   else $("file").click();
 }
 /** The copy is already with Nyx. Only its password is missing. */
 function openCopy() {
-  askFor("Open the copy", null, [["password", "Password of the copy"]], "Restore", async v => {
+  askFor(t("Open the copy"), null, [["password", t("Password of the copy")]], t("Restore"), async v => {
     const ok = await call("/api/import", v);
-    if (ok) say("Copy restored.");
+    if (ok) say(t("Copy restored."));
     return ok;
   });
 }
@@ -248,20 +253,20 @@ function password() {
   const has = S.password;
   const set = async (now, value) => {
     const ok = await call("/api/password", { now, new: value });
-    if (ok) say(value ? "From now on the app asks for this password." : "The app opens without a password now.");
+    if (ok) say(t(value ? "From now on the app asks for this password." : "The app opens without a password now."));
     return ok;
   };
-  askFor(has ? "Change the password" : "Create a password", `The app will ask for it every time it opens. ${LOST}`,
-    [has && ["now", "Current password"], ["password", "New password", "At least 10 characters"], ["again", "The same password again"]].filter(Boolean),
-    "Save", v => twice(v) && set(v.now ?? "", v.password),
+  askFor(t(has ? "Change the password" : "Create a password"), `${t("The app will ask for it every time it opens.")} ${LOST}`,
+    [has && ["now", t("Current password")], ["password", t("New password"), t("At least 10 characters")], ["again", t("The same password again")]].filter(Boolean),
+    t("Save"), v => twice(v) && set(v.now ?? "", v.password),
     has && el("button", { class: "plain danger", type: "button", onclick: async () => {
       if (await set($("ask").querySelector("[name=now]").value, "")) $("ask").close();
-    } }, "Remove it"));
+    } }, t("Remove it")));
 }
 function keys() {
   if ($("ask").open) return;
-  askFor("Keys for services", "They are kept encrypted with your data. They never appear again, not even here, and don't go in copies or programs you share.",
-    S.secrets.map(k => [k.name, label(k.name), k.set ? "Saved. Type to replace it" : "Paste it here"]), "Save", async v => {
+  askFor(t("Keys for services"), t("They are kept encrypted with your data. They never appear again, not even here, and don't go in copies or programs you share."),
+    S.secrets.map(k => [k.name, label(k.name), t(k.set ? "Saved. Type to replace it" : "Paste it here")]), t("Save"), async v => {
       for (const [name, value] of Object.entries(v)) if (value.trim() && !await call("/api/secret", { name, value })) return;
       return true;
     });
@@ -269,50 +274,51 @@ function keys() {
 async function permission(again) {
   const p = S.permission;
   if ($("ask").open) return;
-  const list = [p.connects.length && `Send and receive information on the internet, only with:\n${p.connects.map(c => `  ${c}`).join("\n")}`,
-    p.api && `Answer other programs on port ${p.api}, ${p.network ? "from any computer in your network" : "only on this computer"}`].filter(Boolean);
-  const yes = await ask(`"${S.app}" wants to:\n\n${list.join("\n\n")}\n\nOnly allow it if you trust who made it.${again && p.answer !== null ? `\n\nNow it is ${p.answer ? "allowed" : "not allowed"}.` : ""}`, "Allow", "Don't allow");
+  const list = [p.connects.length && `${t("Send and receive information on the internet, only with:")}\n${p.connects.map(c => `  ${c}`).join("\n")}`,
+    p.api && t(p.network ? "Answer other programs on port {}, from any computer in your network" : "Answer other programs on port {}, only on this computer", p.api)].filter(Boolean);
+  const yes = await ask([t("\"{}\" wants to:", S.app), ...list, t("Only allow it if you trust who made it."),
+    again && p.answer !== null && t(p.answer ? "Now it is allowed." : "Now it is not allowed.")].filter(Boolean).join("\n\n"), t("Allow"), t("Don't allow"));
   await call("/api/permit", { yes });
 }
 async function apiKey(renew) {
   try {
     const { key } = await send("/api/key", { renew: renew === true });
     const d = $("dialog");
-    d.replaceChildren(el("h2", {}, "API key"),
-      el("p", {}, S.permission?.answer ? `The API answers at http://localhost:${S.api}` : "The API is off. Turn it on in File, Permissions."),
-      S.api_problem && el("p", { class: "danger" }, S.api_problem),
-      el("p", { class: "note" }, "Other programs send this key in the header Authorization: Bearer KEY. Whoever has it can use the API, so treat it as a password."),
+    d.replaceChildren(el("h2", {}, t("API key")),
+      el("p", {}, S.permission?.answer ? t("The API answers at {}", `http://localhost:${S.api}`) : t("The API is off. Turn it on in File, Permissions.")),
+      S.api_problem && el("p", { class: "danger" }, told(S.api_problem)),
+      el("p", { class: "note" }, t("Other programs send this key in the header Authorization: Bearer KEY. Whoever has it can use the API, so treat it as a password.")),
       el("pre", { class: "key" }, key),
       el("div", { class: "actions" },
-        el("button", { class: "main-button", onclick: () => effects.copy({ text: key }) }, "Copy"),
-        el("button", { class: "plain", onclick: () => d.close() }, "Close"),
+        el("button", { class: "main-button", onclick: () => effects.copy({ text: key }) }, t("Copy")),
+        el("button", { class: "plain", onclick: () => d.close() }, t("Close")),
         el("button", { class: "plain danger", onclick: async () => {
-          if (await ask("Create another key? Programs that use this one stop working until they get the new one.", "Create another")) apiKey(true);
-        } }, "Create another")));
+          if (await ask(t("Create another key? Programs that use this one stop working until they get the new one."), t("Create another"))) apiKey(true);
+        } }, t("Create another"))));
     if (!d.open) d.showModal();
   } catch (e) { complain(trouble(e)); }
 }
 
 async function share() {
-  if (editor.dirty() && !await ask("The code has changes that aren't saved. The program will use the last saved version.", "Continue")) return;
-  if (await ask("This creates a program for Windows with this app inside. Whoever gets it can open it without installing anything.\n\nYour data and your keys don't go with it. The code does, so don't write passwords in it.", "Choose where to save")) tell("share");
+  if (editor.dirty() && !await ask(t("The code has changes that aren't saved. The program will use the last saved version."), t("Continue"))) return;
+  if (await ask(t("This creates a program for Windows with this app inside. Whoever gets it can open it without installing anything.\n\nYour data and your keys don't go with it. The code does, so don't write passwords in it."), t("Choose where to save"))) tell("share");
 }
 // The window asks before closing when there is code to save.
 async function closing() {
-  if (!editor.dirty() || await ask("The code has changes that aren't saved. Close anyway?", "Close without saving")) tell("quit");
+  if (!editor.dirty() || await ask(t("The code has changes that aren't saved. Close anyway?"), t("Close without saving"))) tell("quit");
 }
 function about() {
   const d = $("dialog");
   d.replaceChildren(
     el("div", { class: "about" }, el("img", { src: "/icon.svg", alt: "" }),
       el("div", {}, el("h2", {}, "Nyx"), el("p", { class: "hub-slogan" }, "Made for vibe coders"))),
-    el("p", { class: "about-lead" }, "Your ideas, running as apps."),
-    el("p", {}, "Say what you need and watch it become a real app: a CRM, a budget, a planner, anything you can describe. No setup, no servers, no subscriptions."),
-    el("p", {}, "Everything runs on your computer. Your data is encrypted, stays with you and works offline."),
-    el("p", { class: "note" }, `Version ${S?.version ?? ""}`),
+    el("p", { class: "about-lead" }, t("Your ideas, running as apps.")),
+    el("p", {}, t("Say what you need and watch it become a real app: a CRM, a budget, a planner, anything you can describe. No setup, no servers, no subscriptions.")),
+    el("p", {}, t("Everything runs on your computer. Your data is encrypted, stays with you and works offline.")),
+    el("p", { class: "note" }, t("Version {}", S?.version ?? "")),
     el("div", { class: "actions" },
-      el("button", { class: "main-button", onclick: () => d.close() }, "Close"),
-      el("button", { class: "plain", onclick: () => call("/api/site", {}) }, "Open the website")));
+      el("button", { class: "main-button", onclick: () => d.close() }, t("Close")),
+      el("button", { class: "plain", onclick: () => call("/api/site", {}) }, t("Open the website"))));
   d.showModal();
 }
 const ready = () => S && !S.hub && !S.problem && !S.choices && !S.locked;
@@ -343,6 +349,8 @@ const MENUS = {
     ...(inApp() && !S.program ? [["Assistant", assistant.toggle, assistant.open() && "✓"], "-"] : []),
     ...[["light", "Light"], ["dark", "Dark"], ["system", "Same as the computer"]]
       .map(([id, text]) => [text, () => theme.set(id), theme.get() === id && "✓"]),
+    "-",
+    ...[["system", "Language of the computer"], ...Object.entries(tongue.TONGUES)].map(([id, text]) => [text, () => speak(id), tongue.chosen() === id && "✓"]),
     native && "-",
     native && ["Zoom in", () => tell("zoom:in"), "Ctrl +"],
     native && ["Zoom out", () => tell("zoom:out"), "Ctrl −"],
@@ -350,6 +358,14 @@ const MENUS = {
   ],
   Help: () => [["Website", () => call("/api/site", {})], ["About Nyx", about]],
 };
+/** Changes the language of the window, which is drawn again. */
+async function speak(id) {
+  if (id === tongue.chosen()) return;
+  if (editor.dirty() && !await ask(t("Changing the language reloads the window, and the code has changes that aren't saved."), t("Change without saving"))) return;
+  tongue.set(id);
+  if (native) tell("saved");
+  location.reload();
+}
 function closeMenu(focus) {
   const open = document.querySelector(".menu");
   if (!open) return;
@@ -362,7 +378,7 @@ function openMenu(button, name, focus) {
   closeMenu();
   const items = MENUS[name]().filter(Boolean);
   const menu = el("div", { class: "menu", role: "menu" }, ...items.map(i => i === "-" ? el("hr")
-    : el("button", { role: "menuitem", tabindex: "-1", onclick: () => { closeMenu(); i[1](); } }, el("span", {}, i[0]), i[2] && el("kbd", {}, i[2]))));
+    : el("button", { role: "menuitem", tabindex: "-1", onclick: () => { closeMenu(); i[1](); } }, el("span", {}, meaning(i[0]) ?? i[0]), i[2] && el("kbd", {}, i[2]))));
   button.after(menu);
   button.setAttribute("aria-expanded", "true");
   if (focus) menu.querySelector("button").focus();
@@ -370,7 +386,8 @@ function openMenu(button, name, focus) {
 for (const name of Object.keys(MENUS).filter(n => MENUS[n])) {
   const button = el("button", { role: "menuitem", "aria-haspopup": "menu", "aria-expanded": "false",
     onclick: () => button.getAttribute("aria-expanded") === "true" ? closeMenu() : openMenu(button, name),
-    onpointerenter: () => { if (document.querySelector(".menu")) openMenu(button, name); } }, name);
+    onpointerenter: () => { if (document.querySelector(".menu")) openMenu(button, name); } }, t(name));
+  button.dataset.menu = name;
   $("menus").append(el("div", {}, button));
 }
 $("menus").addEventListener("keydown", e => {
@@ -383,9 +400,9 @@ $("menus").addEventListener("keydown", e => {
   const at = buttons.findIndex(b => b.parentElement.contains(document.activeElement));
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
     const next = buttons[(at + step + buttons.length) % buttons.length];
-    if (menu) openMenu(next, next.textContent, true);
+    if (menu) openMenu(next, next.dataset.menu, true);
     else next.focus();
-  } else if (!menu) openMenu(buttons[at], buttons[at].textContent, true);
+  } else if (!menu) openMenu(buttons[at], buttons[at].dataset.menu, true);
   else {
     const items = [...menu.querySelectorAll("button")];
     items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
@@ -430,15 +447,14 @@ if (native) {
 
 function problem() {
   document.title = "Nyx";
-  $("name").textContent = "This app has a problem";
+  $("name").textContent = t("This app has a problem");
   $("main").replaceChildren(el("div", { class: "choose" },
-    el("p", {}, S.program ? "Nyx could not open the app. Your data is safe."
-      : "Nyx could not open the app. Your data is safe. Fix it in Code. This window updates when the file is fixed."),
-    el("pre", {}, S.problem),
+    el("p", {}, t("Nyx could not open the app. Your data is safe."), !S.program && ` ${t("Fix it in Code. This window updates when the file is fixed.")}`),
+    el("pre", {}, told(S.problem)),
     el("button", { class: "main-button", onclick: async e => {
       await navigator.clipboard.writeText(S.problem);
-      e.target.textContent = "Copied";
-    } }, "Copy the message")));
+      e.target.textContent = t("Copied");
+    } }, t("Copy the message"))));
 }
 
 let wondered = false, place = null;
@@ -470,13 +486,13 @@ function drawPlace() {
     setTimeout(permission);
   }
 }
-const addButton = (data, start) => el("button", { class: "main-button add", onclick: () => edit(data, null, start) }, `Add ${words(data)}`);
+const addButton = (data, start) => el("button", { class: "main-button add", onclick: () => edit(data, null, start) }, t("Add {}", words(data)));
 
-const nothing = (b, q) => q ? `No ${words(b.data)} matches your search.`
-  : b.filtered && S.records[b.data].length ? "Nothing here right now." : `No ${words(b.data)} yet. Add the first one.`;
+const nothing = (b, q) => q ? t("No {} matches your search.", words(b.data))
+  : b.filtered && S.records[b.data].length ? t("Nothing here right now.") : t("No {} yet. Add the first one.", words(b.data));
 const listBar = (b, key, fill) => el("div", { class: "bar" },
-  b.search.length > 0 && el("input", { type: "search", value: queries[key] ?? "", placeholder: `Search by ${words(b.search.join(", "))}`,
-    "aria-label": "Search", oninput: e => { queries[key] = e.target.value; fill(); } }), addButton(b.data));
+  b.search.length > 0 && el("input", { type: "search", value: queries[key] ?? "", placeholder: t("Search by {}", words(b.search.join(", "))),
+    "aria-label": t("Search"), oninput: e => { queries[key] = e.target.value; fill(); } }), addButton(b.data));
 const matches = (b, key) => {
   const q = fold(queries[key] ?? "").trim();
   return [q, rows(b).filter(r => !q || b.search.some(f => fold(show(b.data, r, f)).includes(q)))];
@@ -498,14 +514,14 @@ const blocks = {
     bars.sort((x, y) => place(x[0]) - place(y[0]) || (time ? x[0].localeCompare(y[0]) : y[1] - x[1]));
     if (time) bars = bars.slice(-12);
     const low = Math.min(0, ...bars.map(x => x[1])), size = Math.max(0, ...bars.map(x => x[1])) - low || 1;
-    return [el("div", { class: "chart" }, el("h2", {}, `${label(b.title)} by ${words(b.by)}`),
+    return [el("div", { class: "chart" }, el("h2", {}, t("{} by {}", label(b.title), words(b.by))),
       bars.length ? el("dl", {}, ...bars.flatMap(([k, v]) => {
-        const name = k ? monthName(k) : `No ${words(b.by)}`;
+        const name = k ? monthName(k) : t("No {}", words(b.by));
         const bar = el("i");
         bar.style.left = `${(Math.min(v, 0) - low) / size * 100}%`;
         bar.style.width = `${Math.abs(v) / size * 100}%`;
         return [el("dt", { title: name }, name), el("dd", { title: `${name}: ${num(v, b.money)}` }, el("span", { class: "track" }, bar), el("b", {}, num(v, b.money)))];
-      })) : el("p", { class: "note" }, "Nothing to show yet."))];
+      })) : el("p", { class: "note" }, t("Nothing to show yet.")))];
   },
   cards(b, key) {
     const grid = el("div", { class: "grid" }), none = el("div", { class: "empty" });
@@ -515,7 +531,7 @@ const blocks = {
         const lit = b.highlight.filter(h => r.calcs[h]);
         const [first, ...rest] = b.columns;
         return el("button", { class: `card${lit.length ? " lit" : ""}`, onclick: () => pick(b, r.id) },
-          el("b", {}, show(b.data, r, first) || `Untitled ${words(b.data)}`), ...lines(b.data, r, rest),
+          el("b", {}, show(b.data, r, first) || untitled(b.data)), ...lines(b.data, r, rest),
           ...lit.map(h => el("em", { class: "tag" }, label(h))));
       }));
       none.hidden = list.length > 0;
@@ -537,19 +553,19 @@ const blocks = {
       const list = rows(b), go = step => () => { months[key] = step ? month + step : 0; fill(); };
       const field = kindOf(b.data, b.by);
       box.replaceChildren(el("div", { class: "bar" },
-        el("button", { class: "plain", "aria-label": "Previous month", onclick: go(-1) }, "‹"),
-        el("button", { class: "plain", onclick: go(0) }, "Today"),
-        el("button", { class: "plain", "aria-label": "Next month", onclick: go(1) }, "›"),
-        el("h2", {}, first.toLocaleDateString(undefined, { month: "long", year: "numeric" })), addButton(b.data)),
+        el("button", { class: "plain", "aria-label": t("Previous month"), onclick: go(-1) }, "‹"),
+        el("button", { class: "plain", onclick: go(0) }, t("Today")),
+        el("button", { class: "plain", "aria-label": t("Next month"), onclick: go(1) }, "›"),
+        el("h2", {}, first.toLocaleDateString(tongue.locale, { month: "long", year: "numeric" })), addButton(b.data)),
         el("div", { class: "month" },
-          ...[...Array(7).keys()].map(i => el("b", {}, day(i).toLocaleDateString(undefined, { weekday: "short" }))),
+          ...[...Array(7).keys()].map(i => el("b", {}, day(i).toLocaleDateString(tongue.locale, { weekday: "short" }))),
           ...[...Array(weeks * 7).keys()].map(i => {
             const d = day(i), date = today(d);
             return el("div", { class: `day${d.getMonth() !== first.getMonth() ? " out" : ""}${date === today() ? " now" : ""}`,
               onclick: e => { if (field && e.target === e.currentTarget) edit(b.data, null, { [b.by]: date }); } },
               el("span", {}, String(d.getDate())),
               ...list.filter(r => (r.values[b.by] ?? r.calcs[b.by]) === date).map(r =>
-                el("button", { onclick: () => pick(b, r.id) }, b.columns.slice(0, 2).filter(c => c !== b.by).map(c => show(b.data, r, c)).filter(Boolean).join(" · ") || `Untitled ${words(b.data)}`)));
+                el("button", { onclick: () => pick(b, r.id) }, b.columns.slice(0, 2).filter(c => c !== b.by).map(c => show(b.data, r, c)).filter(Boolean).join(" · ") || untitled(b.data))));
           })));
     };
     fill();
@@ -558,11 +574,11 @@ const blocks = {
   number(b) {
     const value = b.value === "" || b.value == null ? "–" : typeof b.value === "number" ? num(b.value, b.money) : b.value;
     return [el("div", { class: "total" }, el("span", {}, b.title), el("strong", {}, value),
-      b.skipped > 0 && el("small", {}, `${b.skipped} left out: the value isn't a number`))];
+      b.skipped > 0 && el("small", {}, t("{} left out: the value isn't a number", b.skipped)))];
   },
   rows(b) {
     const cells = r => r.map(v => v.length > 300 ? `${v.slice(0, 300)}…` : v);
-    if (!b.rows.length) return [el("div", { class: "empty" }, "Nothing here right now.")];
+    if (!b.rows.length) return [el("div", { class: "empty" }, t("Nothing here right now."))];
     if (b.cards) return [el("div", { class: "grid" }, ...b.rows.map(r => el("div", { class: "card" },
       ...cells(r).map((v, i) => i ? v && el("span", {}, `${label(b.columns[i])}: ${v}`) : el("b", {}, v)))))];
     return [el("div", { class: "scroll" }, el("table", { class: "still" }, el("thead", {}, el("tr", {}, ...b.columns.map(c => el("th", {}, label(c))))),
@@ -590,7 +606,7 @@ const blocks = {
     };
     return [el("div", { class: "bar" }, addButton(b.data)),
       el("div", { class: "board" }, ...options.map(o => column(o, all.filter(r => r.values[b.by] === o), true)),
-        other.length > 0 && column(`No ${words(b.by)}`, other, false))];
+        other.length > 0 && column(t("No {}", words(b.by)), other, false))];
   },
   table(b, key) {
     const kinds = Object.fromEntries(S.data[b.data].fields.map(f => [f.name, f.kind]));
@@ -603,7 +619,7 @@ const blocks = {
         const lit = b.highlight.filter(h => r.calcs[h]);
         return el("tr", { class: lit.length > 0 && "lit", onclick: () => pick(b, r.id) },
           ...b.columns.map((c, i) => i ? el("td", { class: cls(c) }, kinds[c] === "check" ? tick(b.data, r, c) : shown(b.data, r, c))
-            : el("td", { class: cls(c) }, kinds[c] === "check" && tick(b.data, r, c), el("button", {}, shown(b.data, r, c) || `Untitled ${words(b.data)}`),
+            : el("td", { class: cls(c) }, kinds[c] === "check" && tick(b.data, r, c), el("button", {}, shown(b.data, r, c) || untitled(b.data)),
               ...lit.map(h => el("span", { class: "tag" }, label(h))))));
       }));
       none.hidden = list.length > 0;
@@ -628,7 +644,7 @@ function card(b, r) {
   const [first, ...rest] = b.columns;
   return el("button", { class: "card", draggable: "true", onclick: () => pick(b, r.id),
     ondragstart: e => e.dataTransfer.setData("text/plain", String(r.id)) },
-    el("b", {}, show(b.data, r, first) || `Untitled ${words(b.data)}`),
+    el("b", {}, show(b.data, r, first) || untitled(b.data)),
     ...lines(b.data, r, rest.filter(c => c !== b.by && kindOf(b.data, c) !== "long")));
 }
 
@@ -643,7 +659,7 @@ function input(f, value) {
   if (f.kind === "one") {
     const list = S.records[f.target].map(r => [String(r.id), title(f.target, r)]).sort((a, b) => a[1].localeCompare(b[1]));
     if (value && !list.some(([id]) => id === value)) list.unshift([value, value]);
-    const s = el("select", name, el("option", { value: "" }, "None"), ...list.map(([id, t]) => el("option", { value: id }, t)));
+    const s = el("select", name, el("option", { value: "" }, t("None")), ...list.map(([id, t]) => el("option", { value: id }, t)));
     s.value = value ?? "";
     return s;
   }
@@ -677,9 +693,9 @@ function fileInput(kind, value, name = {}, onset) {
       ...[url && kind === "image" && el("img", { src: url, alt: "" }),
         url && kind === "video" && el("video", { src: url, controls: true }),
         url && kind === "audio" && el("audio", { src: url, controls: true }),
-        url && kind === "file" && el("button", { class: "plain", type: "button", onclick: () => el("a", { href: url, download: "" }).click() }, "Save it"),
-        el("button", { class: "plain", type: "button", onclick: () => picker.click() }, url ? "Change" : `Choose ${kind === "image" || kind === "audio" ? "an" : "a"} ${kind}`),
-        url && el("button", { class: "plain danger", type: "button", onclick: () => { set(""); onset?.(""); } }, "Remove")].filter(Boolean));
+        url && kind === "file" && el("button", { class: "plain", type: "button", onclick: () => el("a", { href: url, download: "" }).click() }, t("Save it")),
+        el("button", { class: "plain", type: "button", onclick: () => picker.click() }, t(url ? "Change" : { image: "Choose an image", video: "Choose a video", audio: "Choose an audio" }[kind] ?? "Choose a file")),
+        url && el("button", { class: "plain danger", type: "button", onclick: () => { set(""); onset?.(""); } }, t("Remove"))].filter(Boolean));
   };
   set(value);
   return box;
@@ -691,7 +707,7 @@ function form(data, values, onsave, kids, hidden) {
     for (const x of fieldsOf(data)) if (x.kind === "check") out[x.name] ??= "no";
     // A date that came filled in only counts when it is what the record is about.
     const own = fieldsOf(data).filter((x, i) => x.kind !== "choice" && x.kind !== "check" && x.name !== hidden && (x.name !== "date" || i === 0));
-    if (!hidden && own.length && !own.some(x => out[x.name]?.trim())) return complain("Fill in at least one field.");
+    if (!hidden && own.length && !own.some(x => out[x.name]?.trim())) return complain(t("Fill in at least one field."));
     const button = f.querySelector("[type=submit]");
     button.disabled = true;
     await onsave(out, f);
@@ -705,15 +721,15 @@ function edit(data, id, start) {
   const r = id != null ? find(data, id) : null;
   const d = $("dialog");
   const lists = r ? S.data[data].fields.filter(f => f.kind === "many").map(f => many(data, id, f)) : [];
-  d.replaceChildren(el("h2", {}, r ? title(data, r) : `Add ${words(data)}`),
+  d.replaceChildren(el("h2", {}, r ? title(data, r) : t("Add {}", words(data))),
     form(data, r ? r.values : { ...blank(data), ...start }, async values => {
       if (await call("/api/save", { data, id, values })) d.close();
     }, [el("div", { class: "actions" },
-      el("button", { class: "main-button", type: "submit" }, "Save"),
-      el("button", { class: "plain", type: "button", onclick: () => d.close() }, "Cancel"),
+      el("button", { class: "main-button", type: "submit" }, t("Save")),
+      el("button", { class: "plain", type: "button", onclick: () => d.close() }, t("Cancel")),
       r && el("button", { class: "plain danger", type: "button", onclick: async () => {
-        if (await ask(`Delete "${title(data, r)}"? This can't be undone.`, "Delete") && await call("/api/delete", { data, id })) d.close();
-      } }, "Delete"))]), ...lists);
+        if (await ask(t("Delete \"{}\"? This can't be undone.", title(data, r)), t("Delete")) && await call("/api/delete", { data, id })) d.close();
+      } }, t("Delete")))]), ...lists);
   if (!d.open) d.showModal();
 }
 
@@ -724,14 +740,14 @@ function many(data, id, f) {
     const [first, ...rest] = fieldsOf(f.target).filter(x => x.name !== f.link);
     box.replaceChildren(el("h3", {}, label(f.name)),
       ...mine.map(r => el("div", { class: "item" },
-        el("div", {}, el("p", {}, shown(f.target, r, first.name) || `Untitled ${words(f.target)}`),
+        el("div", {}, el("p", {}, shown(f.target, r, first.name) || untitled(f.target)),
           el("small", {}, rest.map(x => show(f.target, r, x.name)).filter(Boolean).join(" · "))),
-        el("button", { type: "button", class: "danger", "aria-label": `Delete ${words(f.target)}`, onclick: async () => {
-          if (await ask(`Delete this ${words(f.target)}? This can't be undone.`, "Delete") && await call("/api/delete", { data: f.target, id: r.id })) fill();
-        } }, "Delete"))),
+        el("button", { type: "button", class: "danger", "aria-label": t("Delete {}", words(f.target)), onclick: async () => {
+          if (await ask(t("Delete this {}? This can't be undone.", words(f.target)), t("Delete")) && await call("/api/delete", { data: f.target, id: r.id })) fill();
+        } }, t("Delete")))),
       el("div", { class: "sub" }, form(f.target, blank(f.target), async values => {
         if (await call("/api/save", { data: f.target, values, owner: { data, id } })) fill();
-      }, [el("button", { class: "plain", type: "submit" }, `Add ${words(f.target)}`)], f.link)));
+      }, [el("button", { class: "plain", type: "submit" }, t("Add {}", words(f.target)))], f.link)));
   };
   fill();
   return box;

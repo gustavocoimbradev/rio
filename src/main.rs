@@ -24,6 +24,7 @@ mod tests;
 mod value;
 mod vault;
 mod wire;
+mod words;
 
 use lang::{App, Kind};
 use std::path::Path;
@@ -153,7 +154,7 @@ fn show(opened: Result<server::Opened, String>, loose: bool) {
         return desktop::problem(&e);
     }
     // Almost always what is missing is what draws the windows, which Microsoft gives for free.
-    desktop::problem(&format!("{e}\n\nThe page to download WebView2 opens now. Install it and open this file again."));
+    desktop::problem(&format!("{e}\n\n{}", words::t("The page to download WebView2 opens now. Install it and open this file again.")));
     open_with_system("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
 }
 

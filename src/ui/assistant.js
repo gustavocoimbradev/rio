@@ -43,31 +43,31 @@ const assistant = (() => {
     return el("div", { class: "model" },
       el("div", { class: "model-top" },
         el("b", {}, m.name), el("span", {}, `${m.model} · ${size(m.size)}`),
-        m.id === A.best && !m.installed && el("em", {}, "Good for this computer"),
-        m.installed && using && el("em", {}, "In use")),
-      el("p", {}, m.about, " ", m.tight
-        ? el("span", { class: "danger" }, `It needs ${m.memory} GB of memory, and this computer has ${A.memory}: it may be slow or not start.`)
-        : `For computers with ${m.memory} GB of memory or more.`),
-      m.problem && el("p", { class: "danger" }, m.problem),
+        m.id === A.best && !m.installed && el("em", {}, t("Good for this computer")),
+        m.installed && using && el("em", {}, t("In use"))),
+      el("p", {}, told(m.about), " ", m.tight
+        ? el("span", { class: "danger" }, t("It needs {} GB of memory, and this computer has {}: it may be slow or not start.", m.memory, A.memory))
+        : t("For computers with {} GB of memory or more.", m.memory)),
+      m.problem && el("p", { class: "danger" }, told(m.problem)),
       coming && el("div", { class: "meter", role: "progressbar", "aria-valuenow": Math.round(100 * coming.done / coming.total) }, bar(coming.done / coming.total)),
       el("div", { class: "model-actions" },
-        coming && el("span", { class: "note" }, `${size(coming.done)} of ${size(coming.total)}`),
-        coming && el("button", { class: "plain", onclick: () => act("cancel", m.id) }, "Cancel"),
-        !coming && !m.installed && el("button", { class: "main-button", onclick: () => act("download", m.id) }, m.problem ? "Try again" : "Download"),
-        m.installed && !using && el("button", { class: "main-button", onclick: () => { localStorage.setItem(KEY, m.id); picking = false; draw(); } }, "Use"),
+        coming && el("span", { class: "note" }, t("{} of {}", size(coming.done), size(coming.total))),
+        coming && el("button", { class: "plain", onclick: () => act("cancel", m.id) }, t("Cancel")),
+        !coming && !m.installed && el("button", { class: "main-button", onclick: () => act("download", m.id) }, t(m.problem ? "Try again" : "Download")),
+        m.installed && !using && el("button", { class: "main-button", onclick: () => { localStorage.setItem(KEY, m.id); picking = false; draw(); } }, t("Use")),
         m.installed && el("button", { class: "plain", onclick: async () => {
-          if (await window.ask(`Delete the ${m.name} model from this computer? You can download it again.`, "Delete")) act("remove", m.id);
-        } }, "Delete")));
+          if (await window.ask(t("Delete the {} model from this computer? You can download it again.", m.name), t("Delete"))) act("remove", m.id);
+        } }, t("Delete"))));
   }
   function models() {
     const first = !here().length;
     return el("div", { class: "models" },
-      el("p", {}, first
+      el("p", {}, t(first
         ? "This is optional. A small model runs on this computer and helps with the code: what you write never leaves it, and it works without internet. Nothing is downloaded unless you choose one:"
-        : "Models on this computer, and the ones you can download:"),
+        : "Models on this computer, and the ones you can download:")),
       ...A.models.map(card),
-      el("p", { class: "note" }, "Models this small make many mistakes, and are slow on some computers. Nyx checks what they write, and nothing is saved until you save."),
-      !first && el("button", { class: "plain", onclick: () => { picking = false; draw(); } }, "Back to the chat"));
+      el("p", { class: "note" }, t("Models this small make many mistakes, and are slow on some computers. Nyx checks what they write, and nothing is saved until you save.")),
+      !first && el("button", { class: "plain", onclick: () => { picking = false; draw(); } }, t("Back to the chat")));
   }
 
   // ---- talking
@@ -79,7 +79,7 @@ const assistant = (() => {
     return b;
   }
   const hello = () => el("div", { class: "said nyx" },
-    "Say what you want to change, one thing at a time. For example: ", el("i", {}, "add a phone field to clients"), ", or ", el("i", {}, "create a screen with a chart by month"), ".");
+    t('Say what you want to change, one thing at a time. For example: "add a phone field to clients", or "create a screen with a chart by month".'));
 
   function draw() {
     if (!A) return;
@@ -89,15 +89,15 @@ const assistant = (() => {
     const blocked = A.problem;
     const talking = !blocked && mine.length > 0 && !picking;
     $("ai-tools").replaceChildren(...[
-      talking && el("button", { class: "link", onclick: () => { picking = true; draw(); refresh(); } }, `${chosen().name} model`),
-      talking && chat.childElementCount > 1 && job === null && el("button", { class: "link", onclick: () => { said.length = 0; chat.replaceChildren(hello()); draw(); } }, "Clear"),
+      talking && el("button", { class: "link", onclick: () => { picking = true; draw(); refresh(); } }, t("{} model", chosen().name)),
+      talking && chat.childElementCount > 1 && job === null && el("button", { class: "link", onclick: () => { said.length = 0; chat.replaceChildren(hello()); draw(); } }, t("Clear")),
     ].filter(Boolean));
     const list = $("models");
     if (blocked) {
       list.hidden = false;
       form.hidden = chat.hidden = true;
       return list.replaceChildren(el("p", { class: "note" },
-        `${A.problem} You can still ask any AI: send it the guide at github.com/gustavocoimbradev/nyx with your request, and paste the code it gives you here.`));
+        `${told(A.problem)} ${t("You can still ask any AI: send it the guide at {} with your request, and paste the code it gives you here.", "gustavocoimbradev.github.io/nyx/llms-full.txt")}`));
     }
     const choose = picking || !mine.length;
     list.hidden = !choose;
@@ -108,41 +108,41 @@ const assistant = (() => {
 
   function finish(wait, request, before, r) {
     wait.classList.remove("waiting");
-    if (r.stopped) return wait.replaceChildren("Stopped.");
+    if (r.stopped) return wait.replaceChildren(t("Stopped."));
     if (r.problem) {
       wait.classList.add("bad");
-      if (!r.source) return wait.replaceChildren(r.problem);
+      if (!r.source) return wait.replaceChildren(told(r.problem));
       // What was written isn't lost: it can be kept and fixed, by hand or by asking again.
       const keep = el("small", {}, el("button", { class: "link", onclick: () => {
         editor.replace(r.source);
         editor.see("code");
-        keep.replaceChildren("The code is in the editor, not saved. Fix the line marked, or ask me to fix it.");
-      } }, "Keep the code and fix it"));
-      return wait.replaceChildren(r.problem, keep);
+        keep.replaceChildren(t("The code is in the editor, not saved. Fix the line marked, or ask me to fix it."));
+      } }, t("Keep the code and fix it")));
+      return wait.replaceChildren(told(r.problem), keep);
     }
-    const note = r.note || (r.source ? "Done." : "");
+    const note = r.note || (r.source ? t("Done.") : "");
     said.push([request, note]);
     if (!r.source) return wait.replaceChildren(note);
-    if (r.source === before) return wait.replaceChildren(note, el("small", {}, "Nothing changed in the code."));
+    if (r.source === before) return wait.replaceChildren(note, el("small", {}, t("Nothing changed in the code.")));
     const lines = editor.replace(r.source);
     const after = r.source;
     // The app already shows it, but nothing is saved until the person says so.
-    const done = el("small", {}, `${lines} ${lines === 1 ? "line" : "lines"} changed, not saved yet. `,
+    const done = el("small", {}, `${lines === 1 ? t("1 line changed, not saved yet.") : t("{} lines changed, not saved yet.", lines)} `,
       el("button", { class: "link", onclick: async () => {
         await editor.save();
-        if (!editor.dirty()) done.replaceChildren("Saved.");
-      } }, "Save"), " · ",
+        if (!editor.dirty()) done.replaceChildren(t("Saved."));
+      } }, t("Save")), " · ",
       el("button", { class: "link", onclick: () => {
-        if (editor.value() !== after && editor.value() !== before) return complain("The code changed after this answer, so it can't be undone from here.");
+        if (editor.value() !== after && editor.value() !== before) return complain(t("The code changed after this answer, so it can't be undone from here."));
         editor.replace(before);
-        done.replaceChildren("Undone.");
-      } }, "Undo"));
+        done.replaceChildren(t("Undone."));
+      } }, t("Undo")));
     wait.replaceChildren(note, done);
   }
 
   async function follow(wait, request, before) {
     let seen = 0, round = 0, written = "";
-    const stage = el("b", {}, "Starting"), words = el("span", {});
+    const stage = el("b", {}, t("Starting")), words = el("span", {});
     wait.replaceChildren(stage, words);
     while (job !== null) {
       await new Promise(r => setTimeout(r, 120));
@@ -159,7 +159,7 @@ const assistant = (() => {
         // The code goes to the editor as it is written. The chat has only the words.
         const code = written.match(/```[^\n]*\n([\s\S]*?)(\n```|$)/);
         if (code && (f.text || f.restarted)) editor.write(code[1]);
-        stage.textContent = code && f.stage === "Thinking" ? "Writing the code" : f.stage || "Starting";
+        stage.textContent = t(code && f.stage === "Thinking" ? "Writing the code" : f.stage || "Starting");
         words.textContent = code || written.startsWith("`") ? "" : written;
       }
       if (f.done) {
@@ -169,7 +169,7 @@ const assistant = (() => {
       }
       chat.scrollTop = chat.scrollHeight;
     }
-    $("send-wish").textContent = "Send";
+    $("send-wish").textContent = t("Send");
     wish.disabled = false;
     wish.focus();
   }
@@ -184,7 +184,7 @@ const assistant = (() => {
     if (!request) return;
     const before = editor.value();
     bubble("me", request);
-    const wait = bubble("nyx waiting", "Starting");
+    const wait = bubble("nyx waiting", t("Starting"));
     try {
       job = (await send("/api/ai/ask", { model: chosen().id, source: before, text: request, before: said.slice(-3) })).job;
     } catch (x) {
@@ -195,7 +195,7 @@ const assistant = (() => {
     wish.value = "";
     wish.disabled = true;
     wish.style.height = "";
-    $("send-wish").textContent = "Stop";
+    $("send-wish").textContent = t("Stop");
     follow(wait, request, before);
   };
   wish.addEventListener("keydown", e => {

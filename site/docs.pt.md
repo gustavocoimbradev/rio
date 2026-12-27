@@ -1,0 +1,266 @@
+# A linguagem Nyx
+
+Nyx é uma linguagem pequena para apps que rodam no computador da própria pessoa.
+
+@code
+
+@code
+
+## Regras
+
+- O arquivo começa com `app "Nome"` e tem pelo menos uma `screen`. Todo o resto é opcional.
+- O que pertence a uma linha vai recuado abaixo dela com dois espaços. Tabulações não são permitidas.
+- Não há comentários.
+- Os nomes usam letras minúsculas, números e `_`: `next_visit` aparece como "Next visit". Os textos entre aspas podem estar em qualquer idioma.
+- Estes não podem ser nomes: `id today now days in and or not where by app screen empty yes no true false if then else for while return this with as`.
+- A ordem dos blocos não importa. Algo pode ser usado antes da linha que o cria.
+- Um texto vai entre aspas: `"Oi"`. Dentro dele, `\"` é uma aspa e `\n` uma nova linha. Um texto de várias linhas vai entre `"""` e `"""`.
+- Parênteses e colchetes podem ocupar várias linhas, então uma lista, mapa ou chamada longa pode ser quebrada depois de qualquer vírgula.
+
+Os blocos que podem começar uma linha sem recuo:
+
+| Bloco | O que é |
+|---|---|
+| `app "Nome"` | O nome e, abaixo dele, os ajustes do app |
+| `data client` | Um tipo de registro que fica guardado |
+| `total forecast = ...` | Um cálculo sobre tudo |
+| `state search = ""` | Um valor da tela, mantido enquanto o app está aberto |
+| `function name(a, b)` | Um cálculo em passos, que dá um valor |
+| `action name(a, b)` | Passos que mudam alguma coisa |
+| `screen "Nome"` | O que é mostrado |
+| `style name` e `theme` | A aparência das coisas |
+| `route GET /path` | Um endereço da API do próprio app |
+| `every 10 minutes` | Algo feito de tempos em tempos |
+
+Os ajustes vão abaixo de `app`, cada um em sua linha, e todos são opcionais:
+
+@code
+
+## `data`: o que é guardado
+
+Um `data` para cada tipo de coisa, com o nome no singular. Liste os campos separados por vírgulas, em quantas linhas quiser. O primeiro campo é o título do registro. Os formulários para adicionar, editar e excluir são feitos para você.
+
+Não há tipos para declarar. O Nyx descobre o que é cada campo. Essa descoberta usa nomes em inglês, por isso eles aparecem assim:
+
+| Campo | Como o Nyx sabe |
+|---|---|
+| Caixa de marcar | As opções são exatamente `no, yes`: `paid: no, yes` |
+| Escolha | Tem opções: `stage: Lead, In progress, Won`. A primeira é a padrão |
+| Um registro de outro data | Tem o nome desse data: `company` em `person`. Ou diga: `seller: one person` |
+| Lista de outros registros | É o plural de outro data: `notes` em `client` guarda vários `note`. Quando o plural não é regular, diga: `staff: many person` |
+| Data | O nome é ou termina em `date`, `birthday` ou `deadline`, ou é comparado com `today` ou outra data. Um campo chamado exatamente `date` já vem preenchido com hoje |
+| Número | É usado em `sum` ou `average`, multiplicado, dividido ou comparado com um número |
+| Dinheiro | Um número com nome como `price`, `value`, `amount`, `cost`, `salary`, `budget`, `fee` ou `balance`, quando o app tem `currency` |
+| Telefone, email | O nome é ou termina em `phone`, `mobile`, `whatsapp` ou `email` |
+| Texto longo | O nome é ou termina em `text`, `description`, `details` ou `comments` |
+| Imagem, vídeo, som, arquivo | O nome é ou termina em `photo`, `image`, `picture`, `logo`, `video`, `audio`, `file`, `attachment` ou `document`. Ficam dentro dos dados criptografados |
+| Texto curto | Todo o resto |
+
+Quando isso não basta, diga em uma linha própria: `weight: number`. As palavras são `text`, `long_text`, `number`, `money`, `date`, `phone`, `email`, `image`, `video`, `audio`, `file`, `one <data>` e `many <data>`.
+
+Os registros se ligam de duas formas, e as duas podem ser usadas juntas:
+
+@code
+
+`company` em `person` é escolhido de uma lista no formulário. A partir de uma pessoa, `company.name` chega à empresa. A partir de uma empresa, `people` e `deals` são os registros que apontam para ela. Uma lista sem um campo apontando de volta, como `notes` no primeiro exemplo, é preenchida por dentro do registro a que pertence.
+
+A pessoa pode digitar qualquer coisa em qualquer campo. Uma soma deixa de fora o que não é número e avisa.
+
+## `=`: cálculos
+
+Dentro de um `data`, um cálculo é sobre um registro. Um `total` fica fora e é sobre tudo:
+
+@code
+
+| | |
+|---|---|
+| Contas | `+ - * /`, `%` para o resto de uma divisão, e parênteses |
+| Comparar | `== != < > <= >=` |
+| Combinar | `and`, `or`, `not` |
+| Um entre vários | `stage in (Lead, Talking)`, ou `x in list` |
+| Escolher | `if late then "Atrasado" else "Em dia"` |
+| Opções | Escritas como são: `stage == Won`. Entre aspas quando têm espaço: `stage == "In progress"` |
+| Textos | `+` junta: `"Oi " + name`. Números e datas também se juntam. Dois números são somados, mesmo quando foram digitados como texto |
+| Datas | `today`, `now`, `today - 14 days`. Uma data menos outra dá dias |
+| Sim e não | `yes`, `no`, `paid`, `not paid` |
+| Nada | `empty`. Use `not x` para perguntar se algo está vazio |
+| Listas | `[1, 2, 3]`, `list[0]` é o primeiro item e `list[-1]` o último |
+| Valores com nome | `{name: "Ana", age: 30}`, lidos com `person.name` ou `person["name"]` |
+| Registros | `client where stage == Won sort name limit 10`. Adicione `down` para ordenar do maior: `sort value down` |
+| Sobre vários | `sum`, `count`, `average`, `min`, `max`, `first`, `last` |
+
+Como funcionam as funções sobre vários registros:
+
+- `sum(client.value)` usa todos os clientes. Dentro de `data client`, `count(notes)` usa só as notas daquele cliente.
+- `where` filtra: `count(client where stage == Won)`, `sum(deals.value where open)`. O filtro usa os nomes dos registros que estão sendo olhados.
+- Só `count` funciona sem um campo. As outras precisam de um: `last(notes.date)`.
+- `first` e `last` dão o menor e o maior valor. Para datas, são a mais antiga e a mais nova.
+- Elas funcionam em listas também: `sum([1, 2, 3])`.
+
+Ao somar ou subtrair, um número vazio conta como 0. Ao multiplicar ou dividir, o resultado também fica vazio. Um valor vazio torna falsa qualquer comparação com `<` ou `>`. Para incluir registros sem nada preenchido, diga: `count(notes) == 0 or last(notes.date) < today - 14 days`.
+
+Outras funções:
+
+| | |
+|---|---|
+| Números | `round(x)`, `round(x, 2)`, `floor`, `ceil`, `abs`, `sqrt`, `power(x, y)`, `min(a, b)`, `max(a, b)`, `random()` de 0 a 1, `random(6)` de 1 a 6, `number("12,50")` |
+| Textos | `upper`, `lower`, `trim`, `length`, `contains(text, part)`, `starts_with`, `ends_with`, `replace(text, old, new)`, `split(text, ",")`, `join(list, ", ")`, `slice(text, 0, 10)`, `text(x)` |
+| Listas | `length`, `append(list, item)`, `slice(list, 0, 3)`, `reverse`, `unique`, `contains(list, item)`, `range(5)` é de 1 a 5, `range(0, 10, 2)` |
+| Valores com nome | `keys(x)`, `values(x)` |
+| Registros | `find(client, 12)` dá o cliente com esse `id`. Todo registro tem um `id` |
+| Datas | `day(date)`, `weekday(date)` como `monday`, `month(date)` como `2027-01` e `year(date)`, então `month(date) == month(today)` é este mês. `date("2027-01-31")`, `minutes_between(a, b)`, `format(now, "DD/MM/YYYY HH:mm")` |
+| Mostrar | `money(x)` na moeda do app, `format(x, 2)` com duas casas decimais |
+| Formatos | `json(x)`, `parse_json(text)`, `csv(list)`, `parse_csv(text)`, `url_encode`, `base64`, `from_base64` |
+| Segurança | `sha256(text)`, `hmac_sha256(key, text)`, `uuid()`, `hash_password(text)`, `check_password(text, hash)` |
+
+## `state`, `function` e `action`: lógica
+
+Um `state` é um valor que a tela mantém enquanto o app está aberto: o que foi digitado em uma busca, qual registro está selecionado, se uma janela está aberta. Ele não é salvo.
+
+Uma `function` calcula em passos e dá um valor com `return`. Uma `action` faz coisas: só ações, botões, rotas e `every` podem mudar estados e registros.
+
+@code
+
+Os passos:
+
+| Passo | O que faz |
+|---|---|
+| `total = 0` | Dá um nome a um valor, ou muda um estado. `+= -= *= /=` também funcionam |
+| `item.stock = 5` | Muda um campo de um registro, ou um valor dentro de um valor com nome |
+| `if` / `else if` / `else` | Condições, com os passos recuados abaixo |
+| `for item in list` | Repete para cada item. Funciona com registros, listas e `range` |
+| `while x > 0` | Repete enquanto for verdadeiro |
+| `break`, `continue` | Sai da repetição, ou vai para a próxima volta |
+| `return value` | Termina e dá o valor |
+| `try` / `otherwise problem` | Se algo abaixo de `try` der errado, executa o que está abaixo de `otherwise`. `problem` é a mensagem |
+| `add sale(quantity: 2)` | Cria um registro e o devolve: `s = add sale(quantity: 2)`. Para pôr na lista de outro registro, diga o dono: `add note(text: "Oi", client: c)` |
+| `delete record` | Exclui um registro, ou cada um de uma lista |
+| `show "Salvo"` | Uma mensagem curta no pé da janela |
+| `stop "Preencha o nome."` | Para e mostra a mensagem como um problema |
+| `go "Clientes"` | Abre outra tela |
+| `open record`, `open new client(name: "Ana")` | Abre o formulário de um registro, ou de um novo |
+| `log value` | Escreve uma nota abaixo do código, em Código |
+| `copy(text)`, `save_file("lista.csv", text)`, `wait(2)` | Copia um texto, salva um arquivo onde a pessoa escolher, espera alguns segundos |
+
+As funções podem chamar a si mesmas. Uma que nunca termina é parada.
+
+## `screen`: o que é mostrado
+
+Cada `screen "Nome"` é uma aba. `screen "Detalhes" hidden` não tem aba e é aberta com `go`. As partes aparecem de cima para baixo:
+
+| Parte | O que faz |
+|---|---|
+| `title: "Oi"`, `subtitle:`, `text:` | Textos. Qualquer cálculo funciona: `text: "Total: " + money(sum(sale.worth))` |
+| `code: value` | O texto exatamente como é, em fonte de largura fixa. Listas e valores com nome aparecem como JSON |
+| `image: "logo.png"`, `video:`, `audio:` | Um arquivo ao lado do `.nyx`, um campo de um registro ou um endereço `https` |
+| `link: "Site" to "https://example.com"` | Um link para um endereço, ou para uma tela: `link: "Voltar" to "Início"` |
+| `button: "Salvar" do save()` | Executa uma ação. Vários passos vão recuados abaixo dele em vez de `do` |
+| `input: search, "Buscar"` | Um campo que preenche um estado. O texto depois da vírgula é a dica |
+| `area: draft, "Mensagem"` | O mesmo, com várias linhas |
+| `check: only_open, "Só abertas"` | Uma caixa que torna um estado `yes` ou `no` |
+| `select: city from ["Rio", "Lisboa"]` | Uma escolha em uma lista, ou entre registros: `select: chosen from client` |
+| `upload: document` | Deixa a pessoa escolher um arquivo. `read_file(document)` dá o texto dele |
+| `row`, `column`, `box`, `grid: 3` | Contêm outras partes, recuadas abaixo: lado a lado, empilhadas, em um cartão, em colunas |
+| `divider`, `space` | Uma linha, e um espaço vazio que empurra o que vem depois para o fim |
+| `dialog: adding, "Novo cliente"` | Uma janela sobre a tela, aberta enquanto o estado é verdadeiro |
+| `form: client` | O formulário para adicionar um registro. `form: selected` edita um |
+| `if`, `else if`, `else` | Mostram partes só em alguns casos |
+| `for c in client` | Repete partes para cada item de uma lista |
+| `number: "Abertas", count(task where not done)` | Um valor em letras grandes. `number: forecast` mostra um `total` |
+| `chart: sum(entry.amount) by category` | Uma barra para cada grupo: um campo, um cálculo, `month(date)` ou `year(date)` |
+| `table: client(name, stage)` | Registros em linhas. As caixas podem ser marcadas ali mesmo |
+| `cards: note(title, text)` | Os mesmos registros como cartões |
+| `board: deal(title, value) by stage` | Colunas de cartões para arrastar. `stage` tem que ser uma escolha |
+| `calendar: bill(name, amount) by due_date` | Um mês, com cada registro no seu dia |
+
+`input`, `area`, `check`, `select` e `upload` precisam de um `state`. Com `do`, um `input` executa ao apertar Enter, e `check`, `select` e `upload` quando mudam. Qualquer parte pode ter `do`, o que a torna clicável: `box do choose(c)`.
+
+`table`, `cards`, `board` e `calendar` já têm o botão de adicionar e abrem o registro ao clicar. Os parênteses dizem o que mostrar, e o primeiro é o título. Eles podem mostrar só alguns registros, `table: bill(name, amount) where not paid`, e estas linhas podem vir logo depois:
+
+| Linha | O que faz |
+|---|---|
+| `sort: due_date` | Ordena por um campo ou cálculo. `sort: amount down` põe o maior primeiro |
+| `search: name, phone` | Uma busca nesses campos. Para `table` e `cards` |
+| `highlight: late` | Marca os registros em que um cálculo é verdadeiro. Para `table` e `cards` |
+| `click: choose` | Executa uma ação com o registro, em vez de abrir o formulário |
+
+`table` e `cards` também mostram qualquer lista de valores com nome, como a resposta de um serviço: `table: answer.items(name, price)`, ou `table: next_days()` com uma função.
+
+@code
+
+## A aparência
+
+Sem dizer nada, todo app tem o mesmo visual limpo, no claro e no escuro. Para mudar, qualquer parte pode terminar com `as` e os nomes de estilos, `with` e ajustes, e `do`, nesta ordem:
+
+@code
+
+Um ajuste é **qualquer propriedade CSS**, escrita com `_` no lugar de `-`: `display`, `position`, `top`, `grid_template_columns`, `grid_column`, `flex_direction`, `justify_content`, `z_index`, `transform`, `transition`, `overflow`, `background`, `aspect_ratio` e assim por diante. Então qualquer layout que o CSS faz é possível: flexbox, grid, posições fixas ou absolutas, camadas.
+
+- Um número é em pixels: `padding: 20`. Vários valores: `padding: 10 20`, `border: 1px solid line`. Outras unidades como no CSS: `width: 50%`, `height: 100vh`, `gap: 1.5rem`.
+- Palavras simples não precisam de aspas: `position: absolute`, `justify: space-between`. Tudo que tem parênteses ou vírgulas vai entre aspas: `background: "linear-gradient(120deg, #5b4bdb, #ff8a5c)"`.
+- As cores são `#hex`, nomes do CSS ou as cores do app, que acompanham o claro e o escuro: `accent`, `panel`, `page`, `ink`, `muted`, `line`, `danger`, `highlight`.
+- Um valor pode ser calculado: `color: if late then danger else ink`, `width: progress + "%"`.
+- Um prefixo diz quando: `hover_`, `focus_`, `active_`, `dark_` para o visual escuro e `phone_` para janelas estreitas: `phone_columns: "1fr"`.
+- Nomes mais curtos para os comuns: `size` (tamanho da fonte), `weight`, `bold: yes`, `italic: yes`, `radius`, `shadow: yes`, `align`, `justify`, `grow: 1`, `wrap: yes`, `direction: column`, `columns: 3` ou `columns: "200px 1fr"`, `rows`, `scroll: yes`.
+
+Um `style` dá um nome a ajustes, para usar em vários lugares. `theme` muda o app inteiro. Uma `screen` também aceita ajustes:
+
+@code
+
+Ajustes de `theme`: `accent`, `background`, `panel`, `text`, `muted`, `line`, `danger`, `highlight`, `button`, `button_text`, `radius`, `font`, `size`, `width` (a largura máxima do conteúdo), `mode` (`light` ou `dark`, para permitir só um) e `tabs` (`top`, `side` ou `hidden`).
+
+Uma fonte, imagem, vídeo ou som pode ser um arquivo ao lado do `.nyx`, com o nome entre aspas: `font: "Inter.woff2"`, `image: "logo.png"`, `background: "paper.jpg"`. Esses arquivos vão dentro do programa quando o app é compartilhado.
+
+## Usar serviços na internet
+
+Um app só fala com os endereços listados em `connects`, e a pessoa precisa permitir na primeira vez. Chaves e senhas de serviços nunca são escritas no código: dê um nome a elas em `secrets`, e o Nyx pede à pessoa, guarda com criptografia e não mostra de novo.
+
+@code
+
+- `get`, `post`, `put`, `patch` e `remove` (para DELETE) recebem o endereço e, pelo nome, qualquer um destes: `query: {…}`, `headers: {…}`, `body:` (um valor com nome ou lista vai como JSON, um texto vai como é), `form: {…}`, `timeout:` em segundos (60 se não disser, 600 no máximo).
+- A resposta já vem lida: JSON vira valores com nome e listas, então `answer.items[0].name` funciona. Uma imagem, som, vídeo ou PDF vira um arquivo que `image:` pode mostrar e um campo pode guardar.
+- Quando o serviço responde com um problema (400 ou mais), a ação para e mostra o que o serviço disse. Para tratar você mesmo, use `try`, ou adicione `full: yes` para receber `{status, headers, body}` sem parar.
+- Só endereços `https` funcionam, exceto para `localhost`. Em `connects`, `*.example.com` permite todo endereço que termina assim, e uma porta precisa ser dita: `localhost:3000`.
+- Os segredos funcionam só dentro de ações, rotas e `every`. Juntar um a um texto o mantém secreto: `"Bearer " + service_key`.
+
+Chamar o Claude, como em [`assistant.nyx`](examples/assistant.nyx):
+
+@code
+
+## Ser uma API
+
+Com `api` e uma porta abaixo de `app`, o app responde a outros programas enquanto está aberto. Cada `route` é um endereço:
+
+@code
+
+- Os métodos são `GET`, `POST`, `PUT`, `PATCH` e `DELETE`. Uma parte do endereço que começa com `:` é um nome com o que veio ali, sempre como texto.
+- `request` tem `method`, `path`, `query`, `headers` (nomes em minúsculas), `body` (JSON ou um formulário, já lido), `text` (o corpo como chegou) e `ip`.
+- O que é devolvido vai como JSON, e os registros vão com todos os campos. Um texto vai como texto simples. Nada dá 204. `reply(status, value, headers)` escolhe o status. `stop "…"` responde 400 com a mensagem. Um problema no código responde 500 sem detalhes, que vão para o console.
+- **Toda rota precisa da chave do app**, enviada como `Authorization: Bearer KEY` ou `X-Api-Key: KEY`. A pessoa vê e renova a chave em Arquivo, Chave da API. Só rotas marcadas com `public` funcionam sem ela: use isso para testes de funcionamento e webhooks, e confira a assinatura deles, como [`whatsapp.nyx`](examples/whatsapp.nyx) faz com `hmac_sha256`.
+- A API só responde a este computador. `api: 8080 open to network` deixa outros computadores da mesma rede acessarem, se a pessoa permitir. Para a internet, é preciso um túnel ou um servidor na frente, que também dá o `https`.
+- Um pedido pode ter até 20 MB, e um endereço pode fazer 600 pedidos por minuto.
+
+## `every`: de tempos em tempos
+
+@code
+
+As unidades são `seconds`, `minutes`, `hours` e `days`. Roda enquanto o app está aberto, com os mesmos passos de uma ação.
+
+## O que o Nyx faz sozinho
+
+Não escreva código para isto. Já está lá, no menu Arquivo ou por trás de tudo:
+
+- Os dados são criptografados e só abrem no computador e para a pessoa que os criou. Fotos e arquivos ficam dentro deles.
+- Uma cópia dos dados é salva e restaurada com uma senha. A pessoa também pode pôr uma senha para abrir o app.
+- Na primeira vez, a pessoa precisa permitir os endereços em `connects` e a `api`.
+- Claro e escuro, zoom, busca nas listas, uma tela inicial para criar e abrir projetos, um editor para o código, e a criação de um programa (`.exe`) para compartilhar o app com quem não tem o Nyx.
+
+## O que o Nyx não tem
+
+Jogos e desenho, mais de uma pessoa usando os mesmos dados com logins separados, respostas que chegam aos poucos, funcionar com o app fechado, impressão, outros tipos de gráfico, enviar emails sem um serviço, ler arquivos do computador que a pessoa não escolheu, e executar HTML ou JavaScript. Se um pedido precisa de algo assim, faça o mais próximo que o Nyx consegue e diga à pessoa o que ficou de fora.
+
+## Conferir um arquivo
+
+Se você pode executar comandos no computador, isto mostra o primeiro erro com a linha, ou um resumo do app:
+
+@code

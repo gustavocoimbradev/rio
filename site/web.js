@@ -104,7 +104,7 @@ const web = (() => {
     }
     return list;
   }
-  const EMPTY = 'app "My App"\n\nscreen "Home"\n  title: "Hello"\n  text: "Change the code and see it here."\n';
+  const EMPTY = `app "${t("My app")}"\n\nscreen "${t("Home")}"\n  title: "${t("Hello")}"\n  text: "${t("Change the code and see it here.")}"\n`;
   async function app() {
     const name = (asked.get("example") ?? asked.get("part") ?? "").replace(/[^a-z_-]/g, "");
     const shared = location.hash.match(/^#code=([\w-]+)$/)?.[1];
@@ -119,7 +119,7 @@ const web = (() => {
   const ready = (async () => {
     const [a] = await Promise.all([app(), load()]);
     opened = a.source;
-    answer("/start", { "X-Language": navigator.language }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed) })));
+    answer("/start", { "X-Language": tongue.locale }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed) })));
     document.body.classList.add("started");
   })();
 

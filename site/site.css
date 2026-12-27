@@ -29,7 +29,7 @@ p { margin: 0 0 16px; text-wrap: pretty; }
 .note, .fine { color: var(--soft); font-size: 15px; }
 
 .top { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
-.top .wide { display: flex; align-items: center; gap: 8px; height: 60px; }
+.top .wide { width: auto; margin: 0; padding: 0 20px; display: flex; align-items: center; gap: 8px; height: 60px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; font-size: 20px; color: var(--ink); text-decoration: none; }
 .top nav { display: flex; gap: 2px; margin-left: 20px; }
 .top nav a, .hub { color: var(--soft); text-decoration: none; padding: 7px 11px; border-radius: 7px; font-size: 15.5px; }
@@ -42,7 +42,6 @@ p { margin: 0 0 16px; text-wrap: pretty; }
 .get { background: var(--button); color: var(--button-ink); padding: 8px 15px; font-size: 15px; }
 .do { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 14px; }
 .do a { padding: 13px 22px; border: 1px solid transparent; transition: transform .15s; }
-.do a:hover { transform: translateY(-1px); }
 .do a:active { transform: scale(.98); }
 .do .main { background: var(--button); color: var(--button-ink); }
 .do .second { border-color: var(--line); background: var(--panel); color: var(--ink); }
@@ -130,7 +129,7 @@ td:first-child { min-width: 170px; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 16px 18px; color: var(--ink); text-decoration: none; transition: border-color .15s, transform .15s; }
-.card:hover { border-color: var(--soft); transform: translateY(-2px); }
+.card:hover { border-color: var(--soft); }
 .card b { display: block; }
 .card > span:not(.view) { color: var(--soft); font-size: 15px; line-height: 1.45; display: block; margin-top: 3px; }
 .shots { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
@@ -146,8 +145,8 @@ td:first-child { min-width: 170px; }
 .playing footer { display: none; }
 .playing .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 9px 20px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .playing h1 { font-size: 18px; margin: 0; letter-spacing: 0; }
-.playing select, .tools button { font: inherit; }
-.playing select { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; margin-left: 6px; }
+.playing select, #tongue, .tools button { font: inherit; }
+.playing select, #tongue { background-color: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; margin-left: 6px; }
 .bar .tools { margin-left: auto; display: flex; gap: 8px; }
 .bar button { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 6px 13px; font-weight: 600; cursor: pointer; }
 .bar button:hover { border-color: var(--soft); }
@@ -155,8 +154,16 @@ td:first-child { min-width: 170px; }
 
 footer { border-top: 1px solid var(--line); background: var(--panel); font-size: 15px; }
 .last + footer, .home footer { border-top: 0; }
-footer .wide { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 28px; padding: 36px 0 44px; }
-footer p { color: var(--soft); margin: 8px 0 0; }
+footer .wide { display: grid; grid-template-columns: 1fr auto auto; gap: 32px 88px; padding: 52px 0 44px; }
+footer p { color: var(--soft); margin: 12px 0 0; }
+.about p { max-width: 340px; }
+footer nav b { font-size: 14px; margin-bottom: 4px; }
+footer .end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 28px; padding: 18px 0 26px; border-top: 1px solid var(--line); font-size: 14px; }
+footer .end p { margin: 0; }
+footer .end p a { color: var(--ink); font-weight: 600; text-decoration: none; }
+footer .end p a:hover { text-decoration: underline; }
+footer .end nav { flex-direction: row; gap: 18px; }
+footer .end nav a[aria-current] { color: var(--ink); }
 footer nav { display: flex; flex-direction: column; gap: 6px; }
 footer nav a { color: var(--soft); text-decoration: none; }
 footer nav a:hover { color: var(--ink); text-decoration: underline; }
@@ -169,12 +176,13 @@ footer nav a:hover { color: var(--ink); text-decoration: underline; }
   .side { position: static; max-height: none; overflow-x: auto; }
   .side nav { flex-direction: row; align-items: center; white-space: nowrap; }
   .side b, .side i { padding: 4px 8px; }
-  .top .wide { flex-wrap: wrap; height: auto; padding: 10px 0 0; }
+  .top .wide { flex-wrap: wrap; height: auto; padding: 10px 16px 0; }
   .top nav { order: 9; width: 100%; margin: 0 -8px; overflow-x: auto; }
   .top nav a { padding: 7px 8px; font-size: 15px; }
   .hub { display: none; }
   .hero { padding-top: 48px; }
-  footer .wide { grid-template-columns: 1fr 1fr; }
+  footer .wide { grid-template-columns: 1fr 1fr; gap: 32px; }
+  .about { grid-column: 1 / -1; }
   .playing .bar .note { display: none; }
   .bar .tools { margin-left: 0; }
 }
@@ -182,3 +190,39 @@ footer nav a:hover { color: var(--ink); text-decoration: underline; }
   html { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* A thin bar to scroll, seen only as much as needed. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--soft) 40%, transparent) transparent; } }
+::-webkit-scrollbar { width: 11px; height: 11px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--soft) 34%, transparent) content-box; border: 3px solid transparent; border-radius: 99px; min-height: 40px; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--soft) 62%, transparent); }
+::-webkit-scrollbar-thumb:active { background-color: var(--soft); }
+::-webkit-scrollbar-button { display: none; }
+
+/* A list to choose from, with the same look as the rest. It is still a select: the keyboard and screen readers know it. */
+select { appearance: none; cursor: pointer; padding-right: 34px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(-45deg, transparent 50%, var(--soft) 50%);
+  background-size: 5px 5px; background-position: right 17px center, right 12px center; background-repeat: no-repeat; }
+select:hover { border-color: var(--soft); }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; gap: 10px; padding-right: 12px; background-image: none; min-height: 0; line-height: inherit; }
+  select::picker-icon { content: ""; flex: none; margin: -4px 2px 0 auto; width: 7px; height: 7px; border: solid var(--soft); border-width: 0 1.6px 1.6px 0; rotate: 45deg; transition: rotate .2s, margin .2s; }
+  select:open::picker-icon { rotate: 225deg; margin-top: 4px; }
+  ::picker(select) { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); padding: 5px; margin: 6px 0; min-width: anchor-size(width); max-height: min(340px, 60vh);
+    box-shadow: 0 12px 34px #00000026; opacity: 0; translate: 0 -4px; transition: opacity .14s, translate .18s, overlay .18s allow-discrete, display .18s allow-discrete; }
+  ::picker(select):popover-open { opacity: 1; translate: 0 0; }
+  @starting-style { ::picker(select):popover-open { opacity: 0; translate: 0 -4px; } }
+  option { display: flex; align-items: center; gap: 14px; padding: 7px 11px; border-radius: 8px; min-height: 34px; cursor: pointer; }
+  option:hover, option:focus-visible { background: var(--bg); outline: 0; }
+  option:checked { font-weight: 600; }
+  option::checkmark { content: ""; order: 1; flex: none; margin: -3px 3px 0 auto; width: 5px; height: 10px; border: solid var(--amber); border-width: 0 2px 2px 0; rotate: 45deg; }
+  optgroup { font-weight: 400; }
+  optgroup::before, optgroup > legend { color: var(--soft); }
+}
+#tongue { width: auto; border-color: transparent; background-color: transparent; color: var(--soft); font-size: 15px; padding: 6px 9px; border-radius: 7px; }
+#tongue:hover { background-color: var(--bg); color: var(--ink); }
+optgroup { color: var(--soft); font-size: 14px; }
+optgroup option { color: var(--ink); font-size: 15px; }
+@media (max-width: 700px) { .top nav { margin: 0 -7px; gap: 0; } .top nav a { padding: 7px; font-size: 14.5px; } }

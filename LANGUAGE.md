@@ -360,8 +360,8 @@ style card
   padding: 24
   background: panel
   border: 1px solid line
-  transition: "transform .15s"
-  hover_transform: "translateY(-4px)"
+  transition: "opacity .15s"
+  hover_opacity: 0.85
 
 style badge
   position: absolute

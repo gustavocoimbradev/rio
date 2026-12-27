@@ -16,9 +16,9 @@ const editor = (() => {
   const post = send;
   const isOpen = () => !$("editbar").hidden;
   const dirty = () => saved !== null && text.value !== saved;
-  let told = false;
+  let warned = false;
   function tellWindow() {
-    if (native && dirty() !== told) tell((told = dirty()) ? "unsaved" : "saved");
+    if (native && dirty() !== warned) tell((warned = dirty()) ? "unsaved" : "saved");
   }
 
   // ---- drawing the code
@@ -32,7 +32,7 @@ const editor = (() => {
     $("paint").replaceChildren(...painted);
     const state = $("file-state");
     state.className = problem ? "bad" : "";
-    state.textContent = writing ? "The assistant is writing" : problem ? `Line ${problem.line}: ${problem.message}` : dirty() ? "Not saved" : "";
+    state.textContent = writing ? t("The assistant is writing") : problem ? t("Line {}: {}", problem.line, told(problem.message)) : dirty() ? t("Not saved") : "";
     state.title = state.textContent;
     $("save-code").disabled = !dirty() || !!writing;
     tellWindow();
@@ -100,7 +100,7 @@ const editor = (() => {
     try {
       const done = await post("/api/write", { source, base: saved, force: force === true });
       if (done.conflict) {
-        if (await ask("The file was changed outside this window. Replace it with what is here?", "Replace")) await save(true);
+        if (await ask(t("The file was changed outside this window. Replace it with what is here?"), t("Replace"))) await save(true);
         return;
       }
       saved = source;
@@ -126,7 +126,7 @@ const editor = (() => {
       if (!first && (dirty() || file.revision === revision)) return;
       load(file);
       $("editbar").hidden = false;
-      if (!first) say(`${file.name} was changed outside this window`);
+      if (!first) say(t("{} was changed outside this window", file.name));
       // The page was opened again with changes that weren't saved: the app goes back to the file too.
       if (file.dropped) await call("/api/state");
       report(S.problem);
@@ -205,7 +205,9 @@ const editor = (() => {
     forget(".stuck");
     if (!message) return;
     const line = Number(message.match(/, line (\d+):/)?.[1]);
-    note(line ? [el("button", { type: "button", onclick: () => goTo(line) }, `Line ${line}`), message.replace(/^.*?, line \d+/s, "")] : message, "bad stuck");
+    // "file.nyx, line 3: what is wrong", and the line itself under it.
+    const rest = message.replace(/^.*?, line \d+: /s, "").split(/\n\n([^]*)/);
+    note(line ? [el("button", { type: "button", onclick: () => goTo(line) }, t("Line {}", line)), `: ${told(rest[0])}${rest[1] ? `\n\n${rest[1]}` : ""}`] : told(message), "bad stuck");
   }
 
   // ---- keys and buttons

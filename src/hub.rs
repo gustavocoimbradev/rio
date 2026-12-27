@@ -1,6 +1,7 @@
 //! What Nyx shows when it opens without an app: the projects on this computer and how to start one.
 //! On Windows it is also where Nyx installs itself.
 
+use crate::words::t;
 use crate::home;
 use serde_json::{json, Value as Json};
 use std::path::{Path, PathBuf};
@@ -101,13 +102,13 @@ fn file_name(name: &str) -> String {
     let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
     let clean: String = clean.trim_matches(|c| c == '.' || c == ' ').chars().take(60).collect();
     let reserved = ["con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "lpt1", "lpt2", "lpt3"];
-    if clean.is_empty() || reserved.contains(&clean.to_lowercase().as_str()) { "My app".into() } else { clean }
+    if clean.is_empty() || reserved.contains(&clean.to_lowercase().as_str()) { t("My app").into() } else { clean }
 }
 
 /// The code a new project starts with.
 pub fn template(name: &str) -> String {
     let name = name.replace(['"', '\\'], "'");
-    format!("app \"{name}\"\n\nscreen \"Home\"\n  title: \"{name}\"\n  text: \"This is your new app. Change it in Code.\"\n")
+    format!("app \"{name}\"\n\nscreen \"{}\"\n  title: \"{name}\"\n  text: \"{}\"\n", t("Home"), t("This is your new app. Change it in Code."))
 }
 
 /// Creates the file of a new project, never over one that exists.

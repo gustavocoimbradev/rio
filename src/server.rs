@@ -22,9 +22,10 @@ use tiny_http::{Header, Method, Request, Response, Server};
 use zeroize::Zeroizing;
 
 const PAGE: &str = include_str!("ui/index.html");
-const FILES: [(&str, &str, &str); 9] = [
+const FILES: [(&str, &str, &str); 10] = [
     ("/app.css", "text/css; charset=utf-8", include_str!("ui/app.css")),
     ("/theme.js", SCRIPT, include_str!("ui/theme.js")),
+    ("/words.js", SCRIPT, concat!("\"use strict\";\nconst MEANINGS = ", include_str!("ui/words.json"), ";\n", include_str!("ui/words.js"))),
     ("/app.js", SCRIPT, include_str!("ui/app.js")),
     ("/parts.js", SCRIPT, include_str!("ui/parts.js")),
     ("/motion.js", SCRIPT, include_str!("ui/motion.js")),
@@ -561,6 +562,7 @@ fn vault_language(ask: &Ask) {
     let tag = ask.header("X-Language");
     if !tag.is_empty() {
         crate::value::set_language(tag);
+        crate::words::set(tag);
     }
 }
 

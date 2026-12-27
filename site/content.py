@@ -724,8 +724,8 @@ style card
   radius: 16
   background: "linear-gradient(135deg, #3a3f86, #6d74d8)"
   color: white
-  transition: "transform .2s"
-  hover_transform: "translateY(-4px)"
+  transition: "opacity .2s"
+  hover_opacity: 0.85
 
 style badge
   background: #f4bd57
