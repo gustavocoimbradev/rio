@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" width="100%" alt="rio. Made for vibe coders.">
+<img src="assets/rio-skyline.svg" width="100%" alt="rio. Made for vibe coders.">
 
 ### Your ideas, running as apps.
 
