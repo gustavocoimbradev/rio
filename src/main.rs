@@ -66,14 +66,16 @@ fn main() {
     let mut port = None;
     let mut open = true;
     let mut allow = false;
-    let mut setup = false;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
             "-h" | "--help" | "help" => return println!("{HELP}"),
             "--no-open" => open = false,
             "--allow" => allow = true,
-            "--install" => setup = true,
+            // What the command in the README says. A copy that isn't installed is an installer anyway.
+            "--install" => {}
+            #[cfg(windows)]
+            "--uninstall" => return hub::install::remove(),
             "--port" => match args.next().and_then(|p| p.parse::<u16>().ok()) {
                 Some(p) => port = Some(p),
                 None => stop("--port needs a number, like: --port 4321"),
@@ -99,11 +101,15 @@ fn main() {
         };
     }
     // With no file, Nyx opens on its own: a place to create an app or open one.
-    let opened = if files.is_empty() { Ok(server::Opened::hub(setup)) } else { server::Opened::new(path.to_path_buf()) };
+    let loose = hub::install::needed();
+    if loose && !open {
+        stop("Install Nyx to use it: open nyx.exe.");
+    }
+    let opened = if files.is_empty() || loose { Ok(server::Opened::hub()) } else { server::Opened::new(path.to_path_buf()) };
 
     #[cfg(windows)]
     if open {
-        return show(opened, setup);
+        return show(opened, loose);
     }
 
     let opened = opened.unwrap_or_else(|e| stop(&e));
@@ -139,16 +145,14 @@ fn main() {
 }
 
 #[cfg(windows)]
-fn show(opened: Result<server::Opened, String>, setup: bool) {
+fn show(opened: Result<server::Opened, String>, loose: bool) {
     let Err(e) = opened.and_then(|o| desktop::run(o, home::folder()?)) else { return };
-    if !setup {
+    if !loose {
         return desktop::problem(&e);
     }
-    // The installer has no window to show, but installing is what was asked, and it brings what the window needs.
-    match hub::install::run(true) {
-        Ok(()) => desktop::note("Nyx is installed. It is in the Start menu, and any .nyx file opens with a double-click."),
-        Err(e) => desktop::problem(&e),
-    }
+    // Almost always what is missing is what draws the windows, which Microsoft gives for free.
+    desktop::problem(&format!("{e}\n\nThe page to download WebView2 opens now. Install it and open this file again."));
+    open_with_system("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
 }
 
 fn describe(app: &App) {

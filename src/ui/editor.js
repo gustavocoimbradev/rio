@@ -131,6 +131,7 @@ const editor = (() => {
   }
   /** Puts the code or the app on the left. */
   function show(what) {
+    if (what !== view) motion.enter([what === "code" ? $("code") : $("main")], { x: what === "code" ? 18 : -18, y: 0, duration: 340 });
     view = what;
     $("code").hidden = what !== "code";
     document.body.classList.toggle("coding", what === "code");

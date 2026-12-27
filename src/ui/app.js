@@ -75,7 +75,7 @@ function say(text, bad) {
   if (m.matches(":popover-open")) m.hidePopover();
   m.showPopover();
   clearTimeout(hide);
-  hide = setTimeout(() => { m.hidePopover(); m.hidden = true; }, bad ? 9000 : 6000);
+  hide = setTimeout(() => m.hidePopover(), bad ? 9000 : 6000);
 }
 const complain = text => say(text, true);
 function ask(text, yes, no = "Cancel") {
@@ -395,7 +395,7 @@ addEventListener("blur", () => closeMenu());
 addEventListener("keydown", e => {
   const key = (e.ctrlKey ? "Ctrl+" : "") + e.key.toUpperCase();
   const run = { "F5": () => call("/api/state"), "Ctrl+R": () => call("/api/state"),
-    "Ctrl+N": !S?.program && newProject, "Ctrl+O": native && !S?.program && openProject,
+    "Ctrl+N": !S?.program && !S?.install && newProject, "Ctrl+O": native && !S?.program && !S?.install && openProject,
     "Ctrl+E": inApp() && !S.program && (() => editor.toggle()), "Ctrl+S": () => editor.save() }[key];
   if (!run) return;
   e.preventDefault();
@@ -440,8 +440,16 @@ function problem() {
     } }, "Copy the message")));
 }
 
-let wondered = false;
+let wondered = false, place = null;
+/** Draws what there is now. Only a place that wasn't on the screen moves in: the rest changes where it is. */
 function draw() {
+  drawPlace();
+  const now = S.hub ? "hub" : S.problem ? "problem" : S.choices ? "choices" : S.locked ? "locked" : `screen ${S.at}`;
+  if (now === place) return;
+  place = now;
+  motion.enter(S.hub ? $("main").firstElementChild.children : $("main").children, S.hub ? { y: 16, step: 60, duration: 620 } : {});
+}
+function drawPlace() {
   if (native) tell(`title:${S.app ?? "Nyx"}`);
   const tabs = (S.screens ?? []).map((s, i) => [s, i]).filter(([s]) => !s.hidden);
   $("tabs").hidden = tabs.length < 2;

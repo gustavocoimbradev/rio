@@ -23,10 +23,6 @@ pub fn problem(text: &str) {
     rfd::MessageDialog::new().set_title("Nyx").set_level(rfd::MessageLevel::Error).set_description(text).show();
 }
 
-pub fn note(text: &str) {
-    rfd::MessageDialog::new().set_title("Nyx").set_level(rfd::MessageLevel::Info).set_description(text).show();
-}
-
 pub fn pick_app() -> Option<PathBuf> {
     rfd::FileDialog::new().set_title("Open an app").add_filter("Nyx app", &["nyx"]).pick_file()
 }
@@ -59,8 +55,9 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
     let icon = |size: u32| Icon::from_resource(1, Some(tao::dpi::PhysicalSize::new(size, size))).ok();
     let window = WindowBuilder::new()
         .with_title(opened.name())
-        .with_inner_size(if small { LogicalSize::new(560.0, 720.0) } else { ROOMY })
+        .with_inner_size(if small { LogicalSize::new(480.0, 540.0) } else { ROOMY })
         .with_min_inner_size(LogicalSize::new(420.0, 320.0))
+        .with_resizable(!small)
         .with_decorations(false)
         .with_undecorated_shadow(true)
         .with_window_icon(icon(32))
@@ -158,10 +155,6 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                     "close" | "quit" => *flow = ControlFlow::Exit,
                     "unsaved" => unsaved = true,
                     "saved" => unsaved = false,
-                    "roomy" => {
-                        window.set_inner_size(ROOMY);
-                        center(&window);
-                    }
                     "minimize" => window.set_minimized(true),
                     "maximize" => window.set_maximized(!window.is_maximized()),
                     "drag" => {

@@ -17,72 +17,6 @@ function Install-NyxWebView {
     Remove-Item $setup -Force -ErrorAction SilentlyContinue
 }
 
-# Puts Nyx in its place and tells Windows about it. With -From it uses that copy, without it downloads one.
-function Install-Nyx {
-    param([string]$From, [switch]$Desktop)
-    $ErrorActionPreference = 'Stop'
-    $ProgressPreference = 'SilentlyContinue'
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-
-    $folder = "$env:LOCALAPPDATA\Programs\Nyx"
-    $exe = "$folder\nyx.exe"
-    $new = "$folder\nyx-new.exe"
-    $old = "$folder\nyx-old.exe"
-    $menu = "$([Environment]::GetFolderPath('Programs'))\Nyx.lnk"
-    $desk = "$([Environment]::GetFolderPath('Desktop'))\Nyx.lnk"
-    $classes = 'HKCU:\Software\Classes'
-    $entry = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nyx'
-
-    New-Item -ItemType Directory -Force $folder | Out-Null
-    if ($From) {
-        Copy-Item -LiteralPath $From -Destination $new -Force
-    } else {
-        Invoke-WebRequest -UseBasicParsing 'https://github.com/gustavocoimbradev/nyx/releases/latest/download/nyx.exe' -OutFile $new
-    }
-
-    # A program that is open can't be replaced, but it can be renamed.
-    Remove-Item $old -Force -ErrorAction SilentlyContinue
-    if (Test-Path $old) { $old = "$folder\nyx-old-$(Get-Random).exe" }
-    if (Test-Path $exe) { Move-Item $exe $old -Force }
-    Move-Item $new $exe
-    Remove-Item "$folder\nyx-old*.exe" -Force -ErrorAction SilentlyContinue
-
-    if (-not (Test-NyxWebView)) { Install-NyxWebView }
-
-    # Double-clicking a .nyx file opens it.
-    foreach ($key in "$classes\.nyx", "$classes\Nyx.App\DefaultIcon", "$classes\Nyx.App\shell\open\command", $entry) {
-        if (-not (Test-Path $key)) { New-Item $key -Force | Out-Null }
-    }
-    Set-ItemProperty "$classes\.nyx" '(default)' 'Nyx.App'
-    Set-ItemProperty "$classes\Nyx.App" '(default)' 'Nyx app'
-    Set-ItemProperty "$classes\Nyx.App\DefaultIcon" '(default)' "$exe,0"
-    Set-ItemProperty "$classes\Nyx.App\shell\open\command" '(default)' "`"$exe`" `"%1`""
-    Add-Type -Namespace Nyx -Name Shell -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, int f, IntPtr a, IntPtr b);'
-    [Nyx.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
-
-    $shell = New-Object -ComObject WScript.Shell
-    $places = @($menu)
-    if ($Desktop) { $places += $desk }
-    foreach ($place in $places) {
-        $link = $shell.CreateShortcut($place)
-        $link.TargetPath = $exe
-        $link.Description = 'Made for vibe coders'
-        $link.Save()
-    }
-
-    # Lets Windows remove it from Settings > Apps. The data of the apps is kept.
-    $quoted = ("$classes\.nyx", "$classes\Nyx.App", $entry, $menu, $desk, $folder | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ','
-    $version = (Get-Item $exe).VersionInfo.ProductVersion
-    Set-ItemProperty $entry 'DisplayName' 'Nyx'
-    Set-ItemProperty $entry 'DisplayVersion' "$version"
-    Set-ItemProperty $entry 'DisplayIcon' $exe
-    Set-ItemProperty $entry 'Publisher' 'Gustavo Coimbra'
-    Set-ItemProperty $entry 'InstallLocation' $folder
-    Set-ItemProperty $entry 'UninstallString' "powershell.exe -NoProfile -WindowStyle Hidden -Command `"Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -LiteralPath $quoted`""
-    Set-ItemProperty $entry 'NoModify' 1 -Type DWord
-    Set-ItemProperty $entry 'NoRepair' 1 -Type DWord
-}
-
 # What the command above does: downloads Nyx and opens its installer, in the colors of its logo.
 function Start-NyxSetup {
     $ErrorActionPreference = 'Stop'
@@ -173,7 +107,4 @@ function Start-NyxSetup {
     Write-Host ''
 }
 
-# Nyx runs this same file when it installs from its own window, and then only wants the functions.
-if (-not $NyxSetup) {
-    try { Start-NyxSetup } catch { Write-Host "   Nyx could not be installed: $($_.Exception.Message)" -ForegroundColor Red }
-}
+try { Start-NyxSetup } catch { Write-Host "   Nyx could not be installed: $($_.Exception.Message)" -ForegroundColor Red }

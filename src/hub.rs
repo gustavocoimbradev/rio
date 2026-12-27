@@ -137,13 +137,13 @@ pub fn create(name: &str) -> Result<PathBuf, String> {
     Err("There are too many projects with this name.".into())
 }
 
-pub fn state(setup: bool) -> Json {
+pub fn state() -> Json {
     json!({
         "hub": true,
         "version": env!("CARGO_PKG_VERSION"),
         "recent": recent(),
         "folder": projects().map(|p| p.to_string_lossy().into_owned()).ok(),
-        "install": install::state(setup),
+        "install": install::state(),
     })
 }
 
@@ -152,108 +152,239 @@ pub fn state(setup: bool) -> Json {
 #[cfg(windows)]
 pub mod install {
     use serde_json::{json, Value as Json};
-    use std::os::windows::process::CommandExt;
-    use std::path::PathBuf;
-    use std::process::{Command, Stdio};
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+    use windows_sys::Win32::System::Registry::*;
+    use windows_sys::Win32::UI::Shell::{
+        FOLDERID_Desktop, FOLDERID_Programs, SHChangeNotify, SHGetKnownFolderPath, SHCNE_ASSOCCHANGED, SHCNF_IDLIST,
+    };
 
-    const SCRIPT: &str = include_str!("../install.ps1");
-    const NO_WINDOW: u32 = 0x0800_0000;
+    /// Everything installing touches. All of it belongs to the person, so no administrator is needed.
+    struct Places {
+        folder: PathBuf,
+        menu: PathBuf,
+        desktop: PathBuf,
+        classes: String,
+        entry: String,
+    }
 
-    fn target() -> Option<PathBuf> {
-        Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Programs").join("Nyx").join("nyx.exe"))
+    fn known(id: &windows_sys::core::GUID) -> Option<PathBuf> {
+        let mut out: *mut u16 = std::ptr::null_mut();
+        // SAFETY: `out` receives a text that ends in zero, ours to free with CoTaskMemFree.
+        unsafe {
+            let failed = SHGetKnownFolderPath(id, 0, std::ptr::null_mut(), &mut out) != 0;
+            let path = (!failed && !out.is_null()).then(|| {
+                let len = (0..).take_while(|&i| *out.add(i) != 0).count();
+                PathBuf::from(String::from_utf16_lossy(std::slice::from_raw_parts(out, len)))
+            });
+            windows_sys::Win32::System::Com::CoTaskMemFree(out as _);
+            path
+        }
+    }
+
+    fn places() -> Option<Places> {
+        Some(Places {
+            folder: PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Programs").join("Nyx"),
+            menu: known(&FOLDERID_Programs)?.join("Nyx.lnk"),
+            desktop: known(&FOLDERID_Desktop)?.join("Nyx.lnk"),
+            classes: r"Software\Classes".into(),
+            entry: r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Nyx".into(),
+        })
     }
 
     fn here() -> Option<PathBuf> {
-        std::env::current_exe().ok().map(|p| std::fs::canonicalize(&p).unwrap_or(p))
+        std::env::current_exe().ok()
     }
 
-    fn is_installed_copy() -> bool {
-        let there = target().map(|t| std::fs::canonicalize(&t).unwrap_or(t));
-        match (here(), there) {
-            (Some(a), Some(b)) => a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy()),
-            _ => false,
+    /// Nyx is used only from its place: any other copy of it is an installer.
+    pub fn needed() -> bool {
+        let full = |p: PathBuf| std::fs::canonicalize(&p).unwrap_or(p).to_string_lossy().to_lowercase();
+        match (here(), places()) {
+            (Some(a), Some(p)) => full(a) != full(p.folder.join("nyx.exe")),
+            _ => true,
         }
     }
 
-    /// The version Windows has in its list of programs, if Nyx is there.
-    fn installed() -> Option<String> {
-        use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
-        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let (key, name) = (wide(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Nyx"), wide("DisplayVersion"));
-        let mut text = [0u16; 64];
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain([0]).collect()
+    }
+
+    fn get(key: &str, name: &str) -> Option<String> {
+        let mut text = [0u16; 1024];
         let mut size = std::mem::size_of_val(&text) as u32;
         // SAFETY: `size` is the size of `text` in bytes, and the names end in zero.
         let failed = unsafe {
-            RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), text.as_mut_ptr() as _, &mut size)
+            RegGetValueW(HKEY_CURRENT_USER, wide(key).as_ptr(), wide(name).as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), text.as_mut_ptr() as _, &mut size)
         };
-        if failed != 0 || !target().is_some_and(|t| t.is_file()) {
-            return None;
-        }
-        Some(String::from_utf16_lossy(&text).trim_end_matches('\0').to_string())
+        (failed == 0).then(|| String::from_utf16_lossy(&text[..size as usize / 2]).trim_end_matches('\0').to_string())
     }
 
-    /// The person said "not now": the offer doesn't come back while this Nyx is open.
-    static LATER: AtomicBool = AtomicBool::new(false);
-
-    pub fn skip() {
-        LATER.store(true, Ordering::Relaxed);
+    fn put(key: &str, name: &str, kind: u32, bytes: &[u8]) -> Result<(), String> {
+        // SAFETY: the names end in zero and `bytes` has the size given.
+        let failed = unsafe {
+            RegSetKeyValueW(HKEY_CURRENT_USER, wide(key).as_ptr(), wide(name).as_ptr(), kind, bytes.as_ptr() as _, bytes.len() as u32)
+        };
+        match failed {
+            0 => Ok(()),
+            e => Err(format!("Could not tell Windows about Nyx: {}", std::io::Error::from_raw_os_error(e as i32))),
+        }
+    }
+    fn put_text(key: &str, name: &str, text: &str) -> Result<(), String> {
+        let bytes: Vec<u8> = wide(text).iter().flat_map(|u| u.to_le_bytes()).collect();
+        put(key, name, REG_SZ, &bytes)
     }
 
-    /// What the page needs to offer installing: nothing when this is the installed Nyx itself.
-    pub fn state(asked: bool) -> Json {
-        if is_installed_copy() || LATER.load(Ordering::Relaxed) {
-            return Json::Null;
-        }
-        let now = installed();
-        let current = env!("CARGO_PKG_VERSION");
-        // Someone who opened a loose copy of a version they already have, or an older one, just wants to use it.
-        let number = |v: &str| v.split('.').map(|n| n.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>();
-        if !asked && now.as_deref().is_some_and(|n| number(n) >= number(current)) {
-            return Json::Null;
-        }
-        json!({ "installed": now, "version": current, "asked": asked })
+    fn drop_key(key: &str) {
+        // SAFETY: the name ends in zero. A key that isn't there is fine.
+        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(key).as_ptr()) };
     }
 
-    /// Copies this program to its place and tells Windows about it. No administrator rights needed.
-    pub fn run(desktop: bool) -> Result<(), String> {
-        let from = here().ok_or("Could not find Nyx itself.")?;
-        let from = from.to_string_lossy().trim_start_matches(r"\\?\").replace('\'', "''");
-        let more = if desktop { " -Desktop" } else { "" };
-        // Only the functions: what the command in the README runs isn't needed, and a command line has a limit.
-        let functions = SCRIPT.split("# What the command above does").next().unwrap_or(SCRIPT);
-        let script = format!("$NyxSetup = $true\n{functions}\nInstall-Nyx -From '{from}'{more}\n");
-        let wide: Vec<u8> = script.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
-        use base64::Engine;
-        let coded = base64::engine::general_purpose::STANDARD.encode(wide);
-        let out = Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &coded])
-            .stdin(Stdio::null())
-            .creation_flags(NO_WINDOW)
-            .output()
-            .map_err(|e| format!("Could not install Nyx: {e}"))?;
-        if !out.status.success() || !target().is_some_and(|t| t.is_file()) {
-            let said = String::from_utf8_lossy(&out.stderr);
-            let line = said.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("something went wrong");
-            return Err(format!("Could not install Nyx: {line}"));
+    fn files_changed() {
+        // SAFETY: this notice takes no data.
+        unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED as _, SHCNF_IDLIST, std::ptr::null(), std::ptr::null()) };
+    }
+
+    fn shortcut(at: &Path, exe: &Path) -> windows::core::Result<()> {
+        use windows::core::{Interface, HSTRING};
+        use windows::Win32::System::Com::*;
+        use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+        // SAFETY: COM is started on this thread before it is used.
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            link.SetPath(&HSTRING::from(exe))?;
+            link.SetDescription(&HSTRING::from("Made for vibe coders"))?;
+            link.cast::<IPersistFile>()?.Save(&HSTRING::from(at), true)
+        }
+    }
+
+    fn put_in_place(p: &Places, from: &Path, desktop: bool) -> Result<(), String> {
+        let trouble = |e: std::io::Error| format!("Could not install Nyx: {e}");
+        let (exe, new) = (p.folder.join("nyx.exe"), p.folder.join("nyx-new.exe"));
+        std::fs::create_dir_all(&p.folder).map_err(trouble)?;
+        std::fs::copy(from, &new).map_err(trouble)?;
+        // A program that is open can't be replaced, but it can be renamed.
+        if exe.exists() {
+            std::fs::rename(&exe, p.folder.join(format!("nyx-old-{}.exe", std::process::id()))).map_err(trouble)?;
+        }
+        std::fs::rename(&new, &exe).map_err(trouble)?;
+        for f in std::fs::read_dir(&p.folder).into_iter().flatten().flatten() {
+            if f.file_name().to_string_lossy().starts_with("nyx-old") {
+                let _ = std::fs::remove_file(f.path());
+            }
+        }
+
+        // Double-clicking a .nyx file opens it.
+        let shown = exe.to_string_lossy();
+        let (c, e) = (&p.classes, &p.entry);
+        put_text(&format!(r"{c}\.nyx"), "", "Nyx.App")?;
+        put_text(&format!(r"{c}\Nyx.App"), "", "Nyx app")?;
+        put_text(&format!(r"{c}\Nyx.App\DefaultIcon"), "", &format!("{shown},0"))?;
+        put_text(&format!(r"{c}\Nyx.App\shell\open\command"), "", &format!("\"{shown}\" \"%1\""))?;
+
+        // Lets Windows remove it from Settings > Apps.
+        put_text(e, "DisplayName", "Nyx")?;
+        put_text(e, "DisplayVersion", env!("CARGO_PKG_VERSION"))?;
+        put_text(e, "DisplayIcon", &shown)?;
+        put_text(e, "Publisher", "Gustavo Coimbra")?;
+        put_text(e, "InstallLocation", &p.folder.to_string_lossy())?;
+        put_text(e, "UninstallString", &format!("\"{shown}\" --uninstall"))?;
+        put(e, "NoModify", REG_DWORD, &1u32.to_le_bytes())?;
+        put(e, "NoRepair", REG_DWORD, &1u32.to_le_bytes())?;
+
+        let link = |at: &Path| shortcut(at, &exe).map_err(|e| format!("Could not create the shortcut: {e}"));
+        link(&p.menu)?;
+        if desktop {
+            link(&p.desktop)?;
         }
         Ok(())
     }
 
+    /// The apps' data is kept.
+    fn take_away(p: &Places) {
+        for key in [format!(r"{}\.nyx", p.classes), format!(r"{}\Nyx.App", p.classes), p.entry.clone()] {
+            drop_key(&key);
+        }
+        for link in [&p.menu, &p.desktop] {
+            let _ = std::fs::remove_file(link);
+        }
+        // The program that is running can't be deleted, but it can leave for the temporary folder.
+        let gone = std::env::temp_dir().join(format!("nyx-removed-{}.exe", std::process::id()));
+        let _ = std::fs::rename(p.folder.join("nyx.exe"), gone);
+        let _ = std::fs::remove_dir_all(&p.folder);
+    }
+
+    pub fn state() -> Json {
+        if !needed() {
+            return Json::Null;
+        }
+        let now = places().filter(|p| p.folder.join("nyx.exe").is_file()).and_then(|p| get(&p.entry, "DisplayVersion"));
+        json!({ "installed": now, "version": env!("CARGO_PKG_VERSION") })
+    }
+
+    pub fn run(desktop: bool) -> Result<(), String> {
+        let from = here().ok_or("Could not find Nyx itself.")?;
+        put_in_place(&places().ok_or("Could not find where to install Nyx.")?, &from, desktop)?;
+        files_changed();
+        Ok(())
+    }
+
+    pub fn remove() {
+        if let Some(p) = places() {
+            take_away(&p);
+            files_changed();
+        }
+    }
+
     /// Opens the Nyx that was just installed.
     pub fn open() -> Result<(), String> {
-        let exe = target().filter(|t| t.is_file()).ok_or("Nyx isn't installed yet.")?;
+        let exe = places().map(|p| p.folder.join("nyx.exe")).filter(|t| t.is_file()).ok_or("Nyx isn't installed yet.")?;
         Command::new(exe).spawn().map(|_| ()).map_err(|e| format!("Could not open Nyx: {e}"))
+    }
+
+    #[test]
+    fn installs_and_leaves_nothing_behind() {
+        let dir = std::env::temp_dir().join(format!("nyx-install-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let from = dir.join("downloaded.exe");
+        std::fs::write(&from, b"program").unwrap();
+        let root = format!(r"Software\NyxTest{}", std::process::id());
+        let p = Places {
+            folder: dir.join("place"),
+            menu: dir.join("menu.lnk"),
+            desktop: dir.join("desktop.lnk"),
+            classes: format!(r"{root}\Classes"),
+            entry: format!(r"{root}\Entry"),
+        };
+        put_in_place(&p, &from, false).unwrap();
+        assert!(p.menu.is_file() && !p.desktop.exists());
+        // Again, over the one that is there.
+        std::fs::write(&from, b"newer").unwrap();
+        put_in_place(&p, &from, true).unwrap();
+        let exe = p.folder.join("nyx.exe");
+        assert_eq!(std::fs::read(&exe).unwrap(), b"newer");
+        assert_eq!(std::fs::read_dir(&p.folder).unwrap().count(), 1);
+        assert!(p.desktop.is_file());
+        assert_eq!(get(&format!(r"{root}\Classes\Nyx.App\shell\open\command"), "").unwrap(), format!("\"{}\" \"%1\"", exe.display()));
+        assert_eq!(get(&p.entry, "DisplayVersion").as_deref(), Some(env!("CARGO_PKG_VERSION")));
+        take_away(&p);
+        assert!(!p.folder.exists() && !p.menu.exists() && !p.desktop.exists());
+        assert!(get(&p.entry, "DisplayName").is_none());
+        drop_key(&root);
+        let _ = std::fs::remove_file(std::env::temp_dir().join(format!("nyx-removed-{}.exe", std::process::id())));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
 
 #[cfg(not(windows))]
 pub mod install {
     use serde_json::Value as Json;
-    pub fn state(_: bool) -> Json {
+    pub fn needed() -> bool {
+        false
+    }
+    pub fn state() -> Json {
         Json::Null
     }
-    pub fn skip() {}
     pub fn run(_: bool) -> Result<(), String> {
         Err("Nyx installs itself only on Windows.".into())
     }

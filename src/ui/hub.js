@@ -10,6 +10,7 @@ const leaving = async () => !editor.dirty() || await ask("The code has changes t
 async function move(path, body) {
   try {
     await send(path, body);
+    await motion.leave($("main"));
     location.reload();
     return true;
   } catch (e) {
@@ -43,6 +44,7 @@ function hub() {
   looks.theme({});
   const main = $("main");
   main.className = "hub";
+  document.body.classList.toggle("installing", !!S.install);
   if (S.install) return setup(main);
   const recent = p => el("div", { class: "hub-row" },
     el("button", { class: "hub-item", disabled: p.missing, onclick: () => move("/api/hub/open", { file: p.file }) },
@@ -60,46 +62,54 @@ function hub() {
     el("p", { class: "hub-foot" }, `Nyx ${S.version}`, S.folder && ` · New projects are kept in ${S.folder}`)));
 }
 
+const SVG = (tag, props, ...kids) => {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(props)) e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+};
 function setup(main) {
   const i = S.install;
   const update = !!i.installed && i.installed !== i.version;
+  const verb = update ? "Update" : "Install";
+  const desk = el("input", { type: "checkbox", checked: true });
   const go = el("button", { class: "setup-go", onclick: async () => {
-    settingUp = true;
-    go.disabled = later.disabled = desk.disabled = true;
+    settingUp = go.disabled = desk.disabled = true;
     go.textContent = update ? "Updating…" : "Installing…";
     box.classList.add("working");
     try {
-      await send("/api/hub/install", { desktop: desk.checked });
+      // Long enough to be seen, even on a fast computer.
+      await Promise.all([send("/api/hub/install", { desktop: desk.checked }), new Promise(r => setTimeout(r, 1400))]);
     } catch (e) {
-      go.disabled = later.disabled = desk.disabled = false;
-      go.textContent = update ? "Update" : "Install";
+      settingUp = go.disabled = desk.disabled = false;
+      go.textContent = verb;
       box.classList.remove("working");
-      settingUp = false;
       return complain(trouble(e));
     }
+    await motion.leave(box);
+    const open = el("button", { class: "setup-go", onclick: async () => {
+      try {
+        await send("/api/hub/launch");
+        await motion.leave(box);
+        tell("quit");
+      } catch (e) { complain(trouble(e)); }
+    } }, "Open Nyx");
     box.classList.remove("working");
-    box.replaceChildren(el("div", { class: "setup-done", "aria-hidden": "true" }, "✓"), el("h1", {}, update ? "Nyx is up to date" : "Nyx is installed"),
-      el("p", {}, "It is in the Start menu, and any .nyx file opens with a double-click."),
-      el("button", { class: "setup-go", onclick: async () => {
-        try { await send("/api/hub/launch"); tell("quit"); } catch (e) { complain(trouble(e)); }
-      } }, "Open Nyx"));
-    box.querySelector("button").focus();
-  } }, update ? "Update" : i.installed ? "Install again" : "Install");
-  const later = el("button", { class: "link", onclick: async () => {
-    if (i.asked) return tell("quit");
-    try { await send("/api/hub/skip"); tell("roomy"); call("/api/state"); } catch (e) { complain(trouble(e)); }
-  } }, i.asked ? "Cancel" : "Not now, just open Nyx");
-  const desk = el("input", { type: "checkbox", checked: true });
-  const box = el("div", { class: "setup" }, LOGO(),
+    box.replaceChildren(
+      SVG("svg", { class: "setup-done", viewBox: "0 0 104 104", "aria-hidden": "true" },
+        SVG("circle", { cx: 52, cy: 52, r: 52 }), SVG("path", { d: "M33 54 46.5 67.5 72 39", pathLength: 1 })),
+      el("h1", {}, update ? "Nyx is up to date" : "Nyx is installed"), SLOGAN(), open);
+    for (const a of box.getAnimations()) a.cancel();
+    motion.enter([...box.children].slice(1), { y: 14, step: 70, duration: 560 });
+    open.focus({ focusVisible: false });
+  } }, verb);
+  const box = el("div", { class: "setup" },
+    el("div", { class: "setup-mark" }, LOGO(), el("span", { class: "orbit", "aria-hidden": "true" })),
     el("h1", {}, update ? `Update Nyx to ${i.version}` : "Install Nyx"), SLOGAN(),
-    el("p", {}, update ? `This computer has version ${i.installed}. Your apps and their data are kept.`
-      : "Make your own apps and run them on your computer."),
-    el("ul", {}, el("li", {}, "Adds Nyx to the Start menu"), el("li", {}, "Opens .nyx files with a double-click"),
-      el("li", {}, "Doesn't need administrator rights")),
     el("label", { class: "setup-check" }, desk, "Put a shortcut on the desktop"),
-    go, native && later);
+    go);
   main.replaceChildren(box);
-  go.focus();
+  go.focus({ focusVisible: false });
 }
 
 call("/api/state");

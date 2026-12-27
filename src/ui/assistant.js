@@ -6,6 +6,7 @@ const assistant = (() => {
   let picking = false;   // the list of models is showing
   let job = null;        // the request being answered
   let watching = null;
+  let showing = false;
   let warmed = 0;
   const said = [];       // [request, answer] of what was asked before
   const KEY = "nyx-model";
@@ -24,7 +25,7 @@ const assistant = (() => {
   async function refresh() {
     try { await ask("state"); } catch (e) { /* the next one will try again */ }
     clearTimeout(watching);
-    if (A?.models.some(m => m.coming) && !$("ai").hidden) watching = setTimeout(refresh, 700);
+    if (A?.models.some(m => m.coming) && showing) watching = setTimeout(refresh, 700);
   }
   const act = (path, model) => ask(path, { model }).then(refresh, e => complain(trouble(e)));
 
@@ -201,12 +202,13 @@ const assistant = (() => {
   // ---- showing and hiding
 
   function show(on) {
-    $("ai").hidden = !on;
+    showing = on;
+    motion.pane($("ai"), on);
     $("see-ai").setAttribute("aria-pressed", String(on));
     if (!on) return clearTimeout(watching);
     refresh().then(() => { if (!wish.disabled && !form.hidden) wish.focus({ preventScroll: true }); });
   }
-  $("see-ai").onclick = () => show($("ai").hidden);
+  $("see-ai").onclick = () => show(!showing);
   $("close-ai").onclick = () => show(false);
 
   return { busy: () => job !== null };

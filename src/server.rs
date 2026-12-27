@@ -22,11 +22,12 @@ use tiny_http::{Header, Method, Request, Response, Server};
 use zeroize::Zeroizing;
 
 const PAGE: &str = include_str!("ui/index.html");
-const FILES: [(&str, &str, &str); 7] = [
+const FILES: [(&str, &str, &str); 8] = [
     ("/app.css", "text/css; charset=utf-8", include_str!("ui/app.css")),
     ("/theme.js", SCRIPT, include_str!("ui/theme.js")),
     ("/app.js", SCRIPT, include_str!("ui/app.js")),
     ("/parts.js", SCRIPT, include_str!("ui/parts.js")),
+    ("/motion.js", SCRIPT, include_str!("ui/motion.js")),
     ("/editor.js", SCRIPT, include_str!("ui/editor.js")),
     ("/assistant.js", SCRIPT, include_str!("ui/assistant.js")),
     ("/hub.js", SCRIPT, include_str!("ui/hub.js")),
@@ -59,8 +60,6 @@ pub struct Opened {
     pub parcel: Option<Vec<u8>>,
     /// No app yet: the person is choosing or creating one.
     hub: bool,
-    /// The person asked to install Nyx.
-    setup: bool,
     /// A project that was just created opens with its code showing.
     fresh: bool,
     /// Code being tried in the editor: the app shows it, the file doesn't have it yet.
@@ -78,9 +77,9 @@ impl Opened {
     }
 
     /// Nyx with no app open.
-    pub fn hub(setup: bool) -> Opened {
+    pub fn hub() -> Opened {
         let mut o = Opened::empty(PathBuf::new(), String::new(), None);
-        (o.hub, o.setup) = (true, setup);
+        o.hub = true;
         o
     }
 
@@ -91,7 +90,7 @@ impl Opened {
     /// Opening on the screen that offers to install Nyx.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub fn installing(&self) -> bool {
-        self.hub && !hub::install::state(self.setup).is_null()
+        self.hub && hub::install::needed()
     }
 
     /// The name for the list of projects: the app's, or the file's while the code has a problem.
@@ -111,7 +110,7 @@ impl Opened {
     fn empty(file: PathBuf, source: String, bundle: Option<Bundle>) -> Opened {
         let session = Err(String::new());
         let (draft, kept) = (None, None);
-        Opened { file, source, bundle, data: None, session, parcel: None, hub: false, setup: false, fresh: false, draft, kept }
+        Opened { file, source, bundle, data: None, session, parcel: None, hub: false, fresh: false, draft, kept }
     }
 
     fn with(file: PathBuf, source: String, bundle: Option<Bundle>) -> Opened {
@@ -401,7 +400,7 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
     }
     if lock(opened).hub {
         vault_language(ask);
-        return fine(hub::state(lock(opened).setup));
+        return fine(hub::state());
     }
     // These don't change what is on the screen.
     match path {
@@ -497,6 +496,9 @@ fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
     if lock(opened).bundle.is_some() {
         return Err("This is a program with one app inside.".into());
     }
+    if hub::install::needed() && !matches!(what, "install" | "launch") {
+        return Err("Install Nyx to use it.".into());
+    }
     match what {
         "new" => {
             let file = hub::create(text("name")?)?;
@@ -512,8 +514,7 @@ fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
             *lock(opened) = Opened::new(file)?;
         }
         "forget" => hub::forget(text("file")?),
-        "close" => *lock(opened) = Opened::hub(false),
-        "skip" => hub::install::skip(),
+        "close" => *lock(opened) = Opened::hub(),
         "install" => hub::install::run(b["desktop"] == true)?,
         "launch" => hub::install::open()?,
         _ => return Err("Nyx doesn't know this request.".into()),
