@@ -1,13 +1,8 @@
 //! Requests to other services. An app only reaches the addresses written in its file.
 
 use crate::value::{from_json, is_true, stored, to_json, Pairs, Value};
+use crate::wire::{self, Uri};
 use serde_json::Value as Json;
-use std::io::Read;
-use std::time::Duration;
-use ureq::http::{Method, Request};
-use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
-
-const LIMIT: u64 = 50_000_000;
 
 pub enum Body {
     Json(Json),
@@ -39,7 +34,7 @@ fn is_here(host: &str) -> bool {
 /// Checks an address against the list in the file.
 pub fn allowed(connects: &[String], url: &str) -> Result<(), String> {
     let bad = || format!("\"{}\" isn't a valid address.", url.chars().take(100).collect::<String>());
-    let uri: ureq::http::Uri = url.parse().map_err(|_| bad())?;
+    let uri: Uri = url.parse().map_err(|_| bad())?;
     let host = uri.host().ok_or_else(bad)?.to_lowercase();
     if uri.authority().is_some_and(|a| a.as_str().contains('@')) {
         return Err(bad());
@@ -57,19 +52,6 @@ pub fn allowed(connects: &[String], url: &str) -> Result<(), String> {
         Some("http") if is_here(&host) => Ok(()),
         _ => Err(format!("Use https to talk to {place}, so nobody can read it on the way.")),
     }
-}
-
-fn agent(seconds: f64, family: ureq::config::IpFamily) -> ureq::Agent {
-    let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build();
-    ureq::Agent::config_builder()
-        .tls_config(tls)
-        .max_redirects(0)
-        .http_status_as_error(false)
-        .timeout_global(Some(Duration::from_secs_f64(seconds)))
-        .user_agent("nyx")
-        .ip_family(family)
-        .build()
-        .into()
 }
 
 pub fn request(connects: &[String], method: &str, url: &str, named: &Pairs) -> Result<Answer, String> {
@@ -106,41 +88,13 @@ pub fn request(connects: &[String], method: &str, url: &str, named: &Pairs) -> R
         headers.push(("Content-Type".into(), kind.into()));
     }
     let seconds = given("timeout").and_then(crate::value::as_num).unwrap_or(60.0).clamp(1.0, 600.0);
-    // Many networks announce IPv6 without carrying it, and waiting for that to fail takes
-    // long. The older kind goes first, and the other one only when it can't even connect.
-    let agents = [agent(seconds, ureq::config::IpFamily::Ipv4Only), agent(seconds, ureq::config::IpFamily::Any)];
-    let mut method = match method {
-        "get" => Method::GET,
-        "post" => Method::POST,
-        "put" => Method::PUT,
-        "patch" => Method::PATCH,
-        _ => Method::DELETE,
-    };
+    let mut method = if method == "remove" { "DELETE".to_string() } else { method.to_uppercase() };
     for _ in 0..6 {
         allowed(connects, &url)?;
-        let bad = |_| "One of the headers of this request isn't valid.".to_string();
-        // What goes wrong is told without the address, which may carry a key.
-        let failed = |e: ureq::Error| match e {
-            ureq::Error::Timeout(_) => "The service took too long to answer.".to_string(),
-            ureq::Error::HostNotFound => "Could not find this service. Check the internet connection.".into(),
-            e => format!("Could not talk to the service: {e}"),
-        };
-        let send = |agent: &ureq::Agent| -> Result<_, String> {
-            let req = headers.iter().fold(Request::builder().method(method.clone()).uri(&url), |r, (k, v)| r.header(k, v));
-            Ok(if body.is_empty() && kind.is_empty() {
-                agent.run(req.body(()).map_err(bad)?)
-            } else {
-                agent.run(req.body(body.clone()).map_err(bad)?)
-            })
-        };
-        let mut res = match send(&agents[0])? {
-            // Nothing was sent yet, so trying again can't do anything twice.
-            Err(ureq::Error::HostNotFound | ureq::Error::ConnectionFailed) => send(&agents[1])?,
-            other => other,
-        }
-        .map_err(failed)?;
-        let status = res.status().as_u16();
-        let next = res.headers().get("location").and_then(|l| l.to_str().ok()).map(String::from);
+        let sent = (!body.is_empty() || !kind.is_empty()).then_some(body.as_str());
+        let wire::Got { status, headers: told, bytes } = wire::send(&method, &url, &headers, sent, seconds)?;
+        let find = |n: &str| told.iter().find(|(k, _)| k == n).map_or("", |(_, v)| v.as_str());
+        let next = Some(find("location").to_string()).filter(|l| !l.is_empty());
         if let (301 | 302 | 303 | 307 | 308, Some(next)) = (status, next) {
             let to = join(&url, &next);
             if origin(&to) != origin(&url) {
@@ -150,25 +104,14 @@ pub fn request(connects: &[String], method: &str, url: &str, named: &Pairs) -> R
                     return Err("The service sent this request somewhere else, so it was stopped.".into());
                 }
             }
-            if status == 303 || (status < 303 && method == Method::POST) {
-                method = Method::GET;
+            if status == 303 || (status < 303 && method == "POST") {
+                method = "GET".into();
                 body.clear();
             }
             url = to;
             continue;
         }
-        let headers: Pairs = res
-            .headers()
-            .iter()
-            .map(|(k, v)| (k.as_str().to_string(), Value::text(String::from_utf8_lossy(v.as_bytes()))))
-            .collect();
-        let kind = res.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_lowercase();
-        let mut bytes = Vec::new();
-        let read = res.body_mut().as_reader().take(LIMIT + 1).read_to_end(&mut bytes);
-        read.map_err(|e| format!("The answer of the service stopped halfway: {e}"))?;
-        if bytes.len() as u64 > LIMIT {
-            return Err("The answer of the service is too large.".into());
-        }
+        let kind = find("content-type").to_lowercase();
         let kind = kind.split(';').next().unwrap_or("").trim().to_string();
         let media = ["image/", "audio/", "video/"].iter().any(|p| kind.starts_with(p)) || kind == "application/pdf";
         let body = if media {
@@ -180,6 +123,7 @@ pub fn request(connects: &[String], method: &str, url: &str, named: &Pairs) -> R
                 _ => Body::Text(text),
             }
         };
+        let headers = told.into_iter().map(|(k, v)| (k, Value::text(v))).collect();
         return Ok(Answer { status, headers, body });
     }
     Err("The service kept sending this request somewhere else.".into())

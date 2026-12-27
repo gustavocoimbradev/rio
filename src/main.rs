@@ -4,6 +4,7 @@
 #[cfg(windows)]
 mod desktop;
 mod ai;
+mod answers;
 mod api;
 mod home;
 mod hub;
@@ -22,6 +23,7 @@ mod syntax;
 mod tests;
 mod value;
 mod vault;
+mod wire;
 
 use lang::{App, Kind};
 use std::path::Path;

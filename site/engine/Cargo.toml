@@ -1,0 +1,30 @@
+[package]
+name = "nyx-web"
+version = "0.0.0"
+edition = "2021"
+description = "Nyx itself, for the playground on the website"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+argon2 = { version = "0.5.3", default-features = false, features = ["alloc", "zeroize"] }
+base64 = "0.22.1"
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+getrandom = "0.3.4"
+hmac = "0.12.1"
+http = "1"
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+sha2 = "0.10.9"
+uuid = { version = "1.30.0", features = ["v4"] }
+zeroize = "1.9.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

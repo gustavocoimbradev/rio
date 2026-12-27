@@ -1,0 +1,49 @@
+# Builds the website, with Nyx itself in WebAssembly for the playground, and publishes it.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: [site/**, src/**, examples/**, assets/**, LANGUAGE.md, Cargo.toml, .github/workflows/site.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: site
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --target wasm32-wasip1 && rustup default stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target/site
+          key: site-${{ hashFiles('site/engine/Cargo.lock') }}
+      - run: cargo build --locked --release --manifest-path site/engine/Cargo.toml --target wasm32-wasip1 --target-dir target/site
+      - run: python3 site/build.py target/site/wasm32-wasip1/release/nyx_web.wasm target/site/out
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/site/out
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
+      # Tells the search engines that take part in IndexNow, like Bing, that the pages changed.
+      - continue-on-error: true
+        run: |
+          site=https://gustavocoimbradev.github.io/nyx
+          key=5d0c1a7e93b24f6f8a417be2c96d30ff
+          curl -fsS "$site/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' \
+            | jq -Rn --arg key "$key" --arg at "$site/$key.txt" '{host: "gustavocoimbradev.github.io", key: $key, keyLocation: $at, urlList: [inputs]}' \
+            | curl -fsS -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json' -d @-

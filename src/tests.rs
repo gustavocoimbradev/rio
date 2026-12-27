@@ -2,7 +2,8 @@ use crate::home;
 use crate::lang::{expression, parse, App, Kind};
 use crate::program::{build, embedded, Bundle};
 use crate::run::{Host, Kept, Run};
-use crate::server::{respond, state, Ask, Opened};
+use crate::answers::state;
+use crate::server::{respond, Ask, Opened};
 use crate::session::{Gate, Session};
 use crate::store::Store;
 use crate::value::{number, Value};
@@ -59,7 +60,7 @@ fn calc(s: &Session, text: &str) -> Value {
     v
 }
 fn seen(s: &Session) -> Json {
-    state(s, &Ask::default()).unwrap()
+    state(s, "", "").unwrap()
 }
 fn n(x: f64) -> Value {
     Value::Num(x)

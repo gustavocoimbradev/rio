@@ -142,7 +142,7 @@ main .row > section { margin: 0; }
 [data-tabs=side] #body { flex-direction: row; }
 [data-tabs=side] #tabs { flex-direction: column; width: 210px; padding: 14px 10px; border: 0; border-right: 1px solid var(--line); overflow: hidden auto; }
 [data-tabs=side] #tabs button { text-align: left; padding: 9px 12px; border: 0; border-radius: var(--radius, 7px); }
-[data-tabs=side] #tabs button[aria-current] { background: var(--bg); box-shadow: inset 3px 0 var(--amber); }
+[data-tabs=side] #tabs button[aria-current] { background: var(--bg); font-weight: 600; }
 [data-tabs=no] #tabs { display: none; }
 /* :where keeps these weak, so anything the app says wins. */
 :where(#main, .p-column, .p-box) > * { min-width: 0; }

@@ -1,16 +1,16 @@
 //! Answers everything the page asks for, from the app's own window or from a browser.
 
 use crate::ai;
+use crate::answers;
 use crate::api;
 use crate::home;
 use crate::hub;
 use crate::lang::{self, App};
 use crate::net;
 use crate::program::Bundle;
-use crate::run::{Host, Kept, Run};
-use crate::screen;
-use crate::session::{deep, lock, Handle, Session};
-use crate::value::{number, Value, FILE};
+use crate::run::{Host, Kept};
+use crate::session::{deep, lock, Session};
+use crate::value::{Value, FILE};
 use crate::vault::{self, Key, Tag};
 use serde_json::{json, Value as Json};
 use std::collections::BTreeMap;
@@ -22,19 +22,20 @@ use tiny_http::{Header, Method, Request, Response, Server};
 use zeroize::Zeroizing;
 
 const PAGE: &str = include_str!("ui/index.html");
-const FILES: [(&str, &str, &str); 8] = [
+const FILES: [(&str, &str, &str); 9] = [
     ("/app.css", "text/css; charset=utf-8", include_str!("ui/app.css")),
     ("/theme.js", SCRIPT, include_str!("ui/theme.js")),
     ("/app.js", SCRIPT, include_str!("ui/app.js")),
     ("/parts.js", SCRIPT, include_str!("ui/parts.js")),
     ("/motion.js", SCRIPT, include_str!("ui/motion.js")),
+    ("/paint.js", SCRIPT, include_str!("ui/paint.js")),
     ("/editor.js", SCRIPT, include_str!("ui/editor.js")),
     ("/assistant.js", SCRIPT, include_str!("ui/assistant.js")),
     ("/hub.js", SCRIPT, include_str!("ui/hub.js")),
 ];
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 const ICON: &str = include_str!("../assets/nyx.svg");
-const SITE: &str = "https://github.com/gustavocoimbradev/nyx";
+const SITE: &str = "https://gustavocoimbradev.github.io/nyx/";
 const LIMIT: u64 = 20_000_000;
 const FILE_LIMIT: u64 = 500_000_000;
 
@@ -470,7 +471,7 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
     };
     match done.and_then(|mut extra| {
         let mut j = match &session {
-            Ok(s) => state(s, ask)?,
+            Ok(s) => answers::state(s, ask.header("X-Screen"), ask.header("X-Seen"))?,
             Err(problem) => json!({ "problem": problem }),
         };
         let mut o = lock(opened);
@@ -691,9 +692,6 @@ fn act(opened: &Mutex<Opened>, s: &Arc<Session>, path: &str, body: &[u8]) -> Res
     }
     let b = Zeroing(serde_json::from_slice(body).map_err(|_| "Could not read the request.")?);
     let text = |n: &str| b[n].as_str().ok_or("Something is missing in this request.");
-    let data = || text("data").and_then(|d| s.app.data(d).map(|_| d).ok_or("Unknown data."));
-    let id = b["id"].as_i64();
-    let effects = |list: Vec<Json>| Ok(json!({ "effects": list }));
     match path {
         "/api/folder" => crate::open_with_system(&s.folder.to_string_lossy()),
         "/api/site" => crate::open_with_system(SITE),
@@ -706,17 +704,6 @@ fn act(opened: &Mutex<Opened>, s: &Arc<Session>, path: &str, body: &[u8]) -> Res
             api::start(s);
         }
         "/api/password" => s.set_password(b["now"].as_str().unwrap_or(""), b["new"].as_str().filter(|p| !p.is_empty()))?,
-        "/api/permit" => {
-            s.permit(b["yes"] == true)?;
-            api::start(s);
-        }
-        "/api/secret" => {
-            let name = text("name")?;
-            if !s.app.options.secrets.iter().any(|n| n == name) {
-                return Err("Unknown key.".into());
-            }
-            s.store(|x| x.set_secret(name, text("value")?.trim()))?;
-        }
         "/api/import" => {
             let parcel = lock(opened).parcel.clone().ok_or("Choose the copy first.")?;
             let plain = vault::open_copy(&parcel, text("password")?)?;
@@ -724,111 +711,7 @@ fn act(opened: &Mutex<Opened>, s: &Arc<Session>, path: &str, body: &[u8]) -> Res
             lock(opened).parcel = None;
             s.touch();
         }
-        "/api/delete" => {
-            s.delete(data()?, id.ok_or("Something is missing in this request.")?)?;
-            s.touch();
-        }
-        "/api/save" => {
-            let mut values = BTreeMap::new();
-            for (k, v) in b["values"].as_object().ok_or("Something is missing in this request.")? {
-                values.insert(k.clone(), v.as_str().ok_or("Values must be text.")?.to_string());
-            }
-            let owner = b["owner"]["data"].as_str().zip(b["owner"]["id"].as_i64());
-            let saved = s.save(data()?, id, &values, owner)?;
-            s.touch();
-            return Ok(json!({ "saved": saved }));
-        }
-        "/api/use" => {
-            let handle = |n: &str| {
-                let id = b[n].as_u64()?;
-                lock(&s.handles).all.get(&id).cloned()
-            };
-            if b["set"].is_null() && b["act"].is_null() {
-                return Err("Something is missing in this request.".into());
-            }
-            let (place, action) = (handle("set"), handle("act"));
-            if place.is_none() && action.is_none() {
-                return Err("The screen changed. Try again.".into());
-            }
-            if let Some(Handle::Visit(url)) = &action {
-                return visit(url);
-            }
-            return effects(s.act(|run| {
-                if let Some(Handle::Place(e, locals)) = place {
-                    run.locals = locals;
-                    let was = run.eval(&e);
-                    let value = match (&b["value"], was) {
-                        (Json::Bool(b), _) => Value::Bool(*b),
-                        // What starts as a number stays one.
-                        (Json::String(t), Value::Num(_)) => number(t).map_or(Value::Num(0.0), Value::Num),
-                        (Json::String(t), _) => Value::text(t.as_str()),
-                        _ => Value::Empty,
-                    };
-                    run.set(&e, value);
-                }
-                if let Some(Handle::Act(i, locals)) = action {
-                    run.locals = locals;
-                    run.act(&run.app.acts[i]);
-                }
-            }));
-        }
-        "/api/click" => {
-            let action = b["action"].as_u64().unwrap_or(u64::MAX) as usize;
-            let fits = s.app.funcs.get(action).is_some_and(|f| f.action && f.params.len() == 1);
-            let record = Value::Rec(data()?.to_string(), id.ok_or("Something is missing in this request.")?);
-            if !fits {
-                return Err("Unknown action.".into());
-            }
-            return effects(s.act(|run| drop(run.own(action, vec![record]))));
-        }
-        "/api/visit" => return visit(text("url")?),
-        _ => return Err("Not found.".into()),
+        _ => return answers::change(s, path, &b),
     }
     Ok(json!({}))
-}
-
-fn visit(url: &str) -> Result<Json, String> {
-    if !net::is_link(url) {
-        return Err("This address can't be opened.".into());
-    }
-    crate::open_with_system(url);
-    Ok(json!({}))
-}
-
-/// Everything the page needs: what the app is, the open screen and, when they changed, the records.
-pub fn state(s: &Session, ask: &Ask) -> Result<Json, String> {
-    if let Some(w) = s.waiting() {
-        return Ok(w);
-    }
-    let changes = s.changes.load(Ordering::Relaxed);
-    let all = s.store(|x| x.records(&s.app))?;
-    let mut run = Run::new(&s.app, all, Some(s));
-    let at = ask.header("X-Screen").parse().unwrap_or(0).min(s.app.screens.len().saturating_sub(1));
-    let o = &s.app.options;
-    let screens: Vec<Json> = s.app.screens.iter().map(|x| json!({ "name": x.name, "hidden": x.hidden })).collect();
-    let secrets = o.secrets.iter().map(|n| json!({ "name": n, "set": s.secret(n).is_some() })).collect::<Vec<_>>();
-    let problem = lock(&s.services).as_ref().and_then(|x| x.problem.clone());
-    let live = !s.app.timers.is_empty() || !s.app.routes.is_empty();
-    let shown = screen::screen(s, &mut run, at);
-    let mut j = json!({
-        "app": s.app.name, "screens": screens, "at": at, "screen": shown, "changes": changes, "currency": o.currency,
-        "theme": screen::theme(&mut run), "secrets": secrets, "permission": s.permission(), "password": s.has_password(),
-        "api": o.api, "api_problem": problem, "live": live
-    });
-    if ask.header("X-Seen") != changes.to_string() {
-        j["data"] = screen::data(&run);
-        j["records"] = screen::records(&mut run);
-    }
-    if let Some(h) = run.halt.take() {
-        let text = format!("Problem: {}", h.message);
-        // The screen is drawn often: once is enough, and it isn't a change.
-        let mut logs = lock(&s.logs);
-        if logs.back().is_none_or(|l| l.1 != text) {
-            let n = logs.back().map_or(1, |l| l.0 + 1);
-            logs.push_back((n, text));
-        }
-        drop(logs);
-        j["effects"] = json!([{ "do": "say", "text": h.message, "bad": true }]);
-    }
-    Ok(j)
 }

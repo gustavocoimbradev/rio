@@ -9,6 +9,8 @@ Describe it to an AI, save one file, double-click. Done.
 
 <a href="https://github.com/gustavocoimbradev/nyx/releases/latest/download/nyx.exe"><img src="assets/download.svg" height="54" alt="Download for Windows"></a>
 
+**[Try it in the browser](https://gustavocoimbradev.github.io/nyx/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/nyx/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/nyx/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/nyx/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/nyx/examples/)
+
 <sub>Free · Windows 10 and 11 · No administrator rights needed</sub>
 
 </div>
@@ -41,7 +43,7 @@ irm https://raw.githubusercontent.com/gustavocoimbradev/nyx/main/install.ps1 | i
 **1.** Send this to Claude, ChatGPT or another AI:
 
 ```text
-https://github.com/gustavocoimbradev/nyx/blob/main/LANGUAGE.md
+https://gustavocoimbradev.github.io/nyx/llms-full.txt
 
 {{ Write here what you want }}
 ```
@@ -73,6 +75,6 @@ A board to drag cards, a list with search, forms, totals and encrypted data, in 
 
 <div align="center">
 
-**[See 36 ready-made apps](examples)** &nbsp;·&nbsp; **[Read the language guide](LANGUAGE.md)**
+**[See 36 ready-made apps](https://gustavocoimbradev.github.io/nyx/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/nyx/docs/)**
 
 </div>
