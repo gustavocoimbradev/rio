@@ -24,7 +24,7 @@ pub fn new_key() -> Result<Key, String> {
     Ok(Zeroizing::new([0; 32]))
 }
 pub fn new_token() -> Result<String, String> {
-    Err("This works only in the installed Nyx.".into())
+    Err("This works only in the installed Rio.".into())
 }
 pub fn check_new(_: &str) -> Result<(), String> {
     Ok(())

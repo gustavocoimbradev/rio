@@ -210,7 +210,7 @@ const editor = (() => {
     forget(".stuck");
     if (!message) return;
     const line = Number(message.match(/, line (\d+):/)?.[1]);
-    // "file.nyx, line 3: what is wrong", and the line itself under it.
+    // "file.rio, line 3: what is wrong", and the line itself under it.
     const rest = message.replace(/^.*?, line \d+: /s, "").split(/\n\n([^]*)/);
     note(line ? [el("button", { type: "button", onclick: () => goTo(line) }, t("Line {}", line)), `: ${told(rest[0])}${rest[1] ? `\n\n${rest[1].split("\n\n")[0]}` : ""}`] : told(message), "bad stuck");
   }

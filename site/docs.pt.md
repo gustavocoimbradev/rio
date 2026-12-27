@@ -1,6 +1,6 @@
-# A linguagem Nyx
+# A linguagem Rio
 
-Nyx é uma linguagem pequena para apps que rodam no computador da própria pessoa.
+Rio é uma linguagem pequena para apps que rodam no computador da própria pessoa.
 
 @code
 
@@ -41,9 +41,9 @@ Os ajustes vão abaixo de `app`, cada um em sua linha, e todos são opcionais:
 
 Um `data` para cada tipo de coisa, com o nome no singular. Liste os campos separados por vírgulas, em quantas linhas quiser. O primeiro campo é o título do registro. Os formulários para adicionar, editar e excluir são feitos para você.
 
-Não há tipos para declarar. O Nyx descobre o que é cada campo. Essa descoberta usa nomes em inglês, por isso eles aparecem assim:
+Não há tipos para declarar. O Rio descobre o que é cada campo. Essa descoberta usa nomes em inglês, por isso eles aparecem assim:
 
-| Campo | Como o Nyx sabe |
+| Campo | Como o Rio sabe |
 |---|---|
 | Caixa de marcar | As opções são exatamente `no, yes`: `paid: no, yes` |
 | Escolha | Tem opções: `stage: Lead, In progress, Won`. A primeira é a padrão |
@@ -153,7 +153,7 @@ Cada `screen "Nome"` é uma aba. `screen "Detalhes" hidden` não tem aba e é ab
 |---|---|
 | `title: "Oi"`, `subtitle:`, `text:` | Textos. Qualquer cálculo funciona: `text: "Total: " + money(sum(sale.worth))` |
 | `code: value` | O texto exatamente como é, em fonte de largura fixa. Listas e valores com nome aparecem como JSON |
-| `image: "logo.png"`, `video:`, `audio:` | Um arquivo ao lado do `.nyx`, um campo de um registro ou um endereço `https` |
+| `image: "logo.png"`, `video:`, `audio:` | Um arquivo ao lado do `.rio`, um campo de um registro ou um endereço `https` |
 | `link: "Site" to "https://example.com"` | Um link para um endereço, ou para uma tela: `link: "Voltar" to "Início"` |
 | `button: "Salvar" do save()` | Executa uma ação. Vários passos vão recuados abaixo dele em vez de `do` |
 | `input: search, "Buscar"` | Um campo que preenche um estado. O texto depois da vírgula é a dica |
@@ -217,11 +217,11 @@ Um `style` dá um nome a ajustes, para usar em vários lugares. `theme` muda o a
 
 Ajustes de `theme`: `accent`, `background`, `panel`, `text`, `muted`, `line`, `danger`, `highlight`, `button`, `button_text`, `radius`, `font`, `size`, `width` (a largura máxima do conteúdo), `mode` (`light` ou `dark`, para permitir só um) e `tabs` (`top`, `side` ou `hidden`).
 
-Uma fonte, imagem, vídeo ou som pode ser um arquivo ao lado do `.nyx`, com o nome entre aspas: `font: "Inter.woff2"`, `image: "logo.png"`, `background: "paper.jpg"`. Esses arquivos vão dentro do programa quando o app é compartilhado.
+Uma fonte, imagem, vídeo ou som pode ser um arquivo ao lado do `.rio`, com o nome entre aspas: `font: "Inter.woff2"`, `image: "logo.png"`, `background: "paper.jpg"`. Esses arquivos vão dentro do programa quando o app é compartilhado.
 
 ## Usar serviços na internet
 
-Um app só fala com os endereços listados em `connects`, e a pessoa precisa permitir na primeira vez. Chaves e senhas de serviços nunca são escritas no código: dê um nome a elas em `secrets`, e o Nyx pede à pessoa, guarda com criptografia e não mostra de novo.
+Um app só fala com os endereços listados em `connects`, e a pessoa precisa permitir na primeira vez. Chaves e senhas de serviços nunca são escritas no código: dê um nome a elas em `secrets`, e o Rio pede à pessoa, guarda com criptografia e não mostra de novo.
 
 @code
 
@@ -231,7 +231,7 @@ Um app só fala com os endereços listados em `connects`, e a pessoa precisa per
 - Só endereços `https` funcionam, exceto para `localhost`. Em `connects`, `*.example.com` permite todo endereço que termina assim, e uma porta precisa ser dita: `localhost:3000`.
 - Os segredos funcionam só dentro de ações, rotas e `every`. Juntar um a um texto o mantém secreto: `"Bearer " + service_key`.
 
-Chamar o Claude, como em [`assistant.nyx`](examples/assistant.nyx):
+Chamar o Claude, como em [`assistant.rio`](examples/assistant.rio):
 
 @code
 
@@ -254,9 +254,9 @@ Chamar o Claude, como em [`assistant.nyx`](examples/assistant.nyx):
 - O que não tem `allow` é permitido. Os botões de adicionar, editar e excluir somem quando não são permitidos.
 - As telas mostram só os registros que a pessoa pode ver. As ações podem ler todos, porque o login precisa disso, mas adicionar, mudar e excluir seguem o `allow`.
 - As rotas da API e o `every` não são uma pessoa, então as regras de `allow` não valem para eles.
-- Alguém precisa ser o primeiro: crie a primeira conta em uma tela que aparece enquanto `count(member) == 0`, como faz [`team.nyx`](examples/team.nyx).
+- Alguém precisa ser o primeiro: crie a primeira conta em uma tela que aparece enquanto `count(member) == 0`, como faz [`team.rio`](examples/team.rio).
 
-Essas contas ficam em um computador e organizam quem faz o quê em um app que várias pessoas usam ali. O dono do computador pode mudar o arquivo `.nyx`, então elas não guardam segredo dessa pessoa. Quando as pessoas estão em computadores diferentes, ou não podem confiar umas nas outras, use Firebase ou Supabase, em que as regras ficam no serviço.
+Essas contas ficam em um computador e organizam quem faz o quê em um app que várias pessoas usam ali. O dono do computador pode mudar o arquivo `.rio`, então elas não guardam segredo dessa pessoa. Quando as pessoas estão em computadores diferentes, ou não podem confiar umas nas outras, use Firebase ou Supabase, em que as regras ficam no serviço.
 
 ## Firebase e Supabase
 
@@ -284,7 +284,7 @@ Com o Firebase só muda a linha abaixo de `app`:
 - O endereço do serviço já é permitido, sem `connects`. O que está no serviço não fica nos dados criptografados do app, e precisa de internet.
 - Um app usa só um dos dois.
 
-**A chave no código é pública, e tudo bem.** Ela só diz qual é o projeto. O que protege os dados são as regras do serviço, então elas precisam ser escritas antes de alguém usar o app. As chaves secretas (`sb_secret_…`, `service_role` ou a chave privada de uma conta de serviço) passam por cima das regras, e o Nyx as recusa.
+**A chave no código é pública, e tudo bem.** Ela só diz qual é o projeto. O que protege os dados são as regras do serviço, então elas precisam ser escritas antes de alguém usar o app. As chaves secretas (`sb_secret_…`, `service_role` ou a chave privada de uma conta de serviço) passam por cima das regras, e o Rio as recusa.
 
 **Para conectar o Supabase:** crie um projeto em supabase.com. O endereço e a chave publishable (`sb_publishable_…`) estão nas configurações de API do projeto. No SQL Editor, crie a tabela com as regras, para cada pessoa alcançar só as próprias linhas:
 
@@ -298,7 +298,7 @@ No Firestore, uma lista precisa pedir só o que as regras permitem, então o `fi
 
 **Papéis:** `me().role` vem do que só você pode mudar: `role` no `app_metadata` do usuário no Supabase, ou uma custom claim chamada `role` no Firebase. Use em `when` para esconder telas, e nas regras do serviço para proteger os dados de verdade.
 
-Os apps completos são [`supabase.nyx`](examples/supabase.nyx) e [`firebase.nyx`](examples/firebase.nyx).
+Os apps completos são [`supabase.rio`](examples/supabase.rio) e [`firebase.rio`](examples/firebase.rio).
 
 ## Ser uma API
 
@@ -309,7 +309,7 @@ Com `api` e uma porta abaixo de `app`, o app responde a outros programas enquant
 - Os métodos são `GET`, `POST`, `PUT`, `PATCH` e `DELETE`. Uma parte do endereço que começa com `:` é um nome com o que veio ali, sempre como texto.
 - `request` tem `method`, `path`, `query`, `headers` (nomes em minúsculas), `body` (JSON ou um formulário, já lido), `text` (o corpo como chegou) e `ip`.
 - O que é devolvido vai como JSON, e os registros vão com todos os campos. Um texto vai como texto simples. Nada dá 204. `reply(status, value, headers)` escolhe o status. `stop "…"` responde 400 com a mensagem. Um problema no código responde 500 sem detalhes, que vão para o console.
-- **Toda rota precisa da chave do app**, enviada como `Authorization: Bearer KEY` ou `X-Api-Key: KEY`. A pessoa vê e renova a chave em Arquivo, Chave da API. Só rotas marcadas com `public` funcionam sem ela: use isso para testes de funcionamento e webhooks, e confira a assinatura deles, como [`whatsapp.nyx`](examples/whatsapp.nyx) faz com `hmac_sha256`.
+- **Toda rota precisa da chave do app**, enviada como `Authorization: Bearer KEY` ou `X-Api-Key: KEY`. A pessoa vê e renova a chave em Arquivo, Chave da API. Só rotas marcadas com `public` funcionam sem ela: use isso para testes de funcionamento e webhooks, e confira a assinatura deles, como [`whatsapp.rio`](examples/whatsapp.rio) faz com `hmac_sha256`.
 - A API só responde a este computador. `api: 8080 open to network` deixa outros computadores da mesma rede acessarem, se a pessoa permitir. Para a internet, é preciso um túnel ou um servidor na frente, que também dá o `https`.
 - Um pedido pode ter até 20 MB, e um endereço pode fazer 600 pedidos por minuto.
 
@@ -323,18 +323,18 @@ As unidades são `seconds`, `minutes`, `hours` e `days`. Roda enquanto o app est
 
 @code
 
-## O que o Nyx faz sozinho
+## O que o Rio faz sozinho
 
 Não escreva código para isto. Já está lá, no menu Arquivo ou por trás de tudo:
 
 - Os dados são criptografados e só abrem no computador e para a pessoa que os criou. Fotos e arquivos ficam dentro deles.
 - Uma cópia dos dados é salva e restaurada com uma senha. A pessoa também pode pôr uma senha para abrir o app.
 - Na primeira vez, a pessoa precisa permitir os endereços em `connects` e a `api`.
-- Claro e escuro, zoom, busca nas listas, uma tela inicial para criar e abrir projetos, um editor para o código, e a criação de um programa (`.exe`) para compartilhar o app com quem não tem o Nyx.
+- Claro e escuro, zoom, busca nas listas, uma tela inicial para criar e abrir projetos, um editor para o código, e a criação de um programa (`.exe`) para compartilhar o app com quem não tem o Rio.
 
-## O que o Nyx não tem
+## O que o Rio não tem
 
-Jogos e desenho, entrar com Google ou outras contas, dados da internet que chegam sozinhos, respostas que chegam aos poucos, funcionar com o app fechado, impressão, outros tipos de gráfico, enviar emails sem um serviço, ler arquivos do computador que a pessoa não escolheu, e executar HTML ou JavaScript. Se um pedido precisa de algo assim, faça o mais próximo que o Nyx consegue e diga à pessoa o que ficou de fora.
+Jogos e desenho, entrar com Google ou outras contas, dados da internet que chegam sozinhos, respostas que chegam aos poucos, funcionar com o app fechado, impressão, outros tipos de gráfico, enviar emails sem um serviço, ler arquivos do computador que a pessoa não escolheu, e executar HTML ou JavaScript. Se um pedido precisa de algo assim, faça o mais próximo que o Rio consegue e diga à pessoa o que ficou de fora.
 
 ## Conferir um arquivo
 
@@ -344,10 +344,10 @@ A conferência acha todos os erros de uma vez. Para cada um, diz a linha, o que 
 
 @code
 
-É um arquivo só, com o Nyx dentro e nada para instalar. `--json` responde com `{ok, problems, app, text}`, e cada problema tem `line`, `message`, `why` e `example`. Em JavaScript: `import { check } from "./check.mjs"`, e depois `await check(code)`.
+É um arquivo só, com o Rio dentro e nada para instalar. `--json` responde com `{ok, problems, app, text}`, e cada problema tem `line`, `message`, `why` e `example`. Em JavaScript: `import { check } from "./check.mjs"`, e depois `await check(code)`.
 
-Em um computador com o Nyx instalado:
+Em um computador com o Rio instalado:
 
 @code
 
-Uma IA que só consegue ler páginas não pode rodar a conferência. Nesse caso, a pessoa vê as mesmas explicações no próprio Nyx, ao lado do código.
+Uma IA que só consegue ler páginas não pode rodar a conferência. Nesse caso, a pessoa vê as mesmas explicações no próprio Rio, ao lado do código.

@@ -1,8 +1,8 @@
 [package]
-name = "nyx-web"
+name = "rio-web"
 version = "0.0.0"
 edition = "2021"
-description = "Nyx itself, for the playground on the website"
+description = "Rio itself, for the playground on the website"
 license = "MIT"
 publish = false
 

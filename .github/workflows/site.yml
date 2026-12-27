@@ -1,4 +1,4 @@
-# Builds the website, with Nyx itself in WebAssembly for the playground, and publishes it.
+# Builds the website, with Rio itself in WebAssembly for the playground, and publishes it.
 name: Website
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
             target/site
           key: site-${{ hashFiles('site/engine/Cargo.lock') }}
       - run: cargo build --locked --release --manifest-path site/engine/Cargo.toml --target wasm32-wasip1 --target-dir target/site
-      - run: python3 site/build.py target/site/wasm32-wasip1/release/nyx_web.wasm target/site/out
+      - run: python3 site/build.py target/site/wasm32-wasip1/release/rio_web.wasm target/site/out
       - uses: actions/upload-pages-artifact@v5
         with:
           path: target/site/out
@@ -42,7 +42,7 @@ jobs:
       # Tells the search engines that take part in IndexNow, like Bing, that the pages changed.
       - continue-on-error: true
         run: |
-          site=https://gustavocoimbradev.github.io/nyx
+          site=https://gustavocoimbradev.github.io/rio-lang
           key=5d0c1a7e93b24f6f8a417be2c96d30ff
           curl -fsS "$site/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' \
             | jq -Rn --arg key "$key" --arg at "$site/$key.txt" '{host: "gustavocoimbradev.github.io", key: $key, keyLocation: $at, urlList: [inputs]}' \

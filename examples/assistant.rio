@@ -86,7 +86,7 @@ screen "Chat" with display: grid, columns: "240px 1fr", gap: 20, height: 100%
     column with grow: 1, overflow: auto, gap: 8
       if not current
         title: "What can I help with?"
-        text: "The first time, Nyx asks for your Claude API key. It stays encrypted on this computer."
+        text: "The first time, Rio asks for your Claude API key. It stays encrypted on this computer."
       else
         for m in current.messages
           text: m.content as bubble, mine if m.role == "user" else theirs

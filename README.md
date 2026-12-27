@@ -1,21 +1,22 @@
 <div align="center">
 
-<img src="assets/banner.svg" width="100%" alt="Nyx. Made for vibe coders.">
+<img src="assets/banner.svg" width="100%" alt="Rio. Made for vibe coders.">
 
 ### Your ideas, running as apps.
 
+**Rio Lang** is a small programming language for personal apps.<br>
 A CRM, a budget, a planner, that tool nobody sells.<br>
 Describe it to an AI, save one file, double-click. Done.
 
-<a href="https://github.com/gustavocoimbradev/nyx/releases/latest/download/nyx.exe"><img src="assets/download.svg" height="54" alt="Download for Windows"></a>
+<a href="https://github.com/gustavocoimbradev/rio-lang/releases/latest/download/rio.exe"><img src="assets/download.svg" height="54" alt="Download for Windows"></a>
 
-**[Try it in the browser](https://gustavocoimbradev.github.io/nyx/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/nyx/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/nyx/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/nyx/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/nyx/examples/)
+**[Try it in the browser](https://gustavocoimbradev.github.io/rio-lang/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/rio-lang/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio-lang/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/rio-lang/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio-lang/examples/)
 
 <sub>Free and open source · Windows 10 and 11 · No administrator rights needed</sub>
 
 </div>
 
-## Why Nyx
+## Why Rio
 
 | | |
 |---|---|
@@ -29,27 +30,27 @@ Describe it to an AI, save one file, double-click. Done.
 
 ## Install
 
-**With the installer:** [download `nyx.exe`](https://github.com/gustavocoimbradev/nyx/releases/latest/download/nyx.exe), open it and click **Install**.
+**With the installer:** [download `rio.exe`](https://github.com/gustavocoimbradev/rio-lang/releases/latest/download/rio.exe), open it and click **Install**.
 
 **Or with one command:** open PowerShell, paste this and press Enter.
 
 ```powershell
-irm https://raw.githubusercontent.com/gustavocoimbradev/nyx/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/gustavocoimbradev/rio-lang/main/install.ps1 | iex
 ```
 
-<sub>Nyx isn't digitally signed yet, so Windows may show a warning.</sub>
+<sub>Rio isn't digitally signed yet, so Windows may show a warning.</sub>
 
 ## Make your first app
 
 **1.** Send this to Claude, ChatGPT or another AI:
 
 ```text
-https://gustavocoimbradev.github.io/nyx/llms-full.txt
+https://gustavocoimbradev.github.io/rio-lang/llms-full.txt
 
 {{ Write here what you want }}
 ```
 
-**2.** In Nyx, click **New project** and paste the code you got.
+**2.** In Rio, click **New project** and paste the code you got.
 
 **3.** Click **Save**. Your app is ready.
 
@@ -76,7 +77,7 @@ A board to drag cards, a list with search, forms, totals and encrypted data, in 
 
 <div align="center">
 
-**[See 39 ready-made apps](https://gustavocoimbradev.github.io/nyx/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/nyx/docs/)**
+**[See 39 ready-made apps](https://gustavocoimbradev.github.io/rio-lang/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/rio-lang/docs/)**
 
 </div>
 

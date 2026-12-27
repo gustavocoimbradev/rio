@@ -1585,32 +1585,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyx"
-version = "0.4.0"
-dependencies = [
- "argon2",
- "base64 0.22.1",
- "chacha20poly1305",
- "chrono",
- "getrandom 0.3.4",
- "hmac",
- "libc",
- "rfd",
- "rusqlite",
- "serde_json",
- "sha2 0.10.9",
- "tao",
- "tiny_http",
- "ureq",
- "uuid",
- "windows",
- "windows-sys 0.61.2",
- "winresource",
- "wry",
- "zeroize",
-]
-
-[[package]]
 name = "objc2"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2176,6 +2150,32 @@ dependencies = [
  "wayland-protocols",
  "web-sys",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "rio"
+version = "0.5.0"
+dependencies = [
+ "argon2",
+ "base64 0.22.1",
+ "chacha20poly1305",
+ "chrono",
+ "getrandom 0.3.4",
+ "hmac",
+ "libc",
+ "rfd",
+ "rusqlite",
+ "serde_json",
+ "sha2 0.10.9",
+ "tao",
+ "tiny_http",
+ "ureq",
+ "uuid",
+ "windows",
+ "windows-sys 0.61.2",
+ "winresource",
+ "wry",
+ "zeroize",
 ]
 
 [[package]]

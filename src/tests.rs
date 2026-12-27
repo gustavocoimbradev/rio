@@ -13,10 +13,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-const CRM: &str = include_str!("../examples/clients.nyx");
+const CRM: &str = include_str!("../examples/clients.rio");
 
 fn temp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("nyx-test-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rio-test-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("data")).unwrap();
     dir
@@ -25,7 +25,7 @@ fn temp(name: &str) -> PathBuf {
 /// The program looks for its folder in the environment, which every test shares.
 fn shared_home() {
     static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| std::env::set_var("NYX_HOME", temp("home")));
+    ONCE.call_once(|| std::env::set_var("RIO_HOME", temp("home")));
 }
 
 fn vals(list: &[(&str, &str)]) -> BTreeMap<String, String> {
@@ -46,7 +46,7 @@ fn open_in(root: &Path, file: &str, source: &str) -> Arc<Session> {
     Session::start(root.join("data"), app, tag).unwrap()
 }
 fn open(name: &str, source: &str) -> Arc<Session> {
-    open_in(&temp(name), "app.nyx", source)
+    open_in(&temp(name), "app.rio", source)
 }
 
 fn add(s: &Session, data: &str, list: &[(&str, &str)]) -> i64 {
@@ -122,8 +122,8 @@ fn explains_mistakes() {
     assert_eq!(error(|s| s.replace("client by stage", "client by stagee")), "16: I don't know \"stagee\". Did you mean \"stage\"? It is not part of \"client\".");
     assert_eq!(error(|s| s.replace("(Lead, Talking)\n", "(Lead, Talkin)\n")), "6: I don't know \"Talkin\". Did you mean \"Talking\"?");
     assert_eq!(error(|s| s.replace("sum(", "summ(")), "12: I don't know \"summ\". Did you mean \"sum\"?");
-    assert_eq!(error(|s| s.replace("text, date", "text, date # hi")), "10: Nyx has no comments. Remove everything from \"#\" on.");
-    assert_eq!(error(|s| s.replace("text, date", "text, id")), "10: \"id\" is a Nyx word. Choose another name.");
+    assert_eq!(error(|s| s.replace("text, date", "text, date # hi")), "10: Rio has no comments. Remove everything from \"#\" on.");
+    assert_eq!(error(|s| s.replace("text, date", "text, id")), "10: \"id\" is a Rio word. Choose another name.");
     assert_eq!(error(|s| s.replace("  open = ", "  open = open or ")), "6: \"open\" depends on itself.");
     assert!(error(|s| s.replace("last(notes.date)", "notes")).contains("is a list"));
     assert!(error(|s| s.replace("app \"My Clients\"", "")).contains("app name"));
@@ -168,7 +168,7 @@ screen "s"
 #[test]
 fn every_example_works() {
     for file in std::fs::read_dir("examples").unwrap().map(|e| e.unwrap().path()) {
-        if file.extension().is_some_and(|e| e == "nyx") {
+        if file.extension().is_some_and(|e| e == "rio") {
             let source = std::fs::read_to_string(&file).unwrap();
             crate::server::read(&file, &source).unwrap();
         }
@@ -293,7 +293,7 @@ fn only_actions_change_things() {
     assert!(trouble("data a\n  name\nfunction f()\n  add a(name: \"x\")\n").contains("changes something"));
     assert!(trouble("secrets: k").contains("secrets"));
     assert!(trouble("action f()\n  return get(\"https://x.com\")\n").contains("connects"));
-    assert!(trouble("function f(id)\n  return id\n").contains("Nyx word"));
+    assert!(trouble("function f(id)\n  return id\n").contains("Rio word"));
 }
 
 #[test]
@@ -484,7 +484,7 @@ fn changing_the_app_keeps_the_data() {
 fn editing_the_code_keeps_the_same_data() {
     let root = temp("editing");
     shared_home();
-    let file = root.join("editing.nyx");
+    let file = root.join("editing.rio");
     std::fs::write(&file, CRM).unwrap();
     let opened = Mutex::new(Opened::new(file.clone()).unwrap());
     let ask = |path: &str, body: &str| {
@@ -515,7 +515,7 @@ const SAFE: &str = "app \"Safe\"\n  connects: api.example.com\n  secrets: token\
 #[test]
 fn nothing_readable_reaches_the_disk() {
     let root = temp("disk");
-    let s = open_in(&root, "app.nyx", SAFE);
+    let s = open_in(&root, "app.rio", SAFE);
     let photo = s.keep(Kept { name: "face.png".into(), kind: "image/png".into(), bytes: b"PIXELS-OF-A-FACE".to_vec() }).unwrap();
     add(&s, "a", &[("name", "Maria-Secreta"), ("photo", &format!("nyx-file:{photo}"))]);
     s.store(|x| x.set_secret("token", "sk-very-private")).unwrap();
@@ -531,13 +531,13 @@ fn nothing_readable_reaches_the_disk() {
 #[test]
 fn the_password_protects_the_app() {
     let root = temp("password");
-    let s = open_in(&root, "app.nyx", SAFE);
+    let s = open_in(&root, "app.rio", SAFE);
     add(&s, "a", &[("name", "Ana")]);
     assert!(s.set_password("", Some("short")).is_err());
     s.set_password("", Some("a long password")).unwrap();
     assert!(s.set_password("wrong password", None).is_err());
     drop(s);
-    let s = open_in(&root, "app.nyx", SAFE);
+    let s = open_in(&root, "app.rio", SAFE);
     assert!(!s.is_open() && s.records().is_empty());
     let page = seen(&s);
     assert_eq!(page["locked"], true);
@@ -547,13 +547,13 @@ fn the_password_protects_the_app() {
     assert_eq!(calc(&s, "count(a)"), n(1.0));
     s.set_password("a long password", None).unwrap();
     drop(s);
-    assert!(open_in(&root, "app.nyx", SAFE).is_open());
+    assert!(open_in(&root, "app.rio", SAFE).is_open());
 }
 
 #[test]
 fn data_does_not_open_with_another_key_or_tag() {
     let root = temp("stolen");
-    let s = open_in(&root, "app.nyx", SAFE);
+    let s = open_in(&root, "app.rio", SAFE);
     add(&s, "a", &[("name", "Ana")]);
     let (path, _) = key_of(&s);
     drop(s);
@@ -625,7 +625,7 @@ fn refuses_a_copy_with_hidden_commands() {
 fn data_from_before_encryption_is_converted() {
     let root = temp("old");
     let path = root.join("data/0b9b3a52-7d1a-4c5e-9a43-0d6f4c1b2a3c.db");
-    let file = root.join("app.nyx");
+    let file = root.join("app.rio");
     std::fs::write(&file, CRM).unwrap();
     let origin = home::origin("My Clients", &file, CRM);
     let db = rusqlite::Connection::open(&path).unwrap();
@@ -641,7 +641,7 @@ fn data_from_before_encryption_is_converted() {
         db.execute("INSERT INTO _nyx VALUES (?1, ?2)", [k, v]).unwrap();
     }
     drop(db);
-    let s = open_in(&root, "app.nyx", CRM);
+    let s = open_in(&root, "app.rio", CRM);
     assert!(s.is_open(), "{:?}", seen(&s));
     let all = s.records();
     assert_eq!((all["client"][0].id, all["client"][0].values["name"].as_str()), (7, "Maria-Antiga"));
@@ -662,7 +662,7 @@ fn the_internet_needs_permission() {
     drop(s);
     let more = SAFE.replace("api.example.com", "api.example.com, evil.example");
     let app = parse(&more).unwrap();
-    let tag = home::origin("Safe", &folder.with_file_name("app.nyx"), &more);
+    let tag = home::origin("Safe", &folder.with_file_name("app.rio"), &more);
     let s = Session::again(folder, app, tag, &path, None).unwrap();
     assert!(s.online().is_err());
 }
@@ -689,7 +689,7 @@ fn files_outside_the_app_are_never_served() {
     shared_home();
     std::fs::write(root.join("private.png"), "x").unwrap();
     std::fs::write(root.join("logo.svg"), "<svg/>").unwrap();
-    let file = root.join("assets.nyx");
+    let file = root.join("assets.rio");
     std::fs::write(&file, "app \"Assets\"\nscreen \"s\"\n  image: \"logo.svg\"\n").unwrap();
     let opened = Mutex::new(Opened::new(file).unwrap());
     let get = |path: &str, range: &str| {
@@ -700,7 +700,7 @@ fn files_outside_the_app_are_never_served() {
     assert!(logo.headers.iter().any(|(k, v)| *k == "Content-Security-Policy" && v.contains("sandbox")));
     let part = get("/asset/logo.svg", "bytes=1-3");
     assert_eq!((part.status, part.body.as_slice()), (206, &b"svg"[..]));
-    for bad in ["/asset/private.png", "/asset/assets.nyx", "/asset/..%2Flogo.svg", "/asset/../assets.nyx", "/file/x", "/remote/x"] {
+    for bad in ["/asset/private.png", "/asset/assets.rio", "/asset/..%2Flogo.svg", "/asset/../assets.rio", "/file/x", "/remote/x"] {
         assert_eq!(get(bad, "").status, 404, "{bad}");
     }
 }
@@ -715,31 +715,31 @@ fn asks(s: &Session) -> bool {
 fn finds_the_data_of_each_file() {
     let root = temp("found");
     let count = |s: &Session| calc(s, "count(client)");
-    let first = open_in(&root, "crm.nyx", CRM);
+    let first = open_in(&root, "crm.rio", CRM);
     add(&first, "client", &[("name", "Ana")]);
     drop(first);
-    assert_eq!(count(&open_in(&root, "crm.nyx", &CRM.replace("Won, Lost", "Won, Lost, Paused"))), n(1.0));
-    assert_eq!(count(&open_in(&root, "crm.nyx", CRM)), n(1.0));
+    assert_eq!(count(&open_in(&root, "crm.rio", &CRM.replace("Won, Lost", "Won, Lost, Paused"))), n(1.0));
+    assert_eq!(count(&open_in(&root, "crm.rio", CRM)), n(1.0));
     // Another app, a copy of the file and another name: the person decides.
-    assert_eq!(count(&open_in(&root, "b.nyx", &CRM.replace("My Clients", "Other"))), n(0.0));
-    assert!(asks(&open_in(&root, "copy.nyx", CRM)));
-    assert!(asks(&open_in(&root, "crm.nyx", &CRM.replace("My Clients", "Customers"))));
-    std::fs::write(root.join("crm.nyx"), CRM).unwrap();
-    let s = open_in(&root, "copy.nyx", CRM);
+    assert_eq!(count(&open_in(&root, "b.rio", &CRM.replace("My Clients", "Other"))), n(0.0));
+    assert!(asks(&open_in(&root, "copy.rio", CRM)));
+    assert!(asks(&open_in(&root, "crm.rio", &CRM.replace("My Clients", "Customers"))));
+    std::fs::write(root.join("crm.rio"), CRM).unwrap();
+    let s = open_in(&root, "copy.rio", CRM);
     s.choose(None).unwrap();
     assert_eq!(count(&s), n(0.0));
     drop(s);
-    assert_eq!(count(&open_in(&root, "crm.nyx", CRM)), n(1.0));
+    assert_eq!(count(&open_in(&root, "crm.rio", CRM)), n(1.0));
 }
 
 #[test]
 fn a_moved_file_keeps_its_data() {
     let root = temp("moved");
-    add(&open_in(&root, "crm.nyx", CRM), "client", &[("name", "Ana")]);
-    std::fs::remove_file(root.join("crm.nyx")).unwrap();
+    add(&open_in(&root, "crm.rio", CRM), "client", &[("name", "Ana")]);
+    std::fs::remove_file(root.join("crm.rio")).unwrap();
     // A different program with the same name still has to ask.
-    assert!(asks(&open_in(&root, "new.nyx", &CRM.replace("phone, ", "").replace("phone, stage", "stage"))));
-    let s = open_in(&root, "other.nyx", CRM);
+    assert!(asks(&open_in(&root, "new.rio", &CRM.replace("phone, ", "").replace("phone, stage", "stage"))));
+    let s = open_in(&root, "other.rio", CRM);
     assert_eq!(calc(&s, "count(client)"), n(1.0));
     assert!(matches!(s.data(), Some((_, Some(_)))));
     let _: fn(&Gate) = |_| ();
@@ -752,16 +752,16 @@ fn a_program_carries_the_app() {
         std::fs::write(dir.join(name), bytes).unwrap();
         dir.join(name)
     };
-    let nyx = vec![7u8; 5000];
+    let rio = vec![7u8; 5000];
     let app = Bundle { id: "abc".into(), source: CRM.into(), assets: [("a.png".to_string(), vec![0, 159, 255])].into() };
-    let made = build(&nyx, &app);
+    let made = build(&rio, &app);
     assert_eq!(embedded(&write("a", &made)), Some(app));
-    assert!(made.starts_with(&nyx));
-    assert_eq!(embedded(&write("plain", &nyx)), None);
-    assert_eq!(embedded(&write("short", b"NYX-APP2")), None);
+    assert!(made.starts_with(&rio));
+    assert_eq!(embedded(&write("plain", &rio)), None);
+    assert_eq!(embedded(&write("short", b"RIO-APP2")), None);
     let mut lying = b"x".to_vec();
     lying.extend_from_slice(&u64::MAX.to_le_bytes());
-    lying.extend_from_slice(b"NYX-APP2");
+    lying.extend_from_slice(b"RIO-APP2");
     assert_eq!(embedded(&write("lying", &lying)), None);
 }
 
@@ -790,7 +790,7 @@ fn tabs(j: &Json) -> Vec<&str> {
 
 #[test]
 fn each_person_sees_and_does_what_they_can() {
-    let s = open("team", include_str!("../examples/team.nyx"));
+    let s = open("team", include_str!("../examples/team.rio"));
     assert_eq!(tabs(&seen(&s)), ["Sign in"]);
     s.set_state("my_name", t("Ana"));
     s.set_state("my_email", t("ana@example.com"));
@@ -903,7 +903,7 @@ fn accounts_and_data_in_supabase() {
     let (port, log) = supabase();
     let code = format!("app \"Cloud\"\n  supabase: \"http://localhost:{port}\", \"sb_publishable_x\"\nscreen \"In\" when not me()\n  text: \"x\"\nscreen \"Admin\" when me().role == \"admin\"\n  text: me().email\n");
     let root = temp("cloud");
-    let s = open_in(&root, "app.nyx", &code);
+    let s = open_in(&root, "app.rio", &code);
     let say = |s: &Session, line: &str| acts_with(s, line).first().map(|e| e["text"].as_str().unwrap_or("").to_string());
     assert!(say(&s, "sign_in(\"ana@example.com\", \"right\")").unwrap().contains("isn't allowed to use the internet"));
     s.permit(true).unwrap();
@@ -928,9 +928,9 @@ fn accounts_and_data_in_supabase() {
 
     // Opening again keeps the person, and leaving forgets them.
     drop(s);
-    let s = open_in(&root, "app.nyx", &code);
+    let s = open_in(&root, "app.rio", &code);
     assert_eq!(tabs(&seen(&s)), ["Admin"]);
     assert_eq!(say(&s, "sign_out()"), None);
     drop(s);
-    assert_eq!(tabs(&seen(&open_in(&root, "app.nyx", &code))), ["In"]);
+    assert_eq!(tabs(&seen(&open_in(&root, "app.rio", &code))), ["In"]);
 }

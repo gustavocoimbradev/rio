@@ -1,4 +1,4 @@
-/* What changes when Nyx runs inside the site. */
+/* What changes when Rio runs inside the site. */
 .web #menus, .web #save-code, .web #see-ai, .web #file-state:not(.bad) { display: none; }
 .web #top img { margin-right: 0; }
 .web main { transition: opacity .2s; }

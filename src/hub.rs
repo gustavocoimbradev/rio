@@ -1,5 +1,5 @@
-//! What Nyx shows when it opens without an app: the projects on this computer and how to start one.
-//! On Windows it is also where Nyx installs itself.
+//! What Rio shows when it opens without an app: the projects on this computer and how to start one.
+//! On Windows it is also where Rio installs itself.
 
 use crate::words::t;
 use crate::home;
@@ -60,7 +60,7 @@ pub fn forget(file: &str) {
     write(&all);
 }
 
-/// Only what Nyx itself listed can be opened by its name: the page never chooses a file freely.
+/// Only what Rio itself listed can be opened by its name: the page never chooses a file freely.
 pub fn known(file: &str) -> Option<PathBuf> {
     read().iter().find(|p| same(p["file"].as_str().unwrap_or(""), file)).map(|_| PathBuf::from(file))
 }
@@ -90,8 +90,8 @@ fn documents() -> Option<PathBuf> {
 
 /// Where new projects are created.
 pub fn projects() -> Result<PathBuf, String> {
-    let given = std::env::var_os("NYX_PROJECTS").filter(|v| !v.is_empty()).map(PathBuf::from);
-    let dir = given.or_else(|| documents().map(|d| d.join("Nyx"))).ok_or("Could not find your documents folder.")?;
+    let given = std::env::var_os("RIO_PROJECTS").filter(|v| !v.is_empty()).map(PathBuf::from);
+    let dir = given.or_else(|| documents().map(|d| d.join("Rio"))).ok_or("Could not find your documents folder.")?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
     Ok(dir)
 }
@@ -123,7 +123,7 @@ pub fn create(name: &str) -> Result<PathBuf, String> {
     let dir = projects()?;
     let base = file_name(&name);
     for n in 1..1000 {
-        let file = dir.join(if n == 1 { format!("{base}.nyx") } else { format!("{base} {n}.nyx") });
+        let file = dir.join(if n == 1 { format!("{base}.rio") } else { format!("{base} {n}.rio") });
         let made = std::fs::OpenOptions::new().write(true).create_new(true).open(&file);
         match made {
             Ok(mut f) => {
@@ -162,6 +162,7 @@ pub mod install {
 
     /// Everything installing touches. All of it belongs to the person, so no administrator is needed.
     struct Places {
+        name: &'static str,
         folder: PathBuf,
         menu: PathBuf,
         desktop: PathBuf,
@@ -184,24 +185,34 @@ pub mod install {
     }
 
     fn places() -> Option<Places> {
+        places_of("Rio")
+    }
+
+    fn places_of(name: &'static str) -> Option<Places> {
         Some(Places {
-            folder: PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Programs").join("Nyx"),
-            menu: known(&FOLDERID_Programs)?.join("Nyx.lnk"),
-            desktop: known(&FOLDERID_Desktop)?.join("Nyx.lnk"),
+            name,
+            folder: PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("Programs").join(name),
+            menu: known(&FOLDERID_Programs)?.join(format!("{name}.lnk")),
+            desktop: known(&FOLDERID_Desktop)?.join(format!("{name}.lnk")),
             classes: r"Software\Classes".into(),
-            entry: r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Nyx".into(),
+            entry: format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{name}"),
         })
+    }
+
+    /// The program from when Rio was called Nyx. The new one takes its place, and the apps' data is kept.
+    fn before() -> Option<Places> {
+        places_of("Nyx").filter(|p| p.folder.join("nyx.exe").is_file())
     }
 
     fn here() -> Option<PathBuf> {
         std::env::current_exe().ok()
     }
 
-    /// Nyx is used only from its place: any other copy of it is an installer.
+    /// Rio is used only from its place: any other copy of it is an installer.
     pub fn needed() -> bool {
         let full = |p: PathBuf| std::fs::canonicalize(&p).unwrap_or(p).to_string_lossy().to_lowercase();
         match (here(), places()) {
-            (Some(a), Some(p)) => full(a) != full(p.folder.join("nyx.exe")),
+            (Some(a), Some(p)) => full(a) != full(p.folder.join("rio.exe")),
             _ => true,
         }
     }
@@ -227,7 +238,7 @@ pub mod install {
         };
         match failed {
             0 => Ok(()),
-            e => Err(format!("Could not tell Windows about Nyx: {}", std::io::Error::from_raw_os_error(e as i32))),
+            e => Err(format!("Could not tell Windows about Rio: {}", std::io::Error::from_raw_os_error(e as i32))),
         }
     }
     fn put_text(key: &str, name: &str, text: &str) -> Result<(), String> {
@@ -259,32 +270,38 @@ pub mod install {
         }
     }
 
+    /// The files Rio opens. The second kind is from when it was called Nyx.
+    const KINDS: [&str; 2] = [".rio", ".nyx"];
+    fn put_kinds(p: &Places) -> Result<(), String> {
+        KINDS.iter().try_for_each(|kind| put_text(&format!(r"{}\{kind}", p.classes), "", "Rio.App"))
+    }
+
     fn put_in_place(p: &Places, from: &Path, desktop: bool) -> Result<(), String> {
-        let trouble = |e: std::io::Error| format!("Could not install Nyx: {e}");
-        let (exe, new) = (p.folder.join("nyx.exe"), p.folder.join("nyx-new.exe"));
+        let trouble = |e: std::io::Error| format!("Could not install Rio: {e}");
+        let (exe, new) = (p.folder.join("rio.exe"), p.folder.join("rio-new.exe"));
         std::fs::create_dir_all(&p.folder).map_err(trouble)?;
         std::fs::copy(from, &new).map_err(trouble)?;
         // A program that is open can't be replaced, but it can be renamed.
         if exe.exists() {
-            std::fs::rename(&exe, p.folder.join(format!("nyx-old-{}.exe", std::process::id()))).map_err(trouble)?;
+            std::fs::rename(&exe, p.folder.join(format!("rio-old-{}.exe", std::process::id()))).map_err(trouble)?;
         }
         std::fs::rename(&new, &exe).map_err(trouble)?;
         for f in std::fs::read_dir(&p.folder).into_iter().flatten().flatten() {
-            if f.file_name().to_string_lossy().starts_with("nyx-old") {
+            if f.file_name().to_string_lossy().starts_with("rio-old") {
                 let _ = std::fs::remove_file(f.path());
             }
         }
 
-        // Double-clicking a .nyx file opens it.
+        // Double-clicking a .rio file opens it.
         let shown = exe.to_string_lossy();
         let (c, e) = (&p.classes, &p.entry);
-        put_text(&format!(r"{c}\.nyx"), "", "Nyx.App")?;
-        put_text(&format!(r"{c}\Nyx.App"), "", "Nyx app")?;
-        put_text(&format!(r"{c}\Nyx.App\DefaultIcon"), "", &format!("{shown},0"))?;
-        put_text(&format!(r"{c}\Nyx.App\shell\open\command"), "", &format!("\"{shown}\" \"%1\""))?;
+        put_kinds(p)?;
+        put_text(&format!(r"{c}\Rio.App"), "", "Rio app")?;
+        put_text(&format!(r"{c}\Rio.App\DefaultIcon"), "", &format!("{shown},0"))?;
+        put_text(&format!(r"{c}\Rio.App\shell\open\command"), "", &format!("\"{shown}\" \"%1\""))?;
 
         // Lets Windows remove it from Settings > Apps.
-        put_text(e, "DisplayName", "Nyx")?;
+        put_text(e, "DisplayName", "Rio")?;
         put_text(e, "DisplayVersion", env!("CARGO_PKG_VERSION"))?;
         put_text(e, "DisplayIcon", &shown)?;
         put_text(e, "Publisher", "Gustavo Coimbra")?;
@@ -303,15 +320,17 @@ pub mod install {
 
     /// The apps' data is kept.
     fn take_away(p: &Places) {
-        for key in [format!(r"{}\.nyx", p.classes), format!(r"{}\Nyx.App", p.classes), p.entry.clone()] {
-            drop_key(&key);
+        for kind in KINDS {
+            drop_key(&format!(r"{}\{kind}", p.classes));
         }
+        drop_key(&format!(r"{}\{}.App", p.classes, p.name));
+        drop_key(&p.entry);
         for link in [&p.menu, &p.desktop] {
             let _ = std::fs::remove_file(link);
         }
         // The program that is running can't be deleted, but it can leave for the temporary folder.
-        let gone = std::env::temp_dir().join(format!("nyx-removed-{}.exe", std::process::id()));
-        let _ = std::fs::rename(p.folder.join("nyx.exe"), gone);
+        let gone = std::env::temp_dir().join(format!("rio-removed-{}.exe", std::process::id()));
+        let _ = std::fs::rename(p.folder.join(format!("{}.exe", p.name.to_lowercase())), gone);
         let _ = std::fs::remove_dir_all(&p.folder);
     }
 
@@ -319,13 +338,20 @@ pub mod install {
         if !needed() {
             return Json::Null;
         }
-        let now = places().filter(|p| p.folder.join("nyx.exe").is_file()).and_then(|p| get(&p.entry, "DisplayVersion"));
+        let now = places().filter(|p| p.folder.join("rio.exe").is_file()).or_else(before).and_then(|p| get(&p.entry, "DisplayVersion"));
         json!({ "installed": now, "version": env!("CARGO_PKG_VERSION") })
     }
 
     pub fn run(desktop: bool) -> Result<(), String> {
-        let from = here().ok_or("Could not find Nyx itself.")?;
-        put_in_place(&places().ok_or("Could not find where to install Nyx.")?, &from, desktop)?;
+        let from = here().ok_or("Could not find Rio itself.")?;
+        let to = places().ok_or("Could not find where to install Rio.")?;
+        let old = before();
+        put_in_place(&to, &from, desktop)?;
+        if let Some(old) = old {
+            take_away(&old);
+            // Both share the kinds of file, which left with the old one.
+            put_kinds(&to)?;
+        }
         files_changed();
         Ok(())
     }
@@ -337,20 +363,21 @@ pub mod install {
         }
     }
 
-    /// Opens the Nyx that was just installed.
+    /// Opens the Rio that was just installed.
     pub fn open() -> Result<(), String> {
-        let exe = places().map(|p| p.folder.join("nyx.exe")).filter(|t| t.is_file()).ok_or("Nyx isn't installed yet.")?;
-        Command::new(exe).spawn().map(|_| ()).map_err(|e| format!("Could not open Nyx: {e}"))
+        let exe = places().map(|p| p.folder.join("rio.exe")).filter(|t| t.is_file()).ok_or("Rio isn't installed yet.")?;
+        Command::new(exe).spawn().map(|_| ()).map_err(|e| format!("Could not open Rio: {e}"))
     }
 
     #[test]
     fn installs_and_leaves_nothing_behind() {
-        let dir = std::env::temp_dir().join(format!("nyx-install-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rio-install-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let from = dir.join("downloaded.exe");
         std::fs::write(&from, b"program").unwrap();
-        let root = format!(r"Software\NyxTest{}", std::process::id());
+        let root = format!(r"Software\RioTest{}", std::process::id());
         let p = Places {
+            name: "Rio",
             folder: dir.join("place"),
             menu: dir.join("menu.lnk"),
             desktop: dir.join("desktop.lnk"),
@@ -362,17 +389,18 @@ pub mod install {
         // Again, over the one that is there.
         std::fs::write(&from, b"newer").unwrap();
         put_in_place(&p, &from, true).unwrap();
-        let exe = p.folder.join("nyx.exe");
+        let exe = p.folder.join("rio.exe");
         assert_eq!(std::fs::read(&exe).unwrap(), b"newer");
         assert_eq!(std::fs::read_dir(&p.folder).unwrap().count(), 1);
         assert!(p.desktop.is_file());
-        assert_eq!(get(&format!(r"{root}\Classes\Nyx.App\shell\open\command"), "").unwrap(), format!("\"{}\" \"%1\"", exe.display()));
+        assert!(KINDS.iter().all(|k| get(&format!(r"{root}\Classes\{k}"), "").as_deref() == Some("Rio.App")));
+        assert_eq!(get(&format!(r"{root}\Classes\Rio.App\shell\open\command"), "").unwrap(), format!("\"{}\" \"%1\"", exe.display()));
         assert_eq!(get(&p.entry, "DisplayVersion").as_deref(), Some(env!("CARGO_PKG_VERSION")));
         take_away(&p);
         assert!(!p.folder.exists() && !p.menu.exists() && !p.desktop.exists());
         assert!(get(&p.entry, "DisplayName").is_none());
         drop_key(&root);
-        let _ = std::fs::remove_file(std::env::temp_dir().join(format!("nyx-removed-{}.exe", std::process::id())));
+        let _ = std::fs::remove_file(std::env::temp_dir().join(format!("rio-removed-{}.exe", std::process::id())));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
@@ -387,10 +415,10 @@ pub mod install {
         Json::Null
     }
     pub fn run(_: bool) -> Result<(), String> {
-        Err("Nyx installs itself only on Windows.".into())
+        Err("Rio installs itself only on Windows.".into())
     }
     pub fn open() -> Result<(), String> {
-        Err("Nyx installs itself only on Windows.".into())
+        Err("Rio installs itself only on Windows.".into())
     }
 }
 
@@ -402,14 +430,14 @@ mod tests {
     fn a_project_name_becomes_a_file_name_that_works_anywhere() {
         assert_eq!(file_name("My shop"), "My shop");
         assert_eq!(file_name("  a/b\\c: d*?  "), "a b c d");
-        assert_eq!(file_name("..."), "My app");
-        assert_eq!(file_name("CON"), "My app");
+        assert_eq!(file_name("..."), t("My app"));
+        assert_eq!(file_name("CON"), t("My app"));
         assert_eq!(file_name("Loja \"Top\" <1>|"), "Loja Top 1");
         assert_eq!(file_name(&"x".repeat(200)).chars().count(), 60);
     }
 
     #[test]
-    fn a_new_project_starts_with_code_nyx_accepts() {
+    fn a_new_project_starts_with_code_rio_accepts() {
         for name in ["My app", "Loja \"da\" Ana\\", "Café: contas"] {
             let app = crate::lang::parse(&template(name)).unwrap_or_else(|e| panic!("{name}: {}", e.message));
             assert_eq!(app.name, name.replace(['"', '\\'], "'"));

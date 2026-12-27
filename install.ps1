@@ -1,8 +1,8 @@
-# Installs Nyx for the current user. No administrator rights needed.
-#   irm https://raw.githubusercontent.com/gustavocoimbradev/nyx/main/install.ps1 | iex
+# Installs Rio for the current user. No administrator rights needed.
+#   irm https://raw.githubusercontent.com/gustavocoimbradev/rio-lang/main/install.ps1 | iex
 
-# Nyx draws its windows with WebView2, which most Windows computers already have.
-function Test-NyxWebView {
+# Rio draws its windows with WebView2, which most Windows computers already have.
+function Test-RioWebView {
     $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
     $found = 'HKLM:\SOFTWARE\WOW6432Node', 'HKLM:\SOFTWARE', 'HKCU:\Software' | ForEach-Object {
         (Get-ItemProperty "$_\Microsoft\EdgeUpdate\Clients\$id" -ErrorAction SilentlyContinue).pv
@@ -10,15 +10,15 @@ function Test-NyxWebView {
     [bool]$found
 }
 
-function Install-NyxWebView {
+function Install-RioWebView {
     $setup = "$env:TEMP\MicrosoftEdgeWebview2Setup.exe"
     Invoke-WebRequest -UseBasicParsing 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $setup
     Start-Process $setup '/silent /install' -Wait
     Remove-Item $setup -Force -ErrorAction SilentlyContinue
 }
 
-# What the command above does: downloads Nyx and opens its installer, in the colors of its logo.
-function Start-NyxSetup {
+# What the command above does: downloads Rio and opens its installer, in the colors of its logo.
+function Start-RioSetup {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -41,21 +41,21 @@ function Start-NyxSetup {
     Write-Host ''
     if ($color) {
         Write-Host "   $indigo$amber      $([char]0x2022) $off"
-        Write-Host "   $indigo$cream   N    $off   ${bold}Nyx$off"
+        Write-Host "   $indigo$cream   R    $off   ${bold}Rio$off"
         Write-Host "   $indigo        $off   ${amber}Made for vibe coders$off"
     } else {
-        Write-Host '   Nyx'
+        Write-Host '   Rio'
         Write-Host '   Made for vibe coders'
     }
     Write-Host ''
 
-    $temp = Join-Path $env:TEMP "nyx-setup-$(Get-Random)"
-    $file = Join-Path $temp 'nyx.exe'
-    $exe = "$env:LOCALAPPDATA\Programs\Nyx\nyx.exe"
+    $temp = Join-Path $env:TEMP "rio-setup-$(Get-Random)"
+    $file = Join-Path $temp 'rio.exe'
+    $exe = "$env:LOCALAPPDATA\Programs\Rio\rio.exe"
     New-Item -ItemType Directory -Force $temp | Out-Null
     try {
-        $request = [Net.WebRequest]::Create('https://github.com/gustavocoimbradev/nyx/releases/latest/download/nyx.exe')
-        $request.UserAgent = 'Nyx setup'
+        $request = [Net.WebRequest]::Create('https://github.com/gustavocoimbradev/rio-lang/releases/latest/download/rio.exe')
+        $request.UserAgent = 'Rio setup'
         $answer = $request.GetResponse()
         $total = $answer.ContentLength
         $in = $answer.GetResponseStream()
@@ -81,25 +81,25 @@ function Start-NyxSetup {
         }
         Write-Host -NoNewline ("`r" + (' ' * 60) + "`r")
         $version = (Get-Item $file).VersionInfo.ProductVersion
-        & $step "Downloaded Nyx $version"
+        & $step "Downloaded Rio $version"
 
-        if (-not (Test-NyxWebView)) {
+        if (-not (Test-RioWebView)) {
             Write-Host -NoNewline '   Getting Microsoft WebView2, which draws the windows...'
-            Install-NyxWebView
+            Install-RioWebView
             Write-Host -NoNewline ("`r" + (' ' * 60) + "`r")
             & $step 'Microsoft WebView2 is ready'
         }
 
         $before = if (Test-Path $exe) { (Get-Item $exe).LastWriteTimeUtc } else { $null }
         Write-Host "   ${bold}The installer is open.$off Click Install in its window."
-        # Only the installer itself is waited for, not the Nyx it opens at the end.
+        # Only the installer itself is waited for, not the Rio it opens at the end.
         (Start-Process $file '--install' -PassThru).WaitForExit()
 
         $now = if (Test-Path $exe) { (Get-Item $exe).LastWriteTimeUtc } else { $null }
         if ($now -and $now -ne $before) {
-            & $step "Nyx $version is installed. It is in the Start menu, and .nyx files open with a double-click."
+            & $step "Rio $version is installed. It is in the Start menu, and .rio files open with a double-click."
         } else {
-            Write-Host "   ${soft}Nyx wasn't installed. Run the command again whenever you want.$off"
+            Write-Host "   ${soft}Rio wasn't installed. Run the command again whenever you want.$off"
         }
     } finally {
         Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
@@ -107,4 +107,4 @@ function Start-NyxSetup {
     Write-Host ''
 }
 
-try { Start-NyxSetup } catch { Write-Host "   Nyx could not be installed: $($_.Exception.Message)" -ForegroundColor Red }
+try { Start-RioSetup } catch { Write-Host "   Rio could not be installed: $($_.Exception.Message)" -ForegroundColor Red }

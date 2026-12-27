@@ -1,4 +1,4 @@
-//! The app's own window on Windows. The page talks to Nyx directly, without a network port.
+//! The app's own window on Windows. The page talks to Rio directly, without a network port.
 
 use crate::program;
 use crate::server::{self, Opened};
@@ -21,11 +21,11 @@ enum News {
 }
 
 pub fn problem(text: &str) {
-    rfd::MessageDialog::new().set_title("Nyx").set_level(rfd::MessageLevel::Error).set_description(text).show();
+    rfd::MessageDialog::new().set_title("Rio").set_level(rfd::MessageLevel::Error).set_description(text).show();
 }
 
 pub fn pick_app() -> Option<PathBuf> {
-    rfd::FileDialog::new().set_title(t("Open an app")).add_filter(t("Nyx app"), &["nyx"]).pick_file()
+    rfd::FileDialog::new().set_title(t("Open an app")).add_filter(t("Rio app"), &["rio", "nyx"]).pick_file()
 }
 
 fn safe_name(title: &str) -> String {
@@ -34,8 +34,8 @@ fn safe_name(title: &str) -> String {
 
 /// Everything about this program, ready to be written with an app inside.
 fn build_program(opened: &Mutex<Opened>) -> Result<Vec<u8>, String> {
-    let nyx = std::env::current_exe().and_then(std::fs::read).map_err(|e| with("Could not read Nyx: {}", e))?;
-    Ok(program::build(&nyx, &lock(opened).to_share()?))
+    let rio = std::env::current_exe().and_then(std::fs::read).map_err(|e| with("Could not read Rio: {}", e))?;
+    Ok(program::build(&rio, &lock(opened).to_share()?))
 }
 
 const ROOMY: LogicalSize<f64> = LogicalSize::new(1180.0, 760.0);
@@ -77,7 +77,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
     let page = WebViewBuilder::new_with_web_context(&mut context)
         .with_background_color(back)
         // Each request has its own thread, so waiting for the internet doesn't stop the window.
-        .with_asynchronous_custom_protocol("nyx".into(), move |_, req, answer| {
+        .with_asynchronous_custom_protocol("rio".into(), move |_, req, answer| {
             let opened = for_page.clone();
             std::thread::spawn(move || {
                 let (head, body) = req.into_parts();
@@ -105,16 +105,16 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
             }
         })
         // The window only ever shows the app.
-        .with_navigation_handler(|url| url.starts_with("http://nyx.localhost") || url.starts_with("nyx://"))
+        .with_navigation_handler(|url| url.starts_with("http://rio.localhost") || url.starts_with("rio://"))
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
         .with_browser_accelerator_keys(false)
         .with_devtools(false)
         // The browser inside must not offer to remember what is typed, like passwords.
         .with_general_autofill_enabled(false)
         .with_hotkeys_zoom(true)
-        .with_url("nyx://localhost/")
+        .with_url("rio://localhost/")
         .build(&window)
-        .map_err(|e| format!("{}\n\n{e}", t("Could not draw the window. Nyx needs Microsoft Edge WebView2.")))?;
+        .map_err(|e| format!("{}\n\n{e}", t("Could not draw the window. Rio needs Microsoft Edge WebView2.")))?;
 
     let mut zoom = 1.0_f64;
     let mut maximized = false;
@@ -189,8 +189,8 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
                             .set_title(t("Save a copy of your data"))
-                            .add_filter(t("Nyx data"), &["nyxdata"])
-                            .set_file_name(format!("{name} {day}.nyxdata"))
+                            .add_filter(t("Rio data"), &["riodata"])
+                            .set_file_name(format!("{name} {day}.riodata"))
                             .save_file();
                         if let Some(file) = file {
                             match std::fs::write(&file, copy) {
@@ -221,7 +221,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
                             .set_title(t("Restore a copy of your data"))
-                            .add_filter(t("Nyx data"), &["nyxdata"])
+                            .add_filter(t("Rio data"), &["riodata", "nyxdata"])
                             .pick_file();
                         if let Some(file) = file {
                             match std::fs::read(&file) {

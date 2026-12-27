@@ -297,7 +297,7 @@ div.card, div.card:hover { border-color: var(--line); }
 #chat { display: flex; flex-direction: column; gap: 8px; }
 .said { flex: none; min-width: 0; max-width: 88%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 14px; }
 .said.me { align-self: flex-end; background: var(--logo); color: var(--logo-ink); border-bottom-right-radius: 4px; }
-.said.nyx { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.said.rio { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 .said.bad { color: var(--danger); }
 .said small { display: block; margin-top: 4px; color: var(--soft); font-size: 13px; }
 .said .link { text-decoration: underline; padding: 0; }

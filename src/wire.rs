@@ -23,7 +23,7 @@ fn agent(seconds: f64, family: IpFamily) -> ureq::Agent {
         .max_redirects(0)
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs_f64(seconds)))
-        .user_agent("nyx")
+        .user_agent("rio")
         .ip_family(family)
         .build()
         .into()

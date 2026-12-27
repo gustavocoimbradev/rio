@@ -1,4 +1,4 @@
-//! Programs to share: a copy of Nyx with an app written at its end.
+//! Programs to share: a copy of Rio with an app written at its end.
 //!
 //! Layout: the program, the app, its length in 8 bytes and the mark. The app is JSON with
 //! its id, its code and its pictures.
@@ -10,7 +10,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
-const MARK: &[u8; 8] = b"NYX-APP2";
+const MARK: &[u8; 8] = b"RIO-APP2";
 const TAIL: u64 = 16;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -53,9 +53,9 @@ pub fn embedded(program: &Path) -> Option<Bundle> {
 }
 
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
-/// Joins Nyx and an app in one program. The person's data is not part of it.
-pub fn build(nyx: &[u8], app: &Bundle) -> Vec<u8> {
-    let mut out = nyx.to_vec();
+/// Joins Rio and an app in one program. The person's data is not part of it.
+pub fn build(rio: &[u8], app: &Bundle) -> Vec<u8> {
+    let mut out = rio.to_vec();
     let app = app.write();
     out.extend_from_slice(&app);
     out.extend_from_slice(&(app.len() as u64).to_le_bytes());

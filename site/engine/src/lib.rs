@@ -1,4 +1,4 @@
-//! Nyx in a web page. The language, the calculations and the screens are the same files the
+//! Rio in a web page. The language, the calculations and the screens are the same files the
 //! program uses. Only what depends on a computer is different: here the data lives in memory.
 #![allow(dead_code)]
 
@@ -51,11 +51,11 @@ fn start(source: &str, again: bool) -> Result<Arc<Session>, String> {
         let text = source.lines().nth(e.line.saturating_sub(1)).unwrap_or("").trim();
         let help = help::Problem::new(e.line, &e.message, false);
         let why = if help.why.is_empty() { String::new() } else { format!("\n\n{}\n\n{}", help.why, help.example) };
-        format!("app.nyx, line {}: {}\n\n  {text}{why}", e.line, e.message)
+        format!("app.rio, line {}: {}\n\n  {text}{why}", e.line, e.message)
     })?;
-    let (folder, tag) = (PathBuf::from("nyx"), vault::Tag::default());
+    let (folder, tag) = (PathBuf::from("rio"), vault::Tag::default());
     match again {
-        true => Session::again(folder, app, tag, Path::new("nyx/data"), Some(vault::new_key()?)),
+        true => Session::again(folder, app, tag, Path::new("rio/data"), Some(vault::new_key()?)),
         false => Session::start(folder, app, tag),
     }
 }
@@ -91,8 +91,8 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
         run::QUICK.store(true, Ordering::Relaxed);
         store::clear();
         *opened = None;
-        let said = help::report(&text(&b, "source")?.replace("\r\n", "\n"), "app.nyx", |app| {
-            Session::start(PathBuf::from("nyx"), app, vault::Tag::default()).map(|s| help::attempt(&s))
+        let said = help::report(&text(&b, "source")?.replace("\r\n", "\n"), "app.rio", |app| {
+            Session::start(PathBuf::from("rio"), app, vault::Tag::default()).map(|s| help::attempt(&s))
         });
         store::clear();
         return Ok(said);
@@ -110,7 +110,7 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
     }
     let o = opened.as_mut().ok_or("Nothing is open.")?;
     match path {
-        "/api/source" => return Ok(json!({ "source": o.source, "revision": home::fingerprint(&o.source), "name": "app.nyx" })),
+        "/api/source" => return Ok(json!({ "source": o.source, "revision": home::fingerprint(&o.source), "name": "app.rio" })),
         "/api/draft" => {
             let source = text(&b, "source")?;
             if let Err(e) = lang::parse(&source) {
@@ -135,9 +135,9 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
             let logs: Vec<Json> = lock(&s.logs).iter().filter(|l| l.0 > seen).map(|l| json!([l.0, l.1])).collect();
             return Ok(json!({ "changes": s.changes.load(Ordering::Relaxed), "log": logs }));
         }
-        "/api/secret" => return Err("The playground doesn't take keys. Install Nyx to use this app with your own.".into()),
+        "/api/secret" => return Err("The playground doesn't take keys. Install Rio to use this app with your own.".into()),
         "/api/state" | "/api/permit" | "/api/delete" | "/api/save" | "/api/use" | "/api/click" | "/api/visit" => {}
-        _ => return Err("This works only in the installed Nyx.".into()),
+        _ => return Err("This works only in the installed Rio.".into()),
     }
     let mut j = match &o.session {
         Err(problem) => json!({ "problem": problem }),

@@ -1,4 +1,4 @@
-//! Lets Nyx be a single file. Microsoft's small WebView2 loader is normally a DLL that must sit
+//! Lets Rio be a single file. Microsoft's small WebView2 loader is normally a DLL that must sit
 //! next to the program. Here it travels inside the program and is loaded when first needed.
 
 #![allow(non_snake_case, non_upper_case_globals)]
@@ -20,7 +20,7 @@ fn module() -> Option<usize> {
     static MODULE: OnceLock<Option<usize>> = OnceLock::new();
     *MODULE.get_or_init(|| {
         let path = crate::home::folder().ok()?.join("WebView2Loader.dll");
-        // Never load a file that isn't exactly the one that came with Nyx.
+        // Never load a file that isn't exactly the one that came with Rio.
         if std::fs::read(&path).ok().as_deref() != Some(LOADER) {
             std::fs::write(&path, LOADER).ok()?;
         }

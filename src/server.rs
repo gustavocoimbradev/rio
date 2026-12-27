@@ -35,8 +35,8 @@ const FILES: [(&str, &str, &str); 10] = [
     ("/hub.js", SCRIPT, include_str!("ui/hub.js")),
 ];
 const SCRIPT: &str = "text/javascript; charset=utf-8";
-const ICON: &str = include_str!("../assets/nyx.svg");
-const SITE: &str = "https://gustavocoimbradev.github.io/nyx/";
+const ICON: &str = include_str!("../assets/rio.svg");
+const SITE: &str = "https://gustavocoimbradev.github.io/rio-lang/";
 const LIMIT: u64 = 20_000_000;
 const FILE_LIMIT: u64 = 500_000_000;
 
@@ -78,7 +78,7 @@ impl Opened {
         Ok(o)
     }
 
-    /// Nyx with no app open.
+    /// Rio with no app open.
     pub fn hub() -> Opened {
         let mut o = Opened::empty(PathBuf::new(), String::new(), None);
         o.hub = true;
@@ -89,7 +89,7 @@ impl Opened {
         self.hub
     }
 
-    /// Opening on the screen that offers to install Nyx.
+    /// Opening on the screen that offers to install Rio.
     #[cfg_attr(not(windows), allow(dead_code))]
     pub fn installing(&self) -> bool {
         self.hub && hub::install::needed()
@@ -271,7 +271,7 @@ impl Opened {
     }
 
     pub fn name(&self) -> String {
-        self.session.as_ref().map_or_else(|_| "Nyx".into(), |s| s.app.name.clone())
+        self.session.as_ref().map_or_else(|_| "Rio".into(), |s| s.app.name.clone())
     }
     pub fn session(&self) -> Result<Arc<Session>, String> {
         self.session.clone()
@@ -368,7 +368,7 @@ fn answer(req: &mut Request, port: u16, opened: &Mutex<Opened>) -> Reply {
     if !local.iter().any(|l| l == ask.header("Host")) {
         return error(403, "Open the app at its localhost address.");
     }
-    if !ask.get && (*req.method() != Method::Post || ask.header("X-Nyx").is_empty()) {
+    if !ask.get && (*req.method() != Method::Post || ask.header("X-Rio").is_empty()) {
         return error(403, "This request did not come from the app.");
     }
     let large = ask.path.starts_with("/api/upload") || ask.path == "/api/parcel";
@@ -384,7 +384,7 @@ fn answer(req: &mut Request, port: u16, opened: &Mutex<Opened>) -> Reply {
 /// Everything the page can ask for.
 pub fn respond(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
     let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| deep(|| route(opened, ask))));
-    done.unwrap_or_else(|_| error(500, "Nyx had a problem with this. Your data is safe."))
+    done.unwrap_or_else(|_| error(500, "Rio had a problem with this. Your data is safe."))
 }
 
 fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
@@ -494,14 +494,14 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
     }
 }
 
-/// Choosing, creating and closing projects, and installing Nyx. The page reloads after these.
+/// Choosing, creating and closing projects, and installing Rio. The page reloads after these.
 fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
     let text = |n: &str| b[n].as_str().ok_or_else(|| "Something is missing in this request.".to_string());
     if lock(opened).bundle.is_some() {
         return Err("This is a program with one app inside.".into());
     }
     if hub::install::needed() && !matches!(what, "install" | "launch") {
-        return Err("Install Nyx to use it.".into());
+        return Err("Install Rio to use it.".into());
     }
     match what {
         "new" => {
@@ -511,7 +511,7 @@ fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
             *lock(opened) = o;
         }
         "open" => {
-            let file = hub::known(text("file")?).ok_or("Nyx doesn't know this project. Use Open to find it.")?;
+            let file = hub::known(text("file")?).ok_or("Rio doesn't know this project. Use Open to find it.")?;
             if !file.is_file() {
                 return Err(format!("{} isn't there anymore.", file.display()));
             }
@@ -521,7 +521,7 @@ fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
         "close" => *lock(opened) = Opened::hub(),
         "install" => hub::install::run(b["desktop"] == true)?,
         "launch" => hub::install::open()?,
-        _ => return Err("Nyx doesn't know this request.".into()),
+        _ => return Err("Rio doesn't know this request.".into()),
     }
     Ok(json!({ "done": true }))
 }
@@ -555,7 +555,7 @@ fn assistant(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, Strin
         "follow" => return ai::follow(number()?, b["seen"].as_u64().unwrap_or(0) as usize, b["round"].as_u64().unwrap_or(0)),
         "warm" => ai::warm(text("model")?)?,
         "stop" => ai::stop(number()?),
-        _ => return Err("Nyx doesn't know this request.".into()),
+        _ => return Err("Rio doesn't know this request.".into()),
     }
     Ok(ai::state())
 }

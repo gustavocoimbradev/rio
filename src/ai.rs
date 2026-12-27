@@ -1,7 +1,7 @@
 //! The assistant in the editor: a small language model that runs on this computer.
 //!
 //! Nothing here leaves the computer. The model and the engine that runs it are downloaded once,
-//! only when the person asks, and are used only if they are exactly the files Nyx expects.
+//! only when the person asks, and are used only if they are exactly the files Rio expects.
 //! The engine is llama.cpp, running as a separate program that only this one can talk to.
 
 use crate::home;
@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 /// What the model is told before every request.
 pub const GUIDE: &str = include_str!("ai.md");
 
-/// A file Nyx downloads: where it is, how large, and the fingerprint it must have.
+/// A file Rio downloads: where it is, how large, and the fingerprint it must have.
 pub struct Download {
     pub file: &'static str,
     pub url: &'static str,
@@ -84,7 +84,7 @@ pub const MODELS: [Model; 3] = [
 #[cfg(all(windows, target_arch = "x86_64"))]
 const ENGINE: Option<Download> = Some(Download {
     file: "nyx-ai-engine.exe",
-    url: "https://github.com/gustavocoimbradev/nyx/releases/download/ai-engine-1/nyx-ai-engine.exe",
+    url: "https://github.com/gustavocoimbradev/rio-lang/releases/download/ai-engine-1/nyx-ai-engine.exe",
     sha256: "a645b2988911138e1c456ecde58a2780e53949117f30238a3bf53963385a0fd9",
     size: 19_670_016,
 });
@@ -118,9 +118,9 @@ fn model(id: &str) -> Result<&'static Model, String> {
     MODELS.iter().find(|m| m.id == id).ok_or_else(|| "There is no such model.".to_string())
 }
 
-/// An engine that is already on the computer, for the systems Nyx has no engine of its own for.
+/// An engine that is already on the computer, for the systems Rio has no engine of its own for.
 fn local_engine() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("NYX_AI_ENGINE").map(PathBuf::from).filter(|p| p.is_file()) {
+    if let Some(p) = std::env::var_os("RIO_AI_ENGINE").map(PathBuf::from).filter(|p| p.is_file()) {
         return Some(p);
     }
     if ENGINE.is_some() {
@@ -136,7 +136,7 @@ fn unsupported() -> Option<String> {
         return None;
     }
     if ENGINE.is_none() {
-        return Some("The assistant comes with Nyx for Windows. On this system it works when llama-server is installed.".into());
+        return Some("The assistant comes with Rio for Windows. On this system it works when llama-server is installed.".into());
     }
     #[cfg(target_arch = "x86_64")]
     if !(std::arch::is_x86_feature_detected!("avx2")
@@ -195,7 +195,7 @@ fn fingerprint(file: &Path) -> std::io::Result<String> {
 
 /// Where a file comes from. Tests point it at a server of their own: the fingerprint is checked anyway.
 fn address(get: &Download) -> String {
-    match std::env::var("NYX_AI_SOURCE") {
+    match std::env::var("RIO_AI_SOURCE") {
         Ok(base) if !base.is_empty() => format!("{}/{}", base.trim_end_matches('/'), get.file),
         _ => get.url.to_string(),
     }
@@ -209,7 +209,7 @@ fn web(seconds: u64) -> ureq::Agent {
         .max_redirects(8)
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs(seconds)))
-        .user_agent("nyx")
+        .user_agent("rio")
         .build()
         .into()
 }
@@ -445,13 +445,13 @@ struct Ai {
 static AI: LazyLock<Mutex<Ai>> = LazyLock::new(|| Mutex::new(Ai::default()));
 static ENGINE_COMING: Mutex<()> = Mutex::new(());
 
-/// Stops the engine. Called when Nyx closes.
+/// Stops the engine. Called when Rio closes.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn shutdown() {
     lock(&AI).running = None;
 }
 
-/// The engine as a program to run, only if it is the file Nyx expects.
+/// The engine as a program to run, only if it is the file Rio expects.
 fn engine() -> Result<PathBuf, String> {
     if let Some(p) = local_engine() {
         return Ok(p);
@@ -472,13 +472,13 @@ fn untouched(get: &Download, file: PathBuf) -> Result<PathBuf, String> {
     Ok(file)
 }
 
-/// The engine dies with Nyx, however Nyx ends.
+/// The engine dies with Rio, however Rio ends.
 #[cfg(windows)]
 fn tie(child: &Child) {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::System::JobObjects::*;
     static JOB: LazyLock<usize> = LazyLock::new(|| {
-        // SAFETY: no name and no special security. The handle is kept until Nyx ends, on purpose.
+        // SAFETY: no name and no special security. The handle is kept until Rio ends, on purpose.
         let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
         if !job.is_null() {
             // SAFETY: the structure is ours and zeroed, and its size is given.
@@ -498,7 +498,7 @@ fn tie(child: &Child) {
 #[cfg(not(windows))]
 fn tie(_: &Child) {}
 
-/// Starts the engine so that it ends when Nyx does.
+/// Starts the engine so that it ends when Rio does.
 #[cfg(target_os = "linux")]
 fn spawn(mut cmd: Command) -> std::io::Result<Child> {
     use std::os::unix::process::CommandExt;
@@ -662,7 +662,7 @@ fn complete(answer: &str) -> bool {
 }
 
 fn request(source: &str, text: &str) -> String {
-    format!("This is the app now:\n```nyx\n{}\n```\n\n{}", source.trim_end(), text.trim())
+    format!("This is the app now:\n```rio\n{}\n```\n\n{}", source.trim_end(), text.trim())
 }
 
 /// What the engine is asked: the guide, a little of what was said before, the app and the request.
@@ -755,7 +755,7 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
     let (port, key) = start(m, job)?;
     // Code that doesn't work yet, like one left from another request, goes with what is wrong in it.
     let text = match lang::parse(source) {
-        Err(e) if !source.trim().is_empty() => format!("{text}\n\n(Nyx refuses the file as it is now. Line {}: {} Fix that too.)", e.line, e.message),
+        Err(e) if !source.trim().is_empty() => format!("{text}\n\n(Rio refuses the file as it is now. Line {}: {} Fix that too.)", e.line, e.message),
         _ => text.to_string(),
     };
     let mut all = messages(source, &text, before);
@@ -816,14 +816,14 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
                 all.truncate(asked);
                 all.push(json!({ "role": "assistant", "content": answer }));
                 all.push(json!({ "role": "user", "content": format!(
-                    "Nyx refused that file. Line {}: {}{hint}\n\n  {line}\n\nFix it using only what the guide describes, and send the complete file again.", e.line, e.message) }));
+                    "Rio refused that file. Line {}: {}{hint}\n\n  {line}\n\nFix it using only what the guide describes, and send the complete file again.", e.line, e.message) }));
             }
         }
     }
     if let Some(good) = good {
         return Ok(good);
     }
-    Ok(json!({ "problem": format!("Almost: Nyx didn't accept one part of the code. {last}"), "source": kept }))
+    Ok(json!({ "problem": format!("Almost: Rio didn't accept one part of the code. {last}"), "source": kept }))
 }
 
 /// Starts a request and gives the number to follow it with.
@@ -913,8 +913,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_guide_teaches_code_nyx_accepts() {
-        let blocks: Vec<&str> = GUIDE.split("```nyx\n").skip(1).filter_map(|b| b.split("\n```").next()).collect();
+    fn the_guide_teaches_code_rio_accepts() {
+        let blocks: Vec<&str> = GUIDE.split("```rio\n").skip(1).filter_map(|b| b.split("\n```").next()).collect();
         assert!(blocks.len() >= 5, "the guide lost its examples");
         // The other blocks show one part of a file.
         let whole: Vec<&&str> = blocks.iter().filter(|b| b.starts_with("app ") && b.contains("\nscreen ")).collect();
@@ -928,17 +928,17 @@ mod tests {
 
     #[test]
     fn an_answer_is_split_into_code_and_words() {
-        let (code, note) = split("```nyx\napp \"A\"\n\nscreen \"Home\"\n  title: \"A\"\n```\n\nAdicionei o campo.");
+        let (code, note) = split("```rio\napp \"A\"\n\nscreen \"Home\"\n  title: \"A\"\n```\n\nAdicionei o campo.");
         assert_eq!(code.as_deref(), Some("app \"A\"\n\nscreen \"Home\"\n  title: \"A\"\n"));
         assert_eq!(note, "Adicionei o campo.");
         // Words before the code count when there are none after.
         let (code, note) = split("Here it is:\n```\napp \"A\"\n```");
         assert_eq!((code.as_deref(), note.as_str()), (Some("app \"A\"\n"), "Here it is:"));
         // Said twice, as small models do: only the first counts.
-        let (code, note) = split("```nyx\napp \"A\"\n```\nDone.\n\n```nyx\napp \"B\"\n```\nDone again.");
+        let (code, note) = split("```rio\napp \"A\"\n```\nDone.\n\n```rio\napp \"B\"\n```\nDone again.");
         assert_eq!((code.as_deref(), note.as_str()), (Some("app \"A\"\n"), "Done."));
         // A block that never closed is not code.
-        assert_eq!(split("```nyx\napp \"A\"\nscreen"), (None, String::new()));
+        assert_eq!(split("```rio\napp \"A\"\nscreen"), (None, String::new()));
         assert_eq!(split("  Use `count(task)`.  "), (None, "Use `count(task)`.".to_string()));
     }
 
@@ -955,11 +955,11 @@ mod tests {
 
     #[test]
     fn writing_stops_when_the_answer_is_whole() {
-        assert!(!complete("```nyx\napp \"A\"\n"));
-        assert!(!complete("```nyx\napp \"A\"\n```"));
-        assert!(!complete("```nyx\napp \"A\"\n```\n\nI added"));
-        assert!(complete("```nyx\napp \"A\"\n```\n\nI added it.\n\nAlso"));
-        assert!(complete("```nyx\napp \"A\"\n```\nDone.\n```nyx"));
+        assert!(!complete("```rio\napp \"A\"\n"));
+        assert!(!complete("```rio\napp \"A\"\n```"));
+        assert!(!complete("```rio\napp \"A\"\n```\n\nI added"));
+        assert!(complete("```rio\napp \"A\"\n```\n\nI added it.\n\nAlso"));
+        assert!(complete("```rio\napp \"A\"\n```\nDone.\n```rio"));
     }
 
     #[test]
@@ -969,7 +969,7 @@ mod tests {
         assert_eq!(all.len(), 8);
         assert_eq!(all[0]["content"], GUIDE);
         assert_eq!(all[1]["content"], "ask 3");
-        assert_eq!(all[7]["content"], "This is the app now:\n```nyx\napp \"A\"\n```\n\nadd a field");
+        assert_eq!(all[7]["content"], "This is the app now:\n```rio\napp \"A\"\n```\n\nadd a field");
     }
 
     /// A server that gives a file in pieces, like the ones the models come from.
@@ -1002,7 +1002,7 @@ mod tests {
 
     #[test]
     fn a_download_is_kept_only_when_it_is_the_file_expected() {
-        let dir = std::env::temp_dir().join(format!("nyx-ai-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rio-ai-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let bytes: Vec<u8> = (0..300_000u32).map(|n| (n % 251) as u8).collect();
         let sha = leaked(hex(&Sha256::digest(&bytes)));

@@ -115,19 +115,19 @@ function askFor(title, note, fields, yes, run, extra) {
   d.showModal();
   f.querySelector("input")?.focus();
 }
-const trouble = e => e instanceof TypeError ? t("Nyx is not running. Start it again.") : told(e.message);
+const trouble = e => e instanceof TypeError ? t("Rio is not running. Start it again.") : told(e.message);
 let asked = 0, drawn = 0, busy = 0;
-/** Sends something to Nyx and gets what it answers. */
+/** Sends something to Rio and gets what it answers. */
 async function send(path, body, headers = {}) {
   const raw = body instanceof Blob;
   const res = await fetch(path, { method: "POST", body: raw ? body : JSON.stringify(body ?? {}),
-    headers: { "X-Nyx": "1", ...(raw && body.type && { "Content-Type": body.type }), ...headers } });
+    headers: { "X-Rio": "1", ...(raw && body.type && { "Content-Type": body.type }), ...headers } });
   if (res.headers.get("Content-Type")?.startsWith("application/json")) {
     const json = await res.json();
     if (json.error) throw new Error(json.error);
     return json;
   }
-  if (!res.ok) throw new Error("Nyx had a problem with this.");
+  if (!res.ok) throw new Error("Rio had a problem with this.");
   return res.blob();
 }
 /** Does something and draws the app as it became. */
@@ -210,7 +210,7 @@ const tell = what => window.ipc.postMessage(what);
 document.body.classList.toggle("native", native);
 
 // ---- copies, passwords, keys and permissions
-const LOST = t("Write it down somewhere safe. Nyx doesn't keep it, and without it nobody can recover what it protects.");
+const LOST = t("Write it down somewhere safe. Rio doesn't keep it, and without it nobody can recover what it protects.");
 function twice(v) {
   if (v.password === v.again) return true;
   complain(t("The two passwords aren't the same."));
@@ -222,7 +222,7 @@ function saveCopy() {
       try {
         const made = await send("/api/export", { password: v.password }, { "X-Window": native ? "1" : "0" });
         if (native) tell("export");
-        else download(made, `${S.app} ${today()}.nyxdata`);
+        else download(made, `${S.app} ${today()}.riodata`);
         return true;
       } catch (e) { complain(trouble(e)); }
     });
@@ -232,7 +232,7 @@ async function restore() {
   if (native) tell("restore");
   else $("file").click();
 }
-/** The copy is already with Nyx. Only its password is missing. */
+/** The copy is already with Rio. Only its password is missing. */
 function openCopy() {
   askFor(t("Open the copy"), null, [["password", t("Password of the copy")]], t("Restore"), async v => {
     const ok = await call("/api/import", v);
@@ -311,7 +311,7 @@ function about() {
   const d = $("dialog");
   d.replaceChildren(
     el("div", { class: "about" }, el("img", { src: "/icon.svg", alt: "" }),
-      el("div", {}, el("h2", {}, "Nyx"), el("p", { class: "hub-slogan" }, "Made for vibe coders"))),
+      el("div", {}, el("h2", {}, "Rio"), el("p", { class: "hub-slogan" }, "Made for vibe coders"))),
     el("p", { class: "about-lead" }, t("Your ideas, running as apps.")),
     el("p", {}, t("Say what you need and watch it become a real app: a CRM, a budget, a planner, anything you can describe. No setup, no servers, no subscriptions.")),
     el("p", {}, t("Everything runs on your computer. Your data is encrypted, stays with you and works offline.")),
@@ -356,7 +356,7 @@ const MENUS = {
     native && ["Zoom out", () => tell("zoom:out"), "Ctrl −"],
     native && ["Actual size", () => tell("zoom:reset")],
   ],
-  Help: () => [["Website", () => call("/api/site", {})], ["About Nyx", about]],
+  Help: () => [["Website", () => call("/api/site", {})], ["About Rio", about]],
 };
 /** Changes the language of the window, which is drawn again. */
 async function speak(id) {
@@ -446,10 +446,10 @@ if (native) {
 }
 
 function problem() {
-  document.title = "Nyx";
+  document.title = "Rio";
   $("name").textContent = t("This app has a problem");
   $("main").replaceChildren(el("div", { class: "choose" },
-    el("p", {}, t("Nyx could not open the app. Your data is safe."), !S.program && ` ${t("Fix it in Code. This window updates when the file is fixed.")}`),
+    el("p", {}, t("Rio could not open the app. Your data is safe."), !S.program && ` ${t("Fix it in Code. This window updates when the file is fixed.")}`),
     ...(([where, line, why, ...example]) => [el("pre", {}, told([where, line].filter(Boolean).join("\n\n"))),
       why && el("p", {}, told(why)), why && el("p", { class: "note" }, t("Like this")), why && el("pre", {}, example.join("\n\n"))])(S.problem.split("\n\n")),
     el("button", { class: "main-button", onclick: async e => {
@@ -468,7 +468,7 @@ function draw() {
   motion.enter(S.hub ? $("main").firstElementChild.children : $("main").children, S.hub ? { y: 16, step: 60, duration: 620 } : {});
 }
 function drawPlace() {
-  if (native) tell(`title:${S.app ?? "Nyx"}`);
+  if (native) tell(`title:${S.app ?? "Rio"}`);
   const tabs = (S.screens ?? []).map((s, i) => [s, i]).filter(([s]) => !s.hidden);
   $("tabs").hidden = tabs.length < 2;
   $("main").removeAttribute("class");

@@ -33,7 +33,7 @@ pub fn new_key() -> Result<Key, String> {
 /// A key to give to other programs, as text.
 pub fn new_token() -> Result<String, String> {
     let b: [u8; 32] = random()?;
-    Ok(format!("nyx_{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b)))
+    Ok(format!("rio_{}", base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b)))
 }
 
 // ---------------------------------------------------------------- passwords
@@ -105,6 +105,7 @@ pub fn check_password(password: &str, hash: &str) -> bool {
 
 // ---------------------------------------------------------------- copies to take elsewhere
 
+/// This mark, and the ones that lock the keys, keep the first name of Rio, Nyx: data made then still opens.
 const COPY: &[u8; 8] = b"NYXCOPY1";
 const HEAD: usize = 8 + 12 + 16;
 
@@ -125,7 +126,7 @@ pub fn open_copy(file: &[u8], password: &str) -> Result<Zeroizing<Vec<u8>>, Stri
     if file.starts_with(b"SQLite format 3") {
         return Err("This copy was made by an old version, without a password, and is no longer accepted.".into());
     }
-    let (head, sealed) = file.split_at_checked(HEAD).filter(|(h, _)| h.starts_with(COPY)).ok_or("This file is not a copy of Nyx data.")?;
+    let (head, sealed) = file.split_at_checked(HEAD).filter(|(h, _)| h.starts_with(COPY)).ok_or("This file is not a copy of Rio data.")?;
     let n = |i: usize| u32::from_le_bytes(head[i..i + 4].try_into().expect("four bytes"));
     let key = stretch(password, &head[20..], (n(8), n(12), n(16)))?;
     unseal(&key, sealed, head).ok_or_else(|| "Wrong password, or the file is damaged.".into())

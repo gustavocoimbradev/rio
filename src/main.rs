@@ -32,11 +32,11 @@ use lang::{App, Kind};
 use std::path::Path;
 use std::process::{exit, Command, Stdio};
 
-const HELP: &str = "Nyx: describe a personal app in one file and run it on your computer.
+const HELP: &str = "Rio: describe a personal app in one file and run it on your computer.
 
-  nyx                   create an app or open one
-  nyx crm.nyx           open the app
-  nyx check crm.nyx     find every mistake, and try the app with sample records
+  rio                   create an app or open one
+  rio crm.rio           open the app
+  rio check crm.rio     find every mistake, and try the app with sample records
 
   --json                with check, answer as JSON
   --no-open             only serve the app, to open it in a browser
@@ -48,7 +48,7 @@ fn stop(message: &str) -> ! {
     exit(1)
 }
 
-/// Lets `nyx check` write to the terminal it was typed in.
+/// Lets `rio check` write to the terminal it was typed in.
 #[cfg(windows)]
 fn join_terminal() {
     #[link(name = "kernel32")]
@@ -105,10 +105,10 @@ fn main() {
         let source = std::fs::read_to_string(path).unwrap_or_else(|e| stop(&format!("Could not read {file}: {e}")));
         return look_over(path, &server::clean(&source), json);
     }
-    // With no file, Nyx opens on its own: a place to create an app or open one.
+    // With no file, Rio opens on its own: a place to create an app or open one.
     let loose = hub::install::needed();
     if loose && !open {
-        stop("Install Nyx to use it: open nyx.exe.");
+        stop("Install Rio to use it: open rio.exe.");
     }
     let opened = if files.is_empty() || loose { Ok(server::Opened::hub()) } else { server::Opened::new(path.to_path_buf()) };
 
@@ -164,7 +164,7 @@ fn show(opened: Result<server::Opened, String>, loose: bool) {
 fn look_over(path: &Path, source: &str, json: bool) {
     run::QUICK.store(true, std::sync::atomic::Ordering::Relaxed);
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let folder = std::env::temp_dir().join(format!("nyx-check-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("rio-check-{}", std::process::id()));
     let said = session::deep(|| {
         help::report(source, &name, |app| {
             std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;

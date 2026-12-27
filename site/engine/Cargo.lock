@@ -315,22 +315,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "nyx-web"
-version = "0.0.0"
-dependencies = [
- "argon2",
- "base64",
- "chrono",
- "getrandom 0.3.4",
- "hmac",
- "http",
- "serde_json",
- "sha2",
- "uuid",
- "zeroize",
-]
-
-[[package]]
 name = "password-hash"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -382,6 +366,22 @@ name = "rand_core"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
+
+[[package]]
+name = "rio-web"
+version = "0.0.0"
+dependencies = [
+ "argon2",
+ "base64",
+ "chrono",
+ "getrandom 0.3.4",
+ "hmac",
+ "http",
+ "serde_json",
+ "sha2",
+ "uuid",
+ "zeroize",
+]
 
 [[package]]
 name = "rustversion"

@@ -1,4 +1,4 @@
-//! What a Nyx app is made of, and how a `.nyx` file becomes one: names are checked,
+//! What a Rio app is made of, and how a `.rio` file becomes one: names are checked,
 //! kinds are deduced and mistakes are explained.
 
 use crate::cloud::Cloud;
@@ -166,7 +166,7 @@ pub enum Expr {
     Agg { func: String, source: Box<Expr>, item: Option<Box<Expr>>, cond: Option<Box<Expr>> },
     /// A function or action of the app.
     Own(usize, Vec<Expr>),
-    /// A function that comes with Nyx.
+    /// A function that comes with Rio.
     Call(String, Vec<Expr>, Vec<(String, Expr)>),
     Add(String, Vec<(String, Expr)>),
 }
@@ -340,7 +340,7 @@ impl App {
 
 pub const FUNCS: [&str; 7] = ["sum", "count", "average", "min", "max", "first", "last"];
 
-/// The functions that come with Nyx: name, fewest and most values, and whether it needs an action.
+/// The functions that come with Rio: name, fewest and most values, and whether it needs an action.
 pub const BUILTINS: &[(&str, usize, usize, bool)] = &[
     ("text", 1, 1, false), ("number", 1, 1, false), ("date", 1, 1, false), ("round", 1, 2, false),
     ("floor", 1, 1, false), ("ceil", 1, 1, false), ("abs", 1, 1, false), ("sqrt", 1, 1, false),
@@ -383,7 +383,7 @@ fn check_name(name: &str, line: usize) -> Res<()> {
         );
     }
     if RESERVED.contains(&name) || FUNCS.contains(&name) {
-        return fail(line, format!("\"{name}\" is a Nyx word. Choose another name."));
+        return fail(line, format!("\"{name}\" is a Rio word. Choose another name."));
     }
     Ok(())
 }

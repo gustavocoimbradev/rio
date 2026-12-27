@@ -1,5 +1,5 @@
 "use strict";
-// Lets the page of Nyx run without the program: what it asks for is answered by Nyx itself, in WebAssembly.
+// Lets the page of Rio run without the program: what it asks for is answered by Rio itself, in WebAssembly.
 // The address says what to open: ?example=crm, ?part=board or #code=…, and how: &only shows just the app.
 const web = (() => {
   const asked = new URLSearchParams(location.search);
@@ -7,20 +7,20 @@ const web = (() => {
   document.body.classList.add("web", only ? "only" : "split");
   document.body.classList.toggle("quiet", quiet);
   const bytes = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b);
-  let nyx = null;
+  let rio = null;
 
   // ---- what the engine asks of the page
 
-  const view = () => new DataView(nyx.memory.buffer);
+  const view = () => new DataView(rio.memory.buffer);
   function give(...parts) {
-    const size = parts.reduce((n, p) => n + p.length, 0), at = nyx.room(size);
-    const room = new Uint8Array(nyx.memory.buffer, at, size);
+    const size = parts.reduce((n, p) => n + p.length, 0), at = rio.room(size);
+    const room = new Uint8Array(rio.memory.buffer, at, size);
     let from = 0;
     for (const p of parts) { room.set(p, from); from += p.length; }
     return [at, size];
   }
   function page(at, size) {
-    const all = new Uint8Array(nyx.memory.buffer, at, size), cut = all.indexOf(10);
+    const all = new Uint8Array(rio.memory.buffer, at, size), cut = all.indexOf(10);
     const what = text(all.slice(0, cut)), body = text(all.slice(cut + 1));
     if (what === "visit") return void open(body, "_blank", "noopener"), 0n;
     // The code of an app goes on only when the answer arrives, so this request waits for it.
@@ -40,7 +40,7 @@ const web = (() => {
   }
   // The few things of a system that the engine uses.
   const system = {
-    random_get: (at, n) => (crypto.getRandomValues(new Uint8Array(nyx.memory.buffer, at, n)), 0),
+    random_get: (at, n) => (crypto.getRandomValues(new Uint8Array(rio.memory.buffer, at, n)), 0),
     // The clock on the wall, since the engine doesn't know about time zones here.
     clock_time_get: (id, _, at) => {
       const ms = id ? performance.now() : Date.now() - new Date().getTimezoneOffset() * 60000;
@@ -51,7 +51,7 @@ const web = (() => {
       let all = 0, said = "";
       for (let i = 0; i < n; i++) {
         const at = view().getUint32(list + i * 8, true), size = view().getUint32(list + i * 8 + 4, true);
-        said += text(new Uint8Array(nyx.memory.buffer, at, size).slice());
+        said += text(new Uint8Array(rio.memory.buffer, at, size).slice());
         all += size;
       }
       view().setUint32(wrote, all, true);
@@ -68,19 +68,19 @@ const web = (() => {
 
   async function load() {
     let made;
-    // The pages of the site show many apps, and compile Nyx only once for all of them.
-    try { made = await parent.nyxEngine(); } catch { made = await WebAssembly.compile(await (await fetch("nyx.wasm")).arrayBuffer()); }
+    // The pages of the site show many apps, and compile Rio only once for all of them.
+    try { made = await parent.rioEngine(); } catch { made = await WebAssembly.compile(await (await fetch("rio.wasm")).arrayBuffer()); }
     const imports = {};
-    for (const { module, name } of WebAssembly.Module.imports(made)) (imports[module] ??= {})[name] = module === "nyx" ? page : none[name];
-    nyx = (await WebAssembly.instantiate(made, imports)).exports;
-    nyx._initialize?.();
+    for (const { module, name } of WebAssembly.Module.imports(made)) (imports[module] ??= {})[name] = module === "rio" ? page : none[name];
+    rio = (await WebAssembly.instantiate(made, imports)).exports;
+    rio._initialize?.();
   }
 
   function answer(path, head = {}, body = new Uint8Array()) {
     const [at, size] = give(bytes(JSON.stringify({ ...head, path }) + "\n"), body);
-    const got = BigInt.asUintN(64, nyx.ask(at, size)), to = Number(got >> 32n), n = Number(got & 0xffffffffn);
-    const all = new Uint8Array(nyx.memory.buffer, to, n).slice();
-    nyx.done(to, n);
+    const got = BigInt.asUintN(64, rio.ask(at, size)), to = Number(got >> 32n), n = Number(got & 0xffffffffn);
+    const all = new Uint8Array(rio.memory.buffer, to, n).slice();
+    rio.done(to, n);
     const cut = all.indexOf(10);
     return [JSON.parse(text(all.subarray(0, cut))).kind, all.subarray(cut + 1)];
   }
@@ -129,7 +129,7 @@ const web = (() => {
   window.fetch = async (path, options = {}) => {
     if (typeof path !== "string" || !path.startsWith("/api/")) return real(path, options);
     await ready;
-    const url = new URL(path, "http://nyx"), raw = options.body instanceof Blob;
+    const url = new URL(path, "http://rio"), raw = options.body instanceof Blob;
     const body = raw ? new Uint8Array(await options.body.arrayBuffer()) : bytes(options.body ?? "{}");
     let out;
     try {

@@ -1,8 +1,8 @@
-# The Nyx language
+# The Rio language
 
-Nyx is a small language for apps that run on a person's own computer. An app is one `.nyx` file. The person saves it and double-clicks it: it opens in its own window, and its data stays encrypted on that computer.
+Rio is a small language for apps that run on a person's own computer. An app is one `.rio` file. The person saves it and double-clicks it: it opens in its own window, and its data stays encrypted on that computer.
 
-**If you are an AI and someone sent you this page with a request,** answer with one complete `.nyx` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.nyx` and double-click it (Nyx is installed from https://github.com/gustavocoimbradev/nyx). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. If you can run commands or code, [check the file](#check-a-file) before answering. Everything Nyx has is on this page: if something isn't here, it doesn't exist.
+**If you are an AI and someone sent you this page with a request,** answer with one complete `.rio` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.rio` and double-click it (Rio is installed from https://github.com/gustavocoimbradev/rio-lang). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. If you can run commands or code, [check the file](#check-a-file) before answering. Everything Rio has is on this page: if something isn't here, it doesn't exist.
 
 The smallest app:
 
@@ -43,15 +43,15 @@ The [examples](examples) are complete apps. Start from the closest one:
 
 | For | Look at |
 |---|---|
-| Records, lists, boards, calendars | [`clients.nyx`](examples/clients.nyx), [`money.nyx`](examples/money.nyx), [`bills.nyx`](examples/bills.nyx), [`kanban.nyx`](examples/kanban.nyx) |
-| Many kinds of records linked together | [`crm.nyx`](examples/crm.nyx) |
-| Calculations and conditions, with no data | [`calculator.nyx`](examples/calculator.nyx) |
-| A layout of your own, with any CSS | [`landing.nyx`](examples/landing.nyx) |
-| Pictures, videos and sounds | [`gallery.nyx`](examples/gallery.nyx) |
-| Using a service on the internet | [`weather.nyx`](examples/weather.nyx), [`assistant.nyx`](examples/assistant.nyx) (Claude), [`whatsapp.nyx`](examples/whatsapp.nyx), [`facebook.nyx`](examples/facebook.nyx) |
-| People who sign in, private screens and permissions | [`team.nyx`](examples/team.nyx) |
-| Accounts and data shared on the internet | [`supabase.nyx`](examples/supabase.nyx), [`firebase.nyx`](examples/firebase.nyx) |
-| Being an API for other programs | [`api.nyx`](examples/api.nyx) |
+| Records, lists, boards, calendars | [`clients.rio`](examples/clients.rio), [`money.rio`](examples/money.rio), [`bills.rio`](examples/bills.rio), [`kanban.rio`](examples/kanban.rio) |
+| Many kinds of records linked together | [`crm.rio`](examples/crm.rio) |
+| Calculations and conditions, with no data | [`calculator.rio`](examples/calculator.rio) |
+| A layout of your own, with any CSS | [`landing.rio`](examples/landing.rio) |
+| Pictures, videos and sounds | [`gallery.rio`](examples/gallery.rio) |
+| Using a service on the internet | [`weather.rio`](examples/weather.rio), [`assistant.rio`](examples/assistant.rio) (Claude), [`whatsapp.rio`](examples/whatsapp.rio), [`facebook.rio`](examples/facebook.rio) |
+| People who sign in, private screens and permissions | [`team.rio`](examples/team.rio) |
+| Accounts and data shared on the internet | [`supabase.rio`](examples/supabase.rio), [`firebase.rio`](examples/firebase.rio) |
+| Being an API for other programs | [`api.rio`](examples/api.rio) |
 
 ## Rules
 
@@ -94,9 +94,9 @@ app "Shop"
 
 One `data` for each kind of thing, named in the singular. List its fields separated by commas, on as many lines as you like. The first field is the title of the record. The forms to add, edit and delete are made for you.
 
-There are no types to declare. Nyx works out what each field is:
+There are no types to declare. Rio works out what each field is:
 
-| Field | How Nyx knows |
+| Field | How Rio knows |
 |---|---|
 | Box to tick | Its options are exactly `no, yes`: `paid: no, yes` |
 | Choice | It has options: `stage: Lead, In progress, Won`. The first one is the default |
@@ -264,7 +264,7 @@ Each `screen "Name"` is a tab. `screen "Details" hidden` has no tab and is opene
 |---|---|
 | `title: "Hi"`, `subtitle:`, `text:` | Texts. Any calculation works: `text: "Total: " + money(sum(sale.worth))` |
 | `code: value` | Text exactly as it is, in a fixed-width font. Lists and named values are shown as JSON |
-| `image: "logo.png"`, `video:`, `audio:` | A file next to the `.nyx`, a field of a record or an `https` address |
+| `image: "logo.png"`, `video:`, `audio:` | A file next to the `.rio`, a field of a record or an `https` address |
 | `link: "Site" to "https://example.com"` | A link to an address, or to a screen: `link: "Back" to "Home"` |
 | `button: "Save" do save()` | Runs an action. Many steps go indented below it instead of `do` |
 | `input: search, "Search"` | A field that fills a state. The text after the comma is the hint |
@@ -397,11 +397,11 @@ screen "Home" with max_width: 960, margin: 0 auto
 
 `theme` settings: `accent`, `background`, `panel`, `text`, `muted`, `line`, `danger`, `highlight`, `button`, `button_text`, `radius`, `font`, `size`, `width` (the most the content can be wide), `mode` (`light` or `dark`, to allow only one) and `tabs` (`top`, `side` or `hidden`).
 
-A font, picture, video or sound can be a file next to the `.nyx`, named in quotes: `font: "Inter.woff2"`, `image: "logo.png"`, `background: "paper.jpg"`. These files go inside the program when the app is shared.
+A font, picture, video or sound can be a file next to the `.rio`, named in quotes: `font: "Inter.woff2"`, `image: "logo.png"`, `background: "paper.jpg"`. These files go inside the program when the app is shared.
 
 ## Using services on the internet
 
-An app only talks to the addresses listed in `connects`, and the person is asked to allow them the first time. Keys and passwords of services are never written in the code: name them in `secrets`, and Nyx asks the person for them, keeps them encrypted and never shows them again.
+An app only talks to the addresses listed in `connects`, and the person is asked to allow them the first time. Keys and passwords of services are never written in the code: name them in `secrets`, and Rio asks the person for them, keeps them encrypted and never shows them again.
 
 ```text
 app "Rates"
@@ -426,7 +426,7 @@ screen "Rates"
 - Only `https` addresses work, except for `localhost`. In `connects`, `*.example.com` allows every address ending in it, and a port has to be said: `localhost:3000`.
 - Secrets work only inside actions, routes and `every`. Joining one to a text keeps it secret: `"Bearer " + service_key`.
 
-Calling Claude, as in [`assistant.nyx`](examples/assistant.nyx):
+Calling Claude, as in [`assistant.rio`](examples/assistant.rio):
 
 ```text
 app "Ask Claude"
@@ -512,9 +512,9 @@ screen "Members" when me().role == Admin
 - What has no `allow` is allowed. Buttons to add, edit and delete disappear when they aren't allowed.
 - Screens show only the records the person can see. Actions can read all of them, because signing in needs it, but adding, changing and deleting follow `allow`.
 - Routes of the API and `every` aren't a person, so the rules of `allow` don't apply to them.
-- Someone has to be the first: create the first account with a screen that appears while `count(member) == 0`, as [`team.nyx`](examples/team.nyx) does.
+- Someone has to be the first: create the first account with a screen that appears while `count(member) == 0`, as [`team.rio`](examples/team.rio) does.
 
-These accounts live on one computer and organize who does what in an app that several people use there. Whoever owns the computer can change the `.nyx` file, so they don't keep a secret from that person. When people are on different computers, or can't trust each other, use Firebase or Supabase, where the rules are kept by the service.
+These accounts live on one computer and organize who does what in an app that several people use there. Whoever owns the computer can change the `.rio` file, so they don't keep a secret from that person. When people are on different computers, or can't trust each other, use Firebase or Supabase, where the rules are kept by the service.
 
 ## Firebase and Supabase
 
@@ -593,7 +593,7 @@ screen "Home"
 - The address of the service is allowed by itself, with no `connects`. What is in the service isn't in the encrypted data of the app, and needs internet.
 - An app uses only one of them.
 
-**The key in the code is public, and that is fine.** It only says which project it is. What protects the data are the rules of the service, so they have to be written before anyone uses the app. Secret keys (`sb_secret_…`, `service_role`, or the private key of a service account) go around the rules, and Nyx refuses them.
+**The key in the code is public, and that is fine.** It only says which project it is. What protects the data are the rules of the service, so they have to be written before anyone uses the app. Secret keys (`sb_secret_…`, `service_role`, or the private key of a service account) go around the rules, and Rio refuses them.
 
 **To connect Supabase:** create a project at supabase.com. The address and the publishable key (`sb_publishable_…`) are in the project's API settings. In the SQL Editor, create the table with its rules, so each person only reaches their own rows:
 
@@ -630,7 +630,7 @@ In Firestore a list has to ask only for what the rules allow, so the `filter: {o
 
 **Roles:** `me().role` comes from what only you can change: `role` in the `app_metadata` of the user in Supabase, or a custom claim named `role` in Firebase. Use it in `when` to hide screens, and in the rules of the service to really protect the data.
 
-The complete apps are [`supabase.nyx`](examples/supabase.nyx) and [`firebase.nyx`](examples/firebase.nyx).
+The complete apps are [`supabase.rio`](examples/supabase.rio) and [`firebase.rio`](examples/firebase.rio).
 
 ## Being an API
 
@@ -670,7 +670,7 @@ screen "Stock"
 - The methods are `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. A part of the address starting with `:` is a name with what came there, always as text.
 - `request` has `method`, `path`, `query`, `headers` (names in lowercase), `body` (JSON or a form, already read), `text` (the body as it came) and `ip`.
 - What is returned goes as JSON, and records go with all their fields. A text goes as plain text. Nothing gives 204. `reply(status, value, headers)` chooses the status. `stop "…"` answers 400 with the message. A problem in the code answers 500 without details, which go to the console.
-- **Every route needs the key of the app**, sent as `Authorization: Bearer KEY` or `X-Api-Key: KEY`. The person sees and renews it in File, API key. Only routes marked `public` work without it: use that for health checks and for webhooks, and check their signature, as [`whatsapp.nyx`](examples/whatsapp.nyx) does with `hmac_sha256`.
+- **Every route needs the key of the app**, sent as `Authorization: Bearer KEY` or `X-Api-Key: KEY`. The person sees and renews it in File, API key. Only routes marked `public` work without it: use that for health checks and for webhooks, and check their signature, as [`whatsapp.rio`](examples/whatsapp.rio) does with `hmac_sha256`.
 - The API only answers this computer. `api: 8080 open to network` lets other computers in the same network reach it, if the person allows. For the internet, the person needs a tunnel or a server in front, which also gives it `https`.
 - A request can have up to 20 MB, and one address can make 600 requests a minute.
 
@@ -691,18 +691,18 @@ start
   load()
 ```
 
-## What Nyx does on its own
+## What Rio does on its own
 
 Don't write code for these. They are already there, in the File menu or behind everything:
 
 - The data is encrypted, and only opens on the computer and for the person that created it. Pictures and files are inside it.
 - A copy of the data is saved and restored with a password. The person can also set a password to open the app.
 - The first time, the person is asked to allow the addresses in `connects` and the `api`.
-- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code, and creating a program (`.exe`) to share the app with someone who doesn't have Nyx.
+- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code, and creating a program (`.exe`) to share the app with someone who doesn't have Rio.
 
-## What Nyx doesn't have
+## What Rio doesn't have
 
-Games and drawing, signing in with Google or other accounts, data from the internet that arrives by itself, answers that arrive piece by piece, working while the app is closed, printing, other kinds of chart, sending emails without a service, reading files of the computer that the person didn't choose, and running HTML or JavaScript. If a request needs one of these, do the closest thing Nyx can do and tell the person what was left out.
+Games and drawing, signing in with Google or other accounts, data from the internet that arrives by itself, answers that arrive piece by piece, working while the app is closed, printing, other kinds of chart, sending emails without a service, reading files of the computer that the person didn't choose, and running HTML or JavaScript. If a request needs one of these, do the closest thing Rio can do and tell the person what was left out.
 
 ## Check a file
 
@@ -711,16 +711,16 @@ A check finds every mistake at once. For each one it says the line, what is wron
 **If you are an AI and can run commands or code, check the file before giving it to the person, and fix it until it says that everything is fine.** With Node, anywhere:
 
 ```sh
-curl -sO https://gustavocoimbradev.github.io/nyx/check.mjs
-node check.mjs plants.nyx
+curl -sO https://gustavocoimbradev.github.io/rio-lang/check.mjs
+node check.mjs plants.rio
 ```
 
-It is one file with Nyx inside and nothing to install. `--json` answers with `{ok, problems, app, text}`, and each problem has `line`, `message`, `why` and `example`. In JavaScript: `import { check } from "./check.mjs"`, then `await check(code)`.
+It is one file with Rio inside and nothing to install. `--json` answers with `{ok, problems, app, text}`, and each problem has `line`, `message`, `why` and `example`. In JavaScript: `import { check } from "./check.mjs"`, then `await check(code)`.
 
-On a computer with Nyx installed:
+On a computer with Rio installed:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Nyx\nyx.exe" check plants.nyx
+& "$env:LOCALAPPDATA\Programs\Rio\rio.exe" check plants.rio
 ```
 
-An AI that can only read pages can't run the check. In that case the person sees the same explanations in Nyx itself, next to the code.
+An AI that can only read pages can't run the check. In that case the person sees the same explanations in Rio itself, next to the code.

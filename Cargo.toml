@@ -1,6 +1,6 @@
 [package]
-name = "nyx"
-version = "0.4.0"
+name = "rio"
+version = "0.5.0"
 edition = "2021"
 description = "Made for vibe coders. Describe an app, save one file, double-click."
 license = "MIT"

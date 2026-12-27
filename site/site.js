@@ -41,7 +41,7 @@ for (const box of document.querySelectorAll(".code")) {
 
 // Made here and not in a frame, because what a frame makes is lost when it goes away.
 let engine;
-window.nyxEngine = () => engine ??= fetch(`${root}app/nyx.wasm`).then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b));
+window.rioEngine = () => engine ??= fetch(`${root}app/rio.wasm`).then(r => r.arrayBuffer()).then(b => WebAssembly.compile(b));
 
 // Apps run only while they are near the window, so a page with many of them stays light.
 const near = new IntersectionObserver(all => {
