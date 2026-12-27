@@ -84,7 +84,7 @@ pub const MODELS: [Model; 3] = [
 #[cfg(all(windows, target_arch = "x86_64"))]
 const ENGINE: Option<Download> = Some(Download {
     file: "nyx-ai-engine.exe",
-    url: "https://github.com/gustavocoimbradev/rio-lang/releases/download/ai-engine-1/nyx-ai-engine.exe",
+    url: "https://github.com/gustavocoimbradev/rio/releases/download/ai-engine-1/nyx-ai-engine.exe",
     sha256: "a645b2988911138e1c456ecde58a2780e53949117f30238a3bf53963385a0fd9",
     size: 19_670_016,
 });

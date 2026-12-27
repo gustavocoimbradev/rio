@@ -1,5 +1,5 @@
 # Installs Rio for the current user. No administrator rights needed.
-#   irm https://raw.githubusercontent.com/gustavocoimbradev/rio-lang/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex
 
 # Rio draws its windows with WebView2, which most Windows computers already have.
 function Test-RioWebView {
@@ -54,7 +54,7 @@ function Start-RioSetup {
     $exe = "$env:LOCALAPPDATA\Programs\Rio\rio.exe"
     New-Item -ItemType Directory -Force $temp | Out-Null
     try {
-        $request = [Net.WebRequest]::Create('https://github.com/gustavocoimbradev/rio-lang/releases/latest/download/rio.exe')
+        $request = [Net.WebRequest]::Create('https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe')
         $request.UserAgent = 'Rio setup'
         $answer = $request.GetResponse()
         $total = $answer.ContentLength

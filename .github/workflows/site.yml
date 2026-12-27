@@ -42,7 +42,7 @@ jobs:
       # Tells the search engines that take part in IndexNow, like Bing, that the pages changed.
       - continue-on-error: true
         run: |
-          site=https://gustavocoimbradev.github.io/rio-lang
+          site=https://gustavocoimbradev.github.io/rio
           key=5d0c1a7e93b24f6f8a417be2c96d30ff
           curl -fsS "$site/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' \
             | jq -Rn --arg key "$key" --arg at "$site/$key.txt" '{host: "gustavocoimbradev.github.io", key: $key, keyLocation: $at, urlList: [inputs]}' \

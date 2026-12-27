@@ -2,7 +2,7 @@
 
 Rio is a small language for apps that run on a person's own computer. An app is one `.rio` file. The person saves it and double-clicks it: it opens in its own window, and its data stays encrypted on that computer.
 
-**If you are an AI and someone sent you this page with a request,** answer with one complete `.rio` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.rio` and double-click it (Rio is installed from https://github.com/gustavocoimbradev/rio-lang). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. If you can run commands or code, [check the file](#check-a-file) before answering. Everything Rio has is on this page: if something isn't here, it doesn't exist.
+**If you are an AI and someone sent you this page with a request,** answer with one complete `.rio` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.rio` and double-click it (Rio is installed from https://github.com/gustavocoimbradev/rio). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. If you can run commands or code, [check the file](#check-a-file) before answering. Everything Rio has is on this page: if something isn't here, it doesn't exist.
 
 The smallest app:
 
@@ -711,7 +711,7 @@ A check finds every mistake at once. For each one it says the line, what is wron
 **If you are an AI and can run commands or code, check the file before giving it to the person, and fix it until it says that everything is fine.** With Node, anywhere:
 
 ```sh
-curl -sO https://gustavocoimbradev.github.io/rio-lang/check.mjs
+curl -sO https://gustavocoimbradev.github.io/rio/check.mjs
 node check.mjs plants.rio
 ```
 

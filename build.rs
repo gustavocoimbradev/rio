@@ -6,7 +6,7 @@ fn main() {
         let mut res = winresource::WindowsResource::new();
         res.set_icon_with_id("assets/rio.ico", "1").set("ProductName", "Rio").set("FileDescription", "Rio");
         res.set("CompanyName", "Gustavo Coimbra").set("LegalCopyright", "Gustavo Coimbra").set("OriginalFilename", "rio.exe").set("InternalName", "rio");
-        res.set("Comments", "https://github.com/gustavocoimbradev/rio-lang");
+        res.set("Comments", "https://github.com/gustavocoimbradev/rio");
         res.compile().expect("could not add the icon to the program");
     }
 }

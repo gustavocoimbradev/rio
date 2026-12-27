@@ -7,7 +7,7 @@
 //   node check.mjs < app.rio
 //
 // In a page or in another program:
-//   import { check } from "https://gustavocoimbradev.github.io/rio-lang/check.mjs";
+//   import { check } from "https://gustavocoimbradev.github.io/rio/check.mjs";
 //   const { ok, text, problems } = await check(code);
 let made;
 const bytes = t => new TextEncoder().encode(t), read = b => new TextDecoder().decode(b);

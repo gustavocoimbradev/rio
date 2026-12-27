@@ -36,7 +36,7 @@ const FILES: [(&str, &str, &str); 10] = [
 ];
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 const ICON: &str = include_str!("../assets/rio.svg");
-const SITE: &str = "https://gustavocoimbradev.github.io/rio-lang/";
+const SITE: &str = "https://gustavocoimbradev.github.io/rio/";
 const LIMIT: u64 = 20_000_000;
 const FILE_LIMIT: u64 = 500_000_000;
 

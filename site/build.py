@@ -13,10 +13,10 @@ from content import COMPONENTS, EXAMPLES, LIMITED
 HERE = Path(__file__).parent
 ROOT = HERE.parent
 WASM, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-HOME = "https://gustavocoimbradev.github.io/rio-lang/"
-REPO = "https://github.com/gustavocoimbradev/rio-lang"
+HOME = "https://gustavocoimbradev.github.io/rio/"
+REPO = "https://github.com/gustavocoimbradev/rio"
 SETUP = REPO + "/releases/latest/download/rio.exe"
-COMMAND = "irm https://raw.githubusercontent.com/gustavocoimbradev/rio-lang/main/install.ps1 | iex"
+COMMAND = "irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex"
 VERSION = re.search(r'^version = "(.+)"', (ROOT / "Cargo.toml").read_text(), re.M)[1]
 TODAY = datetime.date.today().isoformat()
 INDEXNOW = "5d0c1a7e93b24f6f8a417be2c96d30ff"
@@ -56,8 +56,8 @@ def write(path, text):
 def page(path, title, about, body, kind="website", data=(), trail=(), cls="", scripts=(), index=True):
     """One page. `path` is its folder, like "docs/data/", and "" is the home."""
     folder, _, code, country = TONGUES[tongue]
-    root = "../" * (folder + path).count("/") if index else "/rio-lang/"
-    up = "../" * path.count("/") if index else "/rio-lang/"
+    root = "../" * (folder + path).count("/") if index else "/rio/"
+    up = "../" * path.count("/") if index else "/rio/"
     here = at(path)
     others = "".join(f'<link rel="alternate" hreflang="{c}" href="{HOME}{f}{path}">\n' for f, _, c, _ in [*TONGUES, ("", "", "x-default", "")]) if index else ""
     assert len(about) <= 170, (path, len(about))
@@ -143,7 +143,7 @@ def inline(text, link):
     text = e(re.sub(r"`([^`]+)`", code, text), quote=False)
     text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", lambda m: f'<a href="{link(m[2])}">{m[1]}</a>', text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
-    text = re.sub(r"(?<![\"=>])https://github\.com/gustavocoimbradev/rio-lang(?![/\w])", f'<a href="{REPO}">{REPO[8:]}</a>', text)
+    text = re.sub(r"(?<![\"=>])https://github\.com/gustavocoimbradev/rio(?![/\w])", f'<a href="{REPO}">{REPO[8:]}</a>', text)
     return re.sub(r"\0(\d+)\0", lambda m: keep[int(m[1])], text)
 
 

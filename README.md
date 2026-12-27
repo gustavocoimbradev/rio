@@ -8,9 +8,9 @@
 A CRM, a budget, a planner, that tool nobody sells.<br>
 Describe it to an AI, save one file, double-click. Done.
 
-<a href="https://github.com/gustavocoimbradev/rio-lang/releases/latest/download/rio.exe"><img src="assets/download.svg" height="54" alt="Download for Windows"></a>
+<a href="https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe"><img src="assets/download.svg" height="54" alt="Download for Windows"></a>
 
-**[Try it in the browser](https://gustavocoimbradev.github.io/rio-lang/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/rio-lang/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio-lang/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/rio-lang/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio-lang/examples/)
+**[Try it in the browser](https://gustavocoimbradev.github.io/rio/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/rio/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/rio/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio/examples/)
 
 <sub>Free and open source · Windows 10 and 11 · No administrator rights needed</sub>
 
@@ -30,12 +30,12 @@ Describe it to an AI, save one file, double-click. Done.
 
 ## Install
 
-**With the installer:** [download `rio.exe`](https://github.com/gustavocoimbradev/rio-lang/releases/latest/download/rio.exe), open it and click **Install**.
+**With the installer:** [download `rio.exe`](https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe), open it and click **Install**.
 
 **Or with one command:** open PowerShell, paste this and press Enter.
 
 ```powershell
-irm https://raw.githubusercontent.com/gustavocoimbradev/rio-lang/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex
 ```
 
 <sub>Rio isn't digitally signed yet, so Windows may show a warning.</sub>
@@ -45,7 +45,7 @@ irm https://raw.githubusercontent.com/gustavocoimbradev/rio-lang/main/install.ps
 **1.** Send this to Claude, ChatGPT or another AI:
 
 ```text
-https://gustavocoimbradev.github.io/rio-lang/llms-full.txt
+https://gustavocoimbradev.github.io/rio/llms-full.txt
 
 {{ Write here what you want }}
 ```
@@ -77,7 +77,7 @@ A board to drag cards, a list with search, forms, totals and encrypted data, in 
 
 <div align="center">
 
-**[See 39 ready-made apps](https://gustavocoimbradev.github.io/rio-lang/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/rio-lang/docs/)**
+**[See 39 ready-made apps](https://gustavocoimbradev.github.io/rio/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/rio/docs/)**
 
 </div>
 
