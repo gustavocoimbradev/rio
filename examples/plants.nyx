@@ -1,0 +1,27 @@
+app "My Plants"
+
+data plant
+  name, place, waterings, comments
+  light: Low, Medium, High
+  every_days: number
+  last_watered = last(waterings.date)
+  days_ago = today - last_watered
+  thirsty = count(waterings) == 0 or days_ago >= every_days
+
+data watering
+  date
+
+total need_water = count(plant where thirsty)
+total plants = count(plant)
+
+screen "Today"
+  number: need_water
+  number: plants
+  cards: plant(name, place, last_watered) where thirsty
+  sort: last_watered
+
+screen "All plants"
+  table: plant(name, place, light, every_days, last_watered)
+  search: name, place
+  sort: name
+  highlight: thirsty

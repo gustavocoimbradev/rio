@@ -1,0 +1,38 @@
+app "Trips"
+
+data trip
+  place, start_date, end_date, budget, expenses, comments
+  status: Idea, Booked, Done
+  spent = sum(expenses.amount)
+  left = budget - spent
+  over_budget = spent > budget
+
+data expense
+  what, amount, date
+  type: Transport, Hotel, Food, Tours, Shopping, Other
+
+data packing_item
+  what, quantity
+  packed: no, yes
+
+data plan
+  what, date, time, address
+
+total not_packed = count(packing_item where not packed)
+
+screen "Trips"
+  cards: trip(place, start_date, end_date, status, spent, left)
+  sort: start_date
+  highlight: over_budget
+
+screen "Plans"
+  table: plan(what, date, time, address)
+  sort: date
+
+screen "Packing"
+  number: not_packed
+  table: packing_item(what, packed, quantity)
+  sort: packed
+
+screen "Spending"
+  chart: sum(expense.amount) by type

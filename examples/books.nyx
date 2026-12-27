@@ -1,0 +1,25 @@
+app "Reading List"
+
+data book
+  title, author, pages, finished_date, comments, quotes
+  status: Want to read, Reading, Finished
+  rating: number
+  loved = rating >= 9
+
+data quote
+  text, page
+
+total read_this_year = count(book where status == Finished and year(finished_date) == year(today))
+total pages_this_year = sum(book.pages where status == Finished and year(finished_date) == year(today))
+
+screen "Shelf"
+  number: read_this_year
+  number: pages_this_year
+  board: book(title, author) by status
+
+screen "Finished"
+  chart: count(book where status == Finished) by month(finished_date)
+  cards: book(title, author, rating, comments) where status == Finished
+  search: title, author
+  sort: rating down
+  highlight: loved

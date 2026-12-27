@@ -1,0 +1,30 @@
+app "Chores"
+
+data chore
+  what, times
+  who: Anyone, Parent, Child
+  room: Kitchen, Bathroom, Bedroom, Living room, Outside
+  every_days: number
+  last_done = last(times.date)
+  due = count(times) == 0 or today - last_done >= every_days
+
+data time
+  date, who_did_it
+
+total due_now = count(chore where due)
+total done_this_week = count(time where date > today - 7 days)
+
+screen "To do now"
+  number: due_now
+  number: done_this_week
+  cards: chore(what, room, who, last_done) where due
+  sort: last_done
+
+screen "By person"
+  board: chore(what, room, last_done) by who
+
+screen "All chores"
+  chart: count(time) by who_did_it
+  table: chore(what, room, who, every_days, last_done)
+  search: what
+  highlight: due

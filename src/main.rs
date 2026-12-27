@@ -1,0 +1,172 @@
+// Opening a file on Windows must not flash a terminal.
+#![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
+
+#[cfg(windows)]
+mod desktop;
+mod eval;
+mod home;
+mod lang;
+#[cfg(all(windows, target_env = "gnu"))]
+mod loader;
+#[cfg(any(windows, test))]
+mod program;
+mod server;
+mod store;
+#[cfg(test)]
+mod tests;
+
+use lang::{App, Kind};
+use std::path::Path;
+use std::process::{exit, Command, Stdio};
+
+const HELP: &str = "Nyx: describe a personal app in one file and run it on your computer.
+
+  nyx crm.nyx           open the app
+  nyx check crm.nyx     check the file and show what Nyx understood
+
+  --no-open             only serve the app, to open it in a browser
+  --port 4321           where to serve it";
+
+fn stop(message: &str) -> ! {
+    eprintln!("{message}");
+    exit(1)
+}
+
+/// Lets `nyx check` write to the terminal it was typed in.
+#[cfg(windows)]
+fn join_terminal() {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn AttachConsole(process: u32) -> i32;
+    }
+    const PARENT: u32 = u32::MAX;
+    // SAFETY: takes no pointers. It fails harmlessly when there is no terminal.
+    unsafe { AttachConsole(PARENT) };
+}
+#[cfg(not(windows))]
+fn join_terminal() {}
+
+fn main() {
+    #[cfg(windows)]
+    if let Some((exe, source)) = std::env::current_exe().ok().and_then(|e| program::embedded(&e).map(|s| (e, s))) {
+        return show(Ok(server::Opened::embedded(exe, source)));
+    }
+    join_terminal();
+    let mut files = Vec::new();
+    let mut port = None;
+    let mut open = true;
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        match a.as_str() {
+            "-h" | "--help" | "help" => return println!("{HELP}"),
+            "--no-open" => open = false,
+            "--port" => match args.next().and_then(|p| p.parse::<u16>().ok()) {
+                Some(p) => port = Some(p),
+                None => stop("--port needs a number, like: --port 4321"),
+            },
+            other if other.starts_with('-') => stop(&format!("Unknown option {other}\n\n{HELP}")),
+            _ => files.push(a),
+        }
+    }
+    let check = files.first().is_some_and(|f| f == "check");
+    if check {
+        files.remove(0);
+    }
+    #[cfg(windows)]
+    if files.is_empty() && !check {
+        // Opened from the Start menu or by its own icon.
+        match desktop::pick_app() {
+            Some(f) => files.push(f.to_string_lossy().into_owned()),
+            None => return,
+        }
+    }
+    let [file] = files.as_slice() else { stop(HELP) };
+    let path = Path::new(file);
+    if check {
+        let source = std::fs::read_to_string(path).unwrap_or_else(|e| stop(&format!("Could not read {file}: {e}")));
+        return match server::read(path, &source) {
+            Ok(app) => describe(&app),
+            Err(e) => stop(&e),
+        };
+    }
+    let opened = server::Opened::new(path.to_path_buf());
+
+    #[cfg(windows)]
+    if open {
+        return show(opened);
+    }
+
+    let mut opened = opened.unwrap_or_else(|e| stop(&e));
+    if let Some(p) = opened.problem() {
+        stop(p);
+    }
+    let (http, port) = server::listen(port).unwrap_or_else(|e| stop(&e));
+    let url = format!("http://localhost:{port}");
+    println!("{} is running at {url}\nPress Ctrl+C to stop.", opened.name());
+    if open {
+        open_with_system(&url);
+    }
+    server::run(http, port, &mut opened);
+}
+
+#[cfg(windows)]
+fn show(opened: Result<server::Opened, String>) {
+    if let Err(e) = opened.and_then(|o| desktop::run(o, home::folder()?)) {
+        desktop::problem(&e);
+    }
+}
+
+fn describe(app: &App) {
+    println!("{}", app.name);
+    for d in &app.data {
+        println!("\n{}", d.name);
+        for f in &d.fields {
+            let what = match &f.kind {
+                Kind::Choice(o) => format!("one of {}", o.join(", ")),
+                Kind::Many(t) => format!("many {t}"),
+                Kind::Check => "yes or no".into(),
+                Kind::Long => "long text".into(),
+                k => k.name().into(),
+            };
+            println!("  {:<12} {what}", f.name);
+        }
+        for c in &d.calcs {
+            println!("  {:<12} calculated", c.name);
+        }
+    }
+    for t in &app.totals {
+        println!("\n{:<14} calculated", t.name);
+    }
+    println!("\nScreens: {}", app.screens.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "));
+}
+
+fn in_wsl() -> bool {
+    std::env::var_os("WSL_DISTRO_NAME").is_some() || Path::new("/proc/sys/fs/binfmt_misc/WSLInterop").exists()
+}
+
+/// The path as Windows programs know it, when running inside Linux on Windows.
+fn windows_path(target: &str) -> String {
+    if !cfg!(windows) && target.starts_with('/') {
+        if let Ok(out) = Command::new("wslpath").args(["-w", target]).output() {
+            return String::from_utf8_lossy(&out.stdout).trim().to_string();
+        }
+    }
+    target.to_string()
+}
+
+fn launch(program: &str, target: &str) {
+    if Command::new(program).arg(target).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_err() {
+        println!("Open {target}");
+    }
+}
+
+/// Opens a page in the browser or a folder in the file manager.
+fn open_with_system(target: &str) {
+    if cfg!(windows) || in_wsl() {
+        launch("explorer.exe", &windows_path(target))
+    } else if cfg!(target_os = "macos") {
+        launch("open", target)
+    } else {
+        launch("xdg-open", target)
+    }
+}

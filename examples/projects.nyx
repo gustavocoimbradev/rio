@@ -1,0 +1,34 @@
+app "Projects"
+
+data project
+  name, client, deadline, details, tasks, hours_logs
+  status: Planned, Active, Waiting, Finished
+  budget: number
+  hourly_rate: number
+  tasks_left = count(tasks where not done)
+  hours = sum(hours_logs.hours)
+  cost = hours * hourly_rate
+  over_budget = cost > budget
+
+data task
+  what
+  done: no, yes
+
+data hours_log
+  what, date, hours
+
+total active = count(project where status == Active)
+total hours_this_month = sum(hours_log.hours where month(date) == month(today))
+
+screen "Projects"
+  number: active
+  number: hours_this_month
+  board: project(name, client, deadline, tasks_left) by status
+
+screen "Money"
+  table: project(name, client, hours, cost, budget)
+  search: name, client
+  highlight: over_budget
+
+screen "Hours"
+  chart: sum(hours_log.hours) by month(date)

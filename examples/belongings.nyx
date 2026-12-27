@@ -1,0 +1,29 @@
+app "My Belongings"
+
+data belonging
+  name, brand, store, bought_date, warranty_date, details
+  serial_number: text
+  room: Living room, Kitchen, Bedroom, Office, Garage
+  price: number
+  lent_to: text
+  under_warranty = warranty_date >= today
+  warranty_ending = under_warranty and warranty_date < today + 30 days
+  lent = lent_to != ""
+
+total total_value = sum(belonging.price)
+total things = count(belonging)
+
+screen "Everything"
+  number: total_value
+  number: things
+  table: belonging(name, brand, room, price, warranty_date)
+  search: name, brand, serial_number
+  sort: name
+  highlight: warranty_ending
+
+screen "Lent"
+  table: belonging(name, lent_to) where lent
+
+screen "By room"
+  chart: sum(belonging.price) by room
+  chart: count(belonging) by room

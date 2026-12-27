@@ -1,0 +1,29 @@
+app "Orders"
+
+data order
+  client, phone, pickup_date, details, items
+  status: New, Making, Ready, Delivered
+  paid: no, yes
+  value = sum(items.subtotal)
+  late = status != Delivered and pickup_date < today
+
+data item
+  product, quantity, price
+  subtotal = quantity * price
+
+total open_orders = count(order where status != Delivered)
+total to_receive = sum(order.value where not paid)
+
+screen "Orders"
+  number: open_orders
+  number: to_receive
+  board: order(client, pickup_date, value) by status
+
+screen "Calendar"
+  calendar: order(client, value) by pickup_date
+
+screen "All"
+  table: order(client, paid, pickup_date, value, status)
+  search: client, phone
+  sort: pickup_date down
+  highlight: late

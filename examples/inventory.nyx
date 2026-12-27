@@ -1,0 +1,30 @@
+app "Inventory"
+
+data product
+  name, code, supplier, location
+  quantity, minimum, cost, price
+  category: Product, Material, Packaging, Other
+  stock_value = quantity * cost
+  profit_each = price - cost
+  low = quantity <= minimum
+
+total products = count(product)
+total stock_value = sum(product.stock_value)
+total to_reorder = count(product where low)
+
+screen "Stock"
+  number: products
+  number: stock_value
+  number: to_reorder
+  table: product(name, code, quantity, minimum, price, location)
+  search: name, code, supplier
+  sort: name
+  highlight: low
+
+screen "Reorder"
+  table: product(name, supplier, quantity, minimum) where low
+  sort: supplier
+
+screen "Numbers"
+  chart: sum(product.stock_value) by category
+  chart: count(product) by location

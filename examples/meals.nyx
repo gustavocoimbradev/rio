@@ -1,0 +1,27 @@
+app "Meal Plan"
+
+data meal
+  dish, date, details
+  when: Lunch, Dinner, Breakfast, Snack
+  cooked: no, yes
+  this_week = date >= today and date < today + 7 days
+
+data grocery
+  item, quantity
+  have_it: no, yes
+
+total planned = count(meal where this_week)
+total to_buy = count(grocery where not have_it)
+
+screen "This week"
+  number: planned
+  number: to_buy
+  table: meal(dish, cooked, date, when) where this_week
+  sort: date
+
+screen "Calendar"
+  calendar: meal(when, dish) by date
+
+screen "Groceries"
+  table: grocery(item, have_it, quantity)
+  sort: have_it

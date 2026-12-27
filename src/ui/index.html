@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="google" content="notranslate">
+<title>Nyx</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+<header id="top">
+  <img src="/icon.svg" alt="">
+  <div id="menus" role="menubar"></div>
+  <h1 id="name"></h1>
+  <div id="window">
+    <button data-do="minimize" aria-label="Minimize" tabindex="-1"><svg viewBox="0 0 10 10"><path d="M0 5h10"/></svg></button>
+    <button data-do="maximize" aria-label="Maximize" tabindex="-1"><svg viewBox="0 0 10 10"><path class="small" d="M.5.5h9v9h-9z"/><path class="big" d="M.5 2.5h7v7h-7zM2.5 2.5v-2h7v7h-2"/></svg></button>
+    <button data-do="close" aria-label="Close" tabindex="-1"><svg viewBox="0 0 10 10"><path d="M0 0 10 10M10 0 0 10"/></svg></button>
+  </div>
+</header>
+<nav id="tabs" aria-label="Screens" hidden></nav>
+<div id="work">
+  <section id="code" aria-label="Code" hidden>
+    <div class="codebar">
+      <b id="file-name"></b><span id="file-state"></span>
+      <button id="save-code" class="main-button">Save</button>
+      <button id="close-code" class="plain">Close</button>
+    </div>
+    <div id="editor">
+      <div id="gutter" aria-hidden="true"></div>
+      <div class="paper">
+        <pre id="paint" aria-hidden="true"></pre>
+        <textarea id="text" aria-label="App code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+      </div>
+    </div>
+    <div id="console">
+      <div class="consolebar"><b>Console</b><button id="clear" class="link">Clear</button></div>
+      <div id="log" role="log" tabindex="0"></div>
+      <form id="prompt"><span aria-hidden="true">&gt;</span><input id="command" aria-label="Console command" autocomplete="off" spellcheck="false" placeholder="Type a calculation, like sum(client.value), or help"></form>
+    </div>
+  </section>
+  <main id="main"></main>
+</div>
+<dialog id="dialog"></dialog>
+<dialog id="ask"></dialog>
+<input type="file" id="file" accept=".db" hidden>
+<div id="message" role="alert" hidden></div>
+<script src="/app.js"></script>
+<script src="/editor.js"></script>
+</body>
+</html>

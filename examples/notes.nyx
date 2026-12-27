@@ -1,0 +1,17 @@
+app "Notes"
+
+data note
+  title, text, date
+  folder: Personal, Work, Ideas
+  pinned: no, yes
+
+screen "Notes"
+  cards: note(title, text, date)
+  search: title, text
+  sort: date down
+
+screen "Pinned"
+  cards: note(title, text) where pinned
+
+screen "By folder"
+  board: note(title, date) by folder
