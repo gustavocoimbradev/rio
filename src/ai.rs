@@ -1,11 +1,12 @@
-//! The assistant in the editor: a small language model that runs on this computer.
+//! The assistant in the editor: free models on the internet (see online.rs), or a small one that runs here.
 //!
-//! Nothing here leaves the computer. The model and the engine that runs it are downloaded once,
+//! With a model of this computer, nothing leaves it. The model and the engine that runs it are downloaded once,
 //! only when the person asks, and are used only if they are exactly the files Nyx expects.
 //! The engine is llama.cpp, running as a separate program that only this one can talk to.
 
 use crate::home;
 use crate::lang;
+use crate::online;
 use crate::session::lock;
 use serde_json::{json, Value as Json};
 use sha2::{Digest, Sha256};
@@ -201,7 +202,7 @@ fn address(get: &Download) -> String {
     }
 }
 
-fn web(seconds: u64) -> ureq::Agent {
+pub fn web(seconds: u64) -> ureq::Agent {
     use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
     let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).root_certs(RootCerts::PlatformVerifier).build();
     ureq::Agent::config_builder()
@@ -407,7 +408,7 @@ pub fn state() -> Json {
     };
     json!({
         "problem": unsupported(), "memory": memory, "models": models, "best": best,
-        "running": ai.running.as_ref().map(|r| r.model),
+        "online": online::state(), "running": ai.running.as_ref().map(|r| r.model),
     })
 }
 
@@ -673,15 +674,16 @@ pub fn messages(source: &str, text: &str, before: &[(String, String)]) -> Vec<Js
 }
 
 /// Sends the messages and gathers the answer as it is written.
-fn write(port: u16, key: &str, messages: &[Json], warm: bool, job: &Job) -> Result<String, String> {
+fn write(to: &Mind, messages: &[Json], warm: bool, job: &Job) -> Result<String, String> {
+    let (port, key) = match to {
+        Mind::Here(port, key) => (*port, key),
+        Mind::Online(key) => return write_online(key, messages, job),
+    };
     let body = json!({
         "messages": messages, "stream": true, "cache_prompt": true,
         "temperature": if warm { 0.6 } else { 0.0 }, "max_tokens": CONTEXT / 2,
     });
-    let lost = |e: &dyn std::fmt::Display| match job.stop.load(Ordering::Relaxed) {
-        true => STOPPED.to_string(),
-        false => format!("The assistant stopped answering: {e}"),
-    };
+    let lost = |e: &dyn std::fmt::Display| lost(job, e);
     if job.stop.load(Ordering::Relaxed) {
         return Err(STOPPED.into());
     }
@@ -691,31 +693,62 @@ fn write(port: u16, key: &str, messages: &[Json], warm: bool, job: &Job) -> Resu
         .header("Content-Type", "application/json")
         .send(body.to_string())
         .map_err(|e| lost(&e))?;
+    let long = |said: &str| match said.contains("context") {
+        true => "This app is too long for the assistant on this computer.".to_string(),
+        false => "The assistant could not answer this.".to_string(),
+    };
     if res.status() != 200 {
         let mut said = String::new();
         let _ = res.body_mut().as_reader().take(100_000).read_to_string(&mut said);
-        return Err(match said.contains("context") {
-            true => "This app is too long for the assistant on this computer.".into(),
-            false => "The assistant could not answer this.".into(),
-        });
+        return Err(long(&said));
     }
+    listen(res.body_mut().as_reader(), job, |_, said| long(said))
+}
+
+/// Asks the free models. The request and the code of the app go, and never the data saved in it.
+fn write_online(key: &str, messages: &[Json], job: &Job) -> Result<String, String> {
+    let models = online::models();
+    let body = json!({ "model": models[0], "models": models, "messages": messages, "stream": true, "max_tokens": 16_000, "reasoning": { "effort": "low" } });
+    if job.stop.load(Ordering::Relaxed) {
+        return Err(STOPPED.into());
+    }
+    let mut res = web(300)
+        .post(&online::address())
+        .header("Authorization", format!("Bearer {key}"))
+        .header("Content-Type", "application/json")
+        .send(body.to_string())
+        .map_err(|_| "Could not reach the online assistant. Check the internet connection.".to_string())?;
+    let status = res.status().as_u16();
+    if status != 200 {
+        let mut said = String::new();
+        let _ = res.body_mut().as_reader().take(100_000).read_to_string(&mut said);
+        return Err(online::refusal(status, &said));
+    }
+    listen(res.body_mut().as_reader(), job, |code, said| online::refusal(code, said))
+}
+
+fn lost(job: &Job, e: &dyn std::fmt::Display) -> String {
+    match job.stop.load(Ordering::Relaxed) {
+        true => STOPPED.to_string(),
+        false => format!("The assistant stopped answering: {e}"),
+    }
+}
+
+/// Gathers an answer as it arrives.
+fn listen(from: impl Read, job: &Job, refused: impl Fn(u16, &str) -> String) -> Result<String, String> {
     let mut answer = String::new();
-    for line in BufReader::new(res.body_mut().as_reader()).lines() {
+    for line in BufReader::new(from).lines() {
         if job.stop.load(Ordering::Relaxed) {
             return Err(STOPPED.into());
         }
-        let line = line.map_err(|e| lost(&e))?;
+        let line = line.map_err(|e| lost(job, &e))?;
         let Some(data) = line.strip_prefix("data: ") else { continue };
         if data == "[DONE]" {
             break;
         }
         let Ok(j) = serde_json::from_str::<Json>(data) else { continue };
         if let Some(e) = j.get("error") {
-            let said = e["message"].as_str().unwrap_or("");
-            return Err(match said.contains("context") {
-                true => "This app is too long for the assistant on this computer.".into(),
-                false => "The assistant could not answer this.".into(),
-            });
+            return Err(refused(e["code"].as_u64().unwrap_or(500) as u16, e["message"].as_str().unwrap_or("")));
         }
         if let Some(piece) = j["choices"][0]["delta"]["content"].as_str() {
             answer.push_str(piece);
@@ -743,12 +776,21 @@ fn forgotten(before: &str, code: &str) -> Option<String> {
     })
 }
 
-fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)], job: &Job) -> Result<Json, String> {
+/// Who answers: the engine of this computer, or the free models with the person's key.
+enum Mind {
+    Here(u16, String),
+    Online(String),
+}
+
+fn work(m: Option<&'static Model>, source: &str, text: &str, before: &[(String, String)], job: &Job) -> Result<Json, String> {
     // About three letters for each piece the model reads, and the answer is the whole app again.
-    if GUIDE.len() / 3 + source.len() * 2 / 3 + 600 > CONTEXT {
+    if m.is_some() && GUIDE.len() / 3 + source.len() * 2 / 3 + 600 > CONTEXT {
         return Err("This app is too long for the assistant on this computer. It works with apps of up to about 200 lines.".into());
     }
-    let (port, key) = start(m, job)?;
+    let mind = match m {
+        Some(m) => start(m, job).map(|(port, key)| Mind::Here(port, key))?,
+        None => Mind::Online(online::key().ok_or("Connect the online assistant first.")?),
+    };
     // Code that doesn't work yet, like one left from another request, goes with what is wrong in it.
     let text = match lang::parse(source) {
         Err(e) if !source.trim().is_empty() => format!("{text}\n\n(Nyx refuses the file as it is now. Line {}: {} Fix that too.)", e.line, e.message),
@@ -766,7 +808,7 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
             text.clear();
             job.round.store(attempt as u64 + 1, Ordering::Relaxed);
         }
-        let answer = write(port, &key, &all, attempt > 0, job)?;
+        let answer = write(&mind, &all, attempt > 0, job)?;
         if let Some(r) = lock(&AI).running.as_mut() {
             r.used = Instant::now();
         }
@@ -821,10 +863,10 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
 
 /// Starts a request and gives the number to follow it with.
 pub fn ask(id: &str, source: String, text: String, before: Vec<(String, String)>) -> Result<u64, String> {
-    if let Some(why) = unsupported() {
+    let m = if id == online::ID { None } else { Some(model(id)?) };
+    if let Some(why) = m.and_then(|_| unsupported()) {
         return Err(why);
     }
-    let m = model(id)?;
     if text.trim().is_empty() {
         return Err("Write what you want to change.".into());
     }
@@ -885,6 +927,9 @@ pub fn stop(number: u64) {
 
 /// Loads the model and has it read the guide, so the first request doesn't wait for that.
 pub fn warm(id: &str) -> Result<(), String> {
+    if id == online::ID {
+        return Ok(());
+    }
     let m = model(id)?;
     if unsupported().is_some() || !installed(&m.get) || lock(&AI).running.as_ref().is_some_and(|r| r.model == m.id) {
         return Ok(());

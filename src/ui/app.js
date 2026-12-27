@@ -308,7 +308,7 @@ function about() {
       el("div", {}, el("h2", {}, "Nyx"), el("p", { class: "hub-slogan" }, "Made for vibe coders"))),
     el("p", { class: "about-lead" }, "Your ideas, running as apps."),
     el("p", {}, "Say what you need and watch it become a real app: a CRM, a budget, a planner, anything you can describe. No setup, no servers, no subscriptions."),
-    el("p", {}, "Everything runs on your computer. Your data is encrypted, stays with you and works offline, and so does the assistant that writes the code."),
+    el("p", {}, "Your apps run on your computer. Your data is encrypted, stays with you and works offline. And an assistant writes the code for you, online for free or right on your computer."),
     el("p", { class: "note" }, `Version ${S?.version ?? ""}`),
     el("div", { class: "actions" },
       el("button", { class: "main-button", onclick: () => d.close() }, "Close"),

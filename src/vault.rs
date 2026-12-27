@@ -238,6 +238,17 @@ pub fn retag(data: &Path, new: &Tag) -> Result<(), String> {
     store(data, new, &inner, j)
 }
 
+const KEPT: &[u8] = b"nyx online key";
+/// Keeps a small secret so that only this person, on this computer, can read it.
+pub fn keep(file: &Path, secret: &[u8]) -> Result<(), String> {
+    let folder = file.parent().ok_or("Could not find your data folder.")?;
+    let sealed = system::protect(folder, secret, KEPT)?;
+    std::fs::write(file, sealed).map_err(|e| format!("Could not save {}: {e}", file.display()))
+}
+pub fn kept(file: &Path) -> Option<Zeroizing<Vec<u8>>> {
+    system::unprotect(file.parent()?, &std::fs::read(file).ok()?, KEPT)
+}
+
 /// Something that only this computer has.
 fn computer() -> String {
     static ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();

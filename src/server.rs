@@ -536,6 +536,8 @@ fn assistant(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, Strin
     let number = || b["job"].as_u64().ok_or_else(|| "Something is missing in this request.".to_string());
     match what {
         "state" => {}
+        "connect" => crate::online::connect()?,
+        "disconnect" => crate::online::forget(),
         "download" => ai::download(text("model")?)?,
         "cancel" => ai::cancel(text("model")?)?,
         "remove" => ai::remove(text("model")?)?,

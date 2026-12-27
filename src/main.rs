@@ -11,6 +11,7 @@ mod lang;
 #[cfg(all(windows, target_env = "gnu"))]
 mod loader;
 mod net;
+mod online;
 mod program;
 mod run;
 mod screen;
@@ -208,6 +209,17 @@ fn launch(program: &str, target: &str) {
 
 /// Opens a page in the browser or a folder in the file manager.
 fn open_with_system(target: &str) {
+    // The file manager may misread an address with a long query, so Windows itself opens those.
+    #[cfg(windows)]
+    if target.starts_with("https://") {
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (open, target) = (wide("open"), wide(target));
+        // SAFETY: both texts end in zero and live through the call.
+        unsafe {
+            windows_sys::Win32::UI::Shell::ShellExecuteW(std::ptr::null_mut(), open.as_ptr(), target.as_ptr(), std::ptr::null(), std::ptr::null(), 1);
+        }
+        return;
+    }
     if cfg!(windows) || in_wsl() {
         launch("explorer.exe", &windows_path(target))
     } else if cfg!(target_os = "macos") {
