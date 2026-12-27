@@ -32,7 +32,7 @@ use lang::{App, Kind};
 use std::path::Path;
 use std::process::{exit, Command, Stdio};
 
-const HELP: &str = "Rio: describe a personal app in one file and run it on your computer.
+const HELP: &str = "rio: describe a personal app in one file and run it on your computer.
 
   rio                   create an app or open one
   rio crm.rio           open the app
@@ -105,10 +105,10 @@ fn main() {
         let source = std::fs::read_to_string(path).unwrap_or_else(|e| stop(&format!("Could not read {file}: {e}")));
         return look_over(path, &server::clean(&source), json);
     }
-    // With no file, Rio opens on its own: a place to create an app or open one.
+    // With no file, rio opens on its own: a place to create an app or open one.
     let loose = hub::install::needed();
     if loose && !open {
-        stop("Install Rio to use it: open rio.exe.");
+        stop("Install rio to use it: open rio.exe.");
     }
     let opened = if files.is_empty() || loose { Ok(server::Opened::hub()) } else { server::Opened::new(path.to_path_buf()) };
 

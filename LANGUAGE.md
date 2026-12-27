@@ -1,8 +1,8 @@
-# The Rio language
+# The rio language
 
-Rio is a small language for apps that run on a person's own computer. An app is one `.rio` file. The person saves it and double-clicks it: it opens in its own window, and its data stays encrypted on that computer.
+rio is a small language for apps that run on a person's own computer. An app is one `.rio` file. The person saves it and double-clicks it: it opens in its own window, and its data stays encrypted on that computer.
 
-**If you are an AI and someone sent you this page with a request,** answer with one complete `.rio` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.rio` and double-click it (Rio is installed from https://github.com/gustavocoimbradev/rio). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. If you can run commands or code, [check the file](#check-a-file) before answering. Everything Rio has is on this page: if something isn't here, it doesn't exist.
+**If you are an AI and someone sent you this page with a request,** answer with one complete `.rio` file, in a single code block or as a file to download. Then say, in one or two lines, to save it with a name like `plants.rio` and double-click it (rio is installed from https://github.com/gustavocoimbradev/rio). If the app talks to a service, say which keys the person will be asked for and where to get them. Don't explain the language. Write the texts of the app in the language of the person. If you can run commands or code, [check the file](#check-a-file) before answering. Everything rio has is on this page: if something isn't here, it doesn't exist.
 
 The smallest app:
 
@@ -94,9 +94,9 @@ app "Shop"
 
 One `data` for each kind of thing, named in the singular. List its fields separated by commas, on as many lines as you like. The first field is the title of the record. The forms to add, edit and delete are made for you.
 
-There are no types to declare. Rio works out what each field is:
+There are no types to declare. rio works out what each field is:
 
-| Field | How Rio knows |
+| Field | How rio knows |
 |---|---|
 | Box to tick | Its options are exactly `no, yes`: `paid: no, yes` |
 | Choice | It has options: `stage: Lead, In progress, Won`. The first one is the default |
@@ -401,7 +401,7 @@ A font, picture, video or sound can be a file next to the `.rio`, named in quote
 
 ## Using services on the internet
 
-An app only talks to the addresses listed in `connects`, and the person is asked to allow them the first time. Keys and passwords of services are never written in the code: name them in `secrets`, and Rio asks the person for them, keeps them encrypted and never shows them again.
+An app only talks to the addresses listed in `connects`, and the person is asked to allow them the first time. Keys and passwords of services are never written in the code: name them in `secrets`, and rio asks the person for them, keeps them encrypted and never shows them again.
 
 ```text
 app "Rates"
@@ -593,7 +593,7 @@ screen "Home"
 - The address of the service is allowed by itself, with no `connects`. What is in the service isn't in the encrypted data of the app, and needs internet.
 - An app uses only one of them.
 
-**The key in the code is public, and that is fine.** It only says which project it is. What protects the data are the rules of the service, so they have to be written before anyone uses the app. Secret keys (`sb_secret_…`, `service_role`, or the private key of a service account) go around the rules, and Rio refuses them.
+**The key in the code is public, and that is fine.** It only says which project it is. What protects the data are the rules of the service, so they have to be written before anyone uses the app. Secret keys (`sb_secret_…`, `service_role`, or the private key of a service account) go around the rules, and rio refuses them.
 
 **To connect Supabase:** create a project at supabase.com. The address and the publishable key (`sb_publishable_…`) are in the project's API settings. In the SQL Editor, create the table with its rules, so each person only reaches their own rows:
 
@@ -691,18 +691,18 @@ start
   load()
 ```
 
-## What Rio does on its own
+## What rio does on its own
 
 Don't write code for these. They are already there, in the File menu or behind everything:
 
 - The data is encrypted, and only opens on the computer and for the person that created it. Pictures and files are inside it.
 - A copy of the data is saved and restored with a password. The person can also set a password to open the app.
 - The first time, the person is asked to allow the addresses in `connects` and the `api`.
-- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code, and creating a program (`.exe`) to share the app with someone who doesn't have Rio.
+- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code, and creating a program (`.exe`) to share the app with someone who doesn't have rio.
 
-## What Rio doesn't have
+## What rio doesn't have
 
-Games and drawing, signing in with Google or other accounts, data from the internet that arrives by itself, answers that arrive piece by piece, working while the app is closed, printing, other kinds of chart, sending emails without a service, reading files of the computer that the person didn't choose, and running HTML or JavaScript. If a request needs one of these, do the closest thing Rio can do and tell the person what was left out.
+Games and drawing, signing in with Google or other accounts, data from the internet that arrives by itself, answers that arrive piece by piece, working while the app is closed, printing, other kinds of chart, sending emails without a service, reading files of the computer that the person didn't choose, and running HTML or JavaScript. If a request needs one of these, do the closest thing rio can do and tell the person what was left out.
 
 ## Check a file
 
@@ -715,12 +715,12 @@ curl -sO https://gustavocoimbradev.github.io/rio/check.mjs
 node check.mjs plants.rio
 ```
 
-It is one file with Rio inside and nothing to install. `--json` answers with `{ok, problems, app, text}`, and each problem has `line`, `message`, `why` and `example`. In JavaScript: `import { check } from "./check.mjs"`, then `await check(code)`.
+It is one file with rio inside and nothing to install. `--json` answers with `{ok, problems, app, text}`, and each problem has `line`, `message`, `why` and `example`. In JavaScript: `import { check } from "./check.mjs"`, then `await check(code)`.
 
-On a computer with Rio installed:
+On a computer with rio installed:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Rio\rio.exe" check plants.rio
+& "$env:LOCALAPPDATA\Programs\rio\rio.exe" check plants.rio
 ```
 
-An AI that can only read pages can't run the check. In that case the person sees the same explanations in Rio itself, next to the code.
+An AI that can only read pages can't run the check. In that case the person sees the same explanations in rio itself, next to the code.

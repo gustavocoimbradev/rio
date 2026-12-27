@@ -122,8 +122,8 @@ fn explains_mistakes() {
     assert_eq!(error(|s| s.replace("client by stage", "client by stagee")), "16: I don't know \"stagee\". Did you mean \"stage\"? It is not part of \"client\".");
     assert_eq!(error(|s| s.replace("(Lead, Talking)\n", "(Lead, Talkin)\n")), "6: I don't know \"Talkin\". Did you mean \"Talking\"?");
     assert_eq!(error(|s| s.replace("sum(", "summ(")), "12: I don't know \"summ\". Did you mean \"sum\"?");
-    assert_eq!(error(|s| s.replace("text, date", "text, date # hi")), "10: Rio has no comments. Remove everything from \"#\" on.");
-    assert_eq!(error(|s| s.replace("text, date", "text, id")), "10: \"id\" is a Rio word. Choose another name.");
+    assert_eq!(error(|s| s.replace("text, date", "text, date # hi")), "10: rio has no comments. Remove everything from \"#\" on.");
+    assert_eq!(error(|s| s.replace("text, date", "text, id")), "10: \"id\" is a rio word. Choose another name.");
     assert_eq!(error(|s| s.replace("  open = ", "  open = open or ")), "6: \"open\" depends on itself.");
     assert!(error(|s| s.replace("last(notes.date)", "notes")).contains("is a list"));
     assert!(error(|s| s.replace("app \"My Clients\"", "")).contains("app name"));
@@ -293,7 +293,7 @@ fn only_actions_change_things() {
     assert!(trouble("data a\n  name\nfunction f()\n  add a(name: \"x\")\n").contains("changes something"));
     assert!(trouble("secrets: k").contains("secrets"));
     assert!(trouble("action f()\n  return get(\"https://x.com\")\n").contains("connects"));
-    assert!(trouble("function f(id)\n  return id\n").contains("Rio word"));
+    assert!(trouble("function f(id)\n  return id\n").contains("rio word"));
 }
 
 #[test]

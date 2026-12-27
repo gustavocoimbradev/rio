@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Checks a Rio file: finds every mistake, says why and how to fix it, opens every screen with sample
-// records and presses every button. It is Rio itself in WebAssembly, in this one file, with nothing to install.
+// Checks a rio file: finds every mistake, says why and how to fix it, opens every screen with sample
+// records and presses every button. It is rio itself in WebAssembly, in this one file, with nothing to install.
 //
 //   node check.mjs app.rio          for people and AIs
 //   node check.mjs app.rio --json   for programs
@@ -39,7 +39,7 @@ export async function check(source) {
   return said;
 }
 
-// Rio itself.
+// rio itself.
 const ENGINE = "";
 
 if (typeof process !== "undefined" && process.argv?.[1] && import.meta.url.startsWith("file:")) {

@@ -1,4 +1,4 @@
-//! Rio in a web page. The language, the calculations and the screens are the same files the
+//! rio in a web page. The language, the calculations and the screens are the same files the
 //! program uses. Only what depends on a computer is different: here the data lives in memory.
 #![allow(dead_code)]
 
@@ -135,9 +135,9 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
             let logs: Vec<Json> = lock(&s.logs).iter().filter(|l| l.0 > seen).map(|l| json!([l.0, l.1])).collect();
             return Ok(json!({ "changes": s.changes.load(Ordering::Relaxed), "log": logs }));
         }
-        "/api/secret" => return Err("The playground doesn't take keys. Install Rio to use this app with your own.".into()),
+        "/api/secret" => return Err("The playground doesn't take keys. Install rio to use this app with your own.".into()),
         "/api/state" | "/api/permit" | "/api/delete" | "/api/save" | "/api/use" | "/api/click" | "/api/visit" => {}
-        _ => return Err("This works only in the installed Rio.".into()),
+        _ => return Err("This works only in the installed rio.".into()),
     }
     let mut j = match &o.session {
         Err(problem) => json!({ "problem": problem }),

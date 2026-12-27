@@ -2,7 +2,7 @@
 """Makes the website: python3 site/build.py <rio_web.wasm> <folder>
 
 The docs come from LANGUAGE.md, the examples from examples/, and the playground is the page of
-Rio itself with the engine in WebAssembly, so the site never says something the program doesn't do.
+rio itself with the engine in WebAssembly, so the site never says something the program doesn't do.
 """
 import datetime, html, json, re, shutil, sys, unicodedata
 from pathlib import Path
@@ -63,7 +63,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
     assert len(about) <= 170, (path, len(about))
     graph = list(data)
     if trail:
-        steps = [("Rio", ""), *trail]
+        steps = [("rio", ""), *trail]
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": at(p)} for i, (n, p) in enumerate(steps)]})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
@@ -83,7 +83,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 <meta name="robots" content="{robots}">
 <link rel="canonical" href="{here}">
 {others}<meta property="og:type" content="{kind}">
-<meta property="og:site_name" content="Rio Lang">
+<meta property="og:site_name" content="rio lang">
 <meta property="og:locale" content="{country}">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(about)}">
@@ -91,13 +91,13 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 <meta property="og:image" content="{HOME}social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Rio. Made for vibe coders.">
+<meta property="og:image:alt" content="rio. Made for vibe coders.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#3a3f86">
 <link rel="icon" href="{root}icon.svg" type="image/svg+xml">
 <link rel="icon" href="{root}favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="{root}touch.png">
-<link rel="alternate" type="text/plain" href="{root}llms.txt" title="Rio for AI assistants">
+<link rel="alternate" type="text/plain" href="{root}llms.txt" title="rio for AI assistants">
 <link rel="stylesheet" href="{root}site.css">
 <script src="{root}theme.js"></script>
 <script type="application/ld+json">{ld}</script>
@@ -105,7 +105,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 <body class="{cls}" data-up="{up}" data-root="{root}" data-say="{e(say)}">
 <a class="skip" href="#main">{t("Skip to the content")}</a>
 <header class="top"><div class="wide">
-  <a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="30" height="30" alt="">Rio</a>
+  <a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="40" height="40" alt="rio"></a>
   <nav aria-label="{t("Site")}">{links}</nav>
   <button id="look" type="button" aria-label="{t("Light or dark")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2v14a7 7 0 0 1 0-14z"/></svg></button>
   <select id="tongue" aria-label="{t("Language")}">{choices}</select>
@@ -116,9 +116,9 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 {body.replace("%UP%", up).replace("%ROOT%", root)}
 </main>
 <footer><div class="wide">
-  <div class="about"><a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="30" height="30" alt="">Rio</a><p>{t("A small language for personal apps. They run on your computer, and your data stays with you.")}</p></div>
+  <div class="about"><a class="brand" href="{up or './'}"><img src="{root}icon.svg" width="40" height="40" alt="rio"></a><p>{t("A small language for personal apps. They run on your computer, and your data stays with you.")}</p></div>
   <nav aria-label="{t("Learn")}"><b>{t("Learn")}</b><a href="{up}docs/">{t("Docs")}</a><a href="{up}components/">{t("Components")}</a><a href="{up}examples/">{t("Examples")}</a><a href="{up}playground/">Playground</a></nav>
-  <nav aria-label="{t("Get Rio")}"><b>{t("Get Rio")}</b><a href="{SETUP}">{t("Download for Windows")}</a><a href="{REPO}/releases">{t("Versions")}</a><a href="{REPO}">{t("Source code")}</a><a href="{REPO}/blob/main/LICENSE">{t("License")}</a><a href="{REPO}/issues">{t("Report a problem")}</a></nav>
+  <nav aria-label="{t("Get rio")}"><b>{t("Get rio")}</b><a href="{SETUP}">{t("Download for Windows")}</a><a href="{REPO}/releases">{t("Versions")}</a><a href="{REPO}">{t("Source code")}</a><a href="{REPO}/blob/main/LICENSE">{t("License")}</a><a href="{REPO}/issues">{t("Report a problem")}</a></nav>
 </div><div class="wide end">
   <p>{t("Created by {}", f'<a rel="author" href="{AUTHOR["url"]}">{AUTHOR["name"]}</a>')} · © {TODAY[:4]}</p>
   <nav aria-label="{t("Language")}">{tongues}</nav>
@@ -220,7 +220,7 @@ def frame(query, title, least=None, cls=""):
     return f'<iframe class="live {cls}" title="{e(title)}" data-language="en" data-src="%ROOT%app/?{query}"{fit}></iframe>'
 
 
-# ---------------------------------------------------------------- the playground: the page of Rio itself
+# ---------------------------------------------------------------- the playground: the page of rio itself
 
 def app():
     ui, to = ROOT / "src/ui", OUT / "app"
@@ -265,18 +265,18 @@ def apps(name, source, seed):
 
 # (address, name in the menu, title of the page, description, the parts of LANGUAGE.md in it)
 CHAPTERS = [
-("rules", "Rules of the file", "Rio syntax: the rules of a .rio file", "The syntax of Rio in one page: blocks, indentation, names, texts and the settings of an app.", ["Rules"]),
-("data", "Data", "Data in Rio: records, fields and links", "How to store records in Rio: fields without types, choices, dates, money, pictures and links between records.", ["`data`: what is stored"]),
-("calculations", "Calculations", "Calculations in Rio: formulas, totals and functions", "Formulas, sums, filters, dates and every function of the Rio language, with examples.", ["`=`: calculations"]),
-("logic", "Logic", "Logic in Rio: state, functions and actions", "States, functions and actions in Rio: conditions, loops, adding and changing records, and handling problems.", ["`state`, `function` and `action`: logic"]),
-("screens", "Screens", "Screens in Rio: tables, boards, forms and more", "Everything a screen can show in Rio: tables, boards, calendars, charts, forms, inputs, layouts and dialogs.", ["`screen`: what is shown"]),
-("styling", "Styling", "Styling in Rio: themes, styles and any CSS", "Change how an app looks: themes, named styles, light and dark, hover, phones and any CSS property.", ["How it looks"]),
-("services", "Online services", "Using APIs in Rio: requests, keys and Claude", "Talk to services on the internet from a Rio app: permissions, encrypted keys, requests, and an example with Claude.", ["Using services on the internet"]),
-("accounts", "Sign in and permissions", "Login, private screens and permissions in Rio", "Make people sign in to a Rio app: passwords, roles, private screens, and who can see, add, change or delete each record.", ["Signing in, private screens and permissions"]),
-("cloud", "Firebase and Supabase", "Connect a Rio app to Firebase or Supabase", "Accounts and shared data on the internet: where to find the public key, the rules that protect the data, and complete examples.", ["Firebase and Supabase"]),
-("api", "API and timers", "Make an API with Rio, and run things on a timer", "Turn an app into an API for other programs, with routes, keys and webhooks, and do things from time to time.", ["Being an API", "`every`: from time to time"]),
-("limits", "What is ready, and limits", "What Rio does by itself, and what it doesn't do", "Encryption, backups and passwords are already there. This is what Rio does on its own, and what it leaves out.", ["What Rio does on its own", "What Rio doesn't have"]),
-("check", "Check your code", "Check a Rio file: mistakes explained, for people and AI", "One command finds every mistake in a .rio file, says why and how to fix it, and tries every screen and button. It is also how an AI tests its own code.", ["Check a file"]),
+("rules", "Rules of the file", "rio syntax: the rules of a .rio file", "The syntax of rio in one page: blocks, indentation, names, texts and the settings of an app.", ["Rules"]),
+("data", "Data", "Data in rio: records, fields and links", "How to store records in rio: fields without types, choices, dates, money, pictures and links between records.", ["`data`: what is stored"]),
+("calculations", "Calculations", "Calculations in rio: formulas, totals and functions", "Formulas, sums, filters, dates and every function of the rio language, with examples.", ["`=`: calculations"]),
+("logic", "Logic", "Logic in rio: state, functions and actions", "States, functions and actions in rio: conditions, loops, adding and changing records, and handling problems.", ["`state`, `function` and `action`: logic"]),
+("screens", "Screens", "Screens in rio: tables, boards, forms and more", "Everything a screen can show in rio: tables, boards, calendars, charts, forms, inputs, layouts and dialogs.", ["`screen`: what is shown"]),
+("styling", "Styling", "Styling in rio: themes, styles and any CSS", "Change how an app looks: themes, named styles, light and dark, hover, phones and any CSS property.", ["How it looks"]),
+("services", "Online services", "Using APIs in rio: requests, keys and Claude", "Talk to services on the internet from a rio app: permissions, encrypted keys, requests, and an example with Claude.", ["Using services on the internet"]),
+("accounts", "Sign in and permissions", "Login, private screens and permissions in rio", "Make people sign in to a rio app: passwords, roles, private screens, and who can see, add, change or delete each record.", ["Signing in, private screens and permissions"]),
+("cloud", "Firebase and Supabase", "Connect a rio app to Firebase or Supabase", "Accounts and shared data on the internet: where to find the public key, the rules that protect the data, and complete examples.", ["Firebase and Supabase"]),
+("api", "API and timers", "Make an API with rio, and run things on a timer", "Turn an app into an API for other programs, with routes, keys and webhooks, and do things from time to time.", ["Being an API", "`every`: from time to time"]),
+("limits", "What is ready, and limits", "What rio does by itself, and what it doesn't do", "Encryption, backups and passwords are already there. This is what rio does on its own, and what it leaves out.", ["What rio does on its own", "What rio doesn't have"]),
+("check", "Check your code", "Check a rio file: mistakes explained, for people and AI", "One command finds every mistake in a .rio file, says why and how to fix it, and tries every screen and button. It is also how an AI tests its own code.", ["Check a file"]),
 ]
 
 
@@ -318,20 +318,20 @@ def docs():
         return f'<nav class="around" aria-label="{t("Pages")}">{before}{after}</nav>'
 
     typical = re.findall(r"```text\n(.*?)```", intro, re.S)
-    start = f'''<h1>{t("Get started with Rio")}</h1>
-<p class="lead">{t('Rio is a small language for personal apps. An app is one <code>.rio</code> file: you describe what you keep and what you want to see, and Rio makes the window, the forms and the encrypted data.')}</p>
-<h2 id="install">{t('1. Install Rio')}</h2>
-<p>{t('Rio runs on Windows 10 and 11. <a href="{}">Download the installer</a>, open it and click <strong>Install</strong>. It doesn\'t ask for administrator rights.', SETUP)}</p>
+    start = f'''<h1>{t("Get started with rio")}</h1>
+<p class="lead">{t('rio is a small language for personal apps. An app is one <code>.rio</code> file: you describe what you keep and what you want to see, and rio makes the window, the forms and the encrypted data.')}</p>
+<h2 id="install">{t('1. Install rio')}</h2>
+<p>{t('rio runs on Windows 10 and 11. <a href="{}">Download the installer</a>, open it and click <strong>Install</strong>. It doesn\'t ask for administrator rights.', SETUP)}</p>
 <p>{t('Or open PowerShell, paste this and press Enter:')}</p>
 {block(COMMAND, False)}
-<p class="note">{t('Rio isn\'t digitally signed yet, so Windows may show a warning. Not ready to install? <a href="%UP%playground/">Try it in the browser</a>.')}</p>
+<p class="note">{t('rio isn\'t digitally signed yet, so Windows may show a warning. Not ready to install? <a href="%UP%playground/">Try it in the browser</a>.')}</p>
 <h2 id="ask">{t('2. Ask an AI for an app')}</h2>
 <p>{t('Send this to Claude, ChatGPT, Gemini or another AI. The link teaches it the whole language.')}</p>
-{block(HOME + "llms-full.txt" + chr(10) * 2 + t("Make a Rio app to track my plants: when I watered each one and which are thirsty today."), False)}
+{block(HOME + "llms-full.txt" + chr(10) * 2 + t("Make a rio app to track my plants: when I watered each one and which are thirsty today."), False)}
 <h2 id="open">{t('3. Open it')}</h2>
-<p>{t('In Rio, click <strong>New project</strong>, paste the code and click <strong>Save</strong>. Or save it as a file, like <code>plants.rio</code>, and double-click it.')}</p>
+<p>{t('In rio, click <strong>New project</strong>, paste the code and click <strong>Save</strong>. Or save it as a file, like <code>plants.rio</code>, and double-click it.')}</p>
 <h2 id="read">{t('Read your first app')}</h2>
-<p>{t("You don't have to write Rio to use it, but it was made to be read. This is the smallest app:")}</p>
+<p>{t("You don't have to write rio to use it, but it was made to be read. This is the smallest app:")}</p>
 {block(typical[0].rstrip(), True)}
 <p>{t('And this one keeps clients, shows a board to drag them through the sales, adds up the forecast and marks who was forgotten:')}</p>
 {block(typical[1].rstrip(), True)}
@@ -344,12 +344,12 @@ def docs():
 </div>'''
     article = lambda n, d, p: {"@type": "TechArticle", "headline": n, "description": d, "url": at(p), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
                                "author": AUTHOR, "about": {"@id": HOME + "#rio"}, "image": HOME + "social.png"}
-    name, d = t("Get started with Rio: make your first app with AI"), t("Install Rio on Windows, ask an AI for an app and open it: a three-step guide to your first personal app, with nothing to set up.")
+    name, d = t("Get started with rio: make your first app with AI"), t("Install rio on Windows, ask an AI for an app and open it: a three-step guide to your first personal app, with nothing to set up.")
     page("docs/", name, d, f'<div class="wide docs">{menu("")}<article>{start}{around(0)}</article></div>', "article", [article(name, d, "docs/")], [(t("Docs"), "docs/")], "paper")
     for i, (part, name, title, about, names) in enumerate(CHAPTERS):
         name, title, about = t(name), t(title), t(about)
         body = f"<h1>{e(name)}</h1>\n" + "\n".join(markdown(("" if len(names) == 1 else f"## {heads[n]}\n") + parts[n], link) for n in names)
-        page(f"docs/{part}/", t("{} | Rio Lang docs", title), about, f'<div class="wide docs">{menu(part + "/")}<article>{body}{around(i + 1)}</article></div>', "article",
+        page(f"docs/{part}/", t("{} | rio lang docs", title), about, f'<div class="wide docs">{menu(part + "/")}<article>{body}{around(i + 1)}</article></div>', "article",
              [article(title, about, f"docs/{part}/")], [(t("Docs"), "docs/"), (name, f"docs/{part}/")], "paper")
 
 
@@ -384,13 +384,13 @@ def components():
         for g, items in groups(list_):
             out += f"<i>{g}</i>" + "".join(f'<a href="%UP%components/{c[0]}/"{" aria-current=page" if c[0] == here else ""}>{c[2]}</a>' for c in items)
         return out + "</nav></aside>"
-    body = f'<h1>{t("Components")}</h1><p class="lead">{t('Everything a Rio app is made of. Each one is live: click, type and drag, then open it in the playground and change it.')}</p>'
+    body = f'<h1>{t("Components")}</h1><p class="lead">{t('Everything a rio app is made of. Each one is live: click, type and drag, then open it in the playground and change it.')}</p>'
     for g, items in groups(list_):
         body += f'<h2 id="{slug(g)}">{g}</h2><div class="cards">' + "".join(
             f'<a class="card part" href="%UP%components/{c[0]}/"><b>{c[2]}</b><span>{inline(c[3], plain)}</span></a>' for c in items) + "</div>"
-    page("components/", t("Rio components: tables, boards, charts, forms and more"),
-         t("The {} building blocks of a Rio app, each with a live preview, its code and every option: tables, boards, calendars, charts, forms and layouts.", len(COMPONENTS)),
-         f'<div class="wide docs">{menu("")}<article>{body}</article></div>', data=[{"@type": "CollectionPage", "name": t("Rio components"), "url": at("components/"),
+    page("components/", t("rio components: tables, boards, charts, forms and more"),
+         t("The {} building blocks of a rio app, each with a live preview, its code and every option: tables, boards, calendars, charts, forms and layouts.", len(COMPONENTS)),
+         f'<div class="wide docs">{menu("")}<article>{body}</article></div>', data=[{"@type": "CollectionPage", "name": t("rio components"), "url": at("components/"),
          "hasPart": [{"@type": "TechArticle", "headline": c[2], "url": at(f"components/{c[0]}/")} for c in list_]}], trail=[(t("Components"), "components/")], cls="paper")
     for i, (part, group, title, short, know, options, _, code, least) in enumerate(list_):
         rows = "".join(f"<tr><td>{inline(a, plain)}</td><td>{inline(b, plain)}</td></tr>" for a, b in options)
@@ -400,7 +400,7 @@ def components():
         after = list_[i + 1] if i + 1 < len(COMPONENTS) else None
         side = lambda c, n: f'<a href="%UP%components/{c[0]}/"><small>{n}</small>{c[2]}</a>' if c else "<span></span>"
         name = title if part not in ("if", "for") else f'"{title.lower()}"'
-        page(f"components/{part}/", t("{} | Rio Lang components", title), (re.sub("`", "", short) + " " + t("See it live, copy the code and read every option of {} in the Rio language.", name.lower()))[:168],
+        page(f"components/{part}/", t("{} | rio lang components", title), (re.sub("`", "", short) + " " + t("See it live, copy the code and read every option of {} in the rio language.", name.lower()))[:168],
              f'''<div class="wide docs">{menu(part)}<article>
 <p class="crumb">{group}</p><h1>{title}</h1><p class="lead">{inline(short, plain)}</p>
 <div class="demo">{frame(f"part={part}&only", t("{}: live preview", title), least)}</div>
@@ -409,7 +409,7 @@ def components():
 <h2 id="options">{t("Options")}</h2><div class="table"><table><thead><tr><th>{t("Write")}</th><th>{t("To get")}</th></tr></thead><tbody>{rows}</tbody></table></div>
 {f'<h2 id="examples">{t("Apps that use it")}</h2><p class="chips">{used}</p>' if used else ""}
 <nav class="around" aria-label="{t("Pages")}">{side(before, t("Before"))}{side(after, t("Next"))}</nav></article></div>''', "article",
-             [{"@type": "TechArticle", "headline": t("{} in Rio", title), "description": re.sub("`", "", short), "url": at(f"components/{part}/"), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
+             [{"@type": "TechArticle", "headline": t("{} in rio", title), "description": re.sub("`", "", short), "url": at(f"components/{part}/"), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
                "author": AUTHOR, "about": {"@id": HOME + "#rio"}, "image": HOME + "social.png"}], [(t("Components"), "components/"), (title, f"components/{part}/")], "paper")
 
 
@@ -428,9 +428,9 @@ def examples():
     assert set(order) == set(by)
     for g in order:
         body += f'<h2 id="{slug(t(g))}">{t(g)}</h2><div class="cards shots">' + "".join(shot(x) for x in by[g]) + "</div>"
-    page("examples/", t("{} free app examples made with Rio: CRM, budget, habits and more", len(EXAMPLES)),
+    page("examples/", t("{} free app examples made with rio: CRM, budget, habits and more", len(EXAMPLES)),
          t("{} free apps to use, copy and change: CRM, budget, habit tracker, inventory, kanban and more. Each one is a single file you can try in the browser.", len(EXAMPLES)),
-         body + "</div>", data=[{"@type": "ItemList", "name": t("Apps made with Rio"), "numberOfItems": len(EXAMPLES), "itemListElement": [
+         body + "</div>", data=[{"@type": "ItemList", "name": t("Apps made with rio"), "numberOfItems": len(EXAMPLES), "itemListElement": [
              {"@type": "ListItem", "position": i + 1, "name": t(x[2]), "url": at(f"examples/{x[0]}/")} for i, x in enumerate(EXAMPLES)]}], trail=[(t("Examples"), "examples/")], cls="paper")
     for name, group, title, about, _ in EXAMPLES:
         kind, title, about = group, t(title), t(about)
@@ -440,7 +440,7 @@ def examples():
         parts = "".join(f'<a href="%UP%components/{c[0]}/">{t(c[2])}</a>' for c in COMPONENTS if re.search(USES[c[0]], CODE[name], re.M))
         limited = f'<p class="note">{t(LIMITED[name])}</p>' if name in LIMITED else ""
         short = about if len(about) <= 118 else about[:about.rfind(" ", 0, 115)].rstrip(",:;") + "…"
-        page(f"examples/{name}/", t("{} app, free, in one file | Rio Lang" if name in ("firebase", "supabase") else "{} app: free, offline, in one file | Rio Lang", title), f"{short} " + t("Try it in the browser, free."),
+        page(f"examples/{name}/", t("{} app, free, in one file | rio lang" if name in ("firebase", "supabase") else "{} app: free, offline, in one file | rio lang", title), f"{short} " + t("Try it in the browser, free."),
              f'''<div class="wide">
 <p class="crumb"><a href="%UP%examples/">{t("Examples")}</a> / {group}</p><h1>{title}</h1><p class="lead">{e(about, quote=False)}</p>
 <p class="do"><a class="main" href="%UP%playground/?example={name}">{t("Change it in the playground")}</a><a class="second" href="%ROOT%examples/{name}.rio" download>{t("Download {}", name + ".rio")}</a></p>{limited}
@@ -448,24 +448,24 @@ def examples():
 <div class="two"><div><h2 id="code">{t('The whole app, in {} lines', lines)}</h2>
 <div class="code" data-run="example={name}"><pre><code>{e(CODE[name].strip(), quote=False)}</code></pre></div></div>
 <div><h2 id="yours">{t('Make it yours')}</h2><p>{t('Send this to Claude, ChatGPT or another AI, with what you want to change:')}</p>
-{block(f"{HOME}llms-full.txt" + chr(10) + f"{HOME}examples/{name}.rio" + chr(10) * 2 + t("Start from this Rio app and change it: [what you want]"), False)}
-<p>{t('To keep it with your own data, <a href="{}">install Rio</a>, save the file and double-click it. The data stays encrypted on your computer.', SETUP)}</p>
+{block(f"{HOME}llms-full.txt" + chr(10) + f"{HOME}examples/{name}.rio" + chr(10) * 2 + t("Start from this rio app and change it: [what you want]"), False)}
+<p>{t('To keep it with your own data, <a href="{}">install rio</a>, save the file and double-click it. The data stays encrypted on your computer.', SETUP)}</p>
 <h2 id="parts">{t('Made with')}</h2><p class="chips">{parts}</p></div></div>
 <h2 id="more">{t("More apps")}</h2><div class="cards shots">{"".join(shot(x) for x in near[:3])}</div></div>''', "article",
-             [{"@type": "SoftwareSourceCode", "name": t("{} in Rio", title), "description": about, "url": at(f"examples/{name}/"), "programmingLanguage": {"@type": "ComputerLanguage", "name": "Rio", "url": HOME},
+             [{"@type": "SoftwareSourceCode", "name": t("{} in rio", title), "description": about, "url": at(f"examples/{name}/"), "programmingLanguage": {"@type": "ComputerLanguage", "name": "rio", "url": HOME},
                "codeRepository": f"{REPO}/blob/main/examples/{name}.rio", "author": AUTHOR, "image": HOME + "social.png"}],
              [(t("Examples"), "examples/"), (title, f"examples/{name}/")], "paper")
 
 
 def playground():
     names = "".join(f'<optgroup label="{t(g)}">' + "".join(f'<option value="{x[0]}">{t(x[2])}</option>' for x in items) + "</optgroup>" for g, items in groups(EXAMPLES))
-    page("playground/", t("Rio playground: write an app and see it run in your browser"), t("Write Rio code and watch the app change as you type. The real language, running in your browser, with nothing to install and nothing sent anywhere."),
+    page("playground/", t("rio playground: write an app and see it run in your browser"), t("Write rio code and watch the app change as you type. The real language, running in your browser, with nothing to install and nothing sent anywhere."),
          f'''<div class="bar"><h1>Playground</h1><label>{t("Start from")} <select id="pick"><option value="">{t("An empty app")}</option>{names}</select></label>
 <span class="note">{t('What you type stays in this page and is gone when it closes.')}</span>
 <span class="tools"><button type="button" id="share">{t('Copy a link')}</button><button type="button" id="save">{t('Download the .rio')}</button></span></div>
-<iframe id="play" data-language="{TONGUES[tongue][2][:2]}" title="{t("Rio, with the code and the app")}" allow="clipboard-write"></iframe>
+<iframe id="play" data-language="{TONGUES[tongue][2][:2]}" title="{t("rio, with the code and the app")}" allow="clipboard-write"></iframe>
 <noscript><p class="wide">{t('The playground needs JavaScript. The <a href="%UP%examples/">examples</a> can be read without it.')}</p></noscript>''',
-         data=[{"@type": "WebApplication", "name": "Rio playground", "url": at("playground/"), "applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
+         data=[{"@type": "WebApplication", "name": "rio playground", "url": at("playground/"), "applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
                 "browserRequirements": "Requires JavaScript and WebAssembly", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": AUTHOR}],
          trail=[("Playground", "playground/")], cls="playing", scripts=["playground.js"])
 
@@ -473,15 +473,15 @@ def playground():
 # ---------------------------------------------------------------- home
 
 FAQ = [
-("What is Rio?", "Rio is a small programming language for personal apps, made to be written by AI and read by people. One .rio file describes what an app keeps and shows, and Rio runs it on your computer in its own window, with the data encrypted."),
-("What is vibe coding, and why a language for it?", "Vibe coding is making software by telling an AI what you want. With common languages the AI writes thousands of lines, and you are left with a project to install, host and fix. In Rio a whole app takes a few dozen lines, so there is less for the AI to get wrong and you can read what it did."),
+("What is rio?", "rio is a small programming language for personal apps, made to be written by AI and read by people. One .rio file describes what an app keeps and shows, and rio runs it on your computer in its own window, with the data encrypted."),
+("What is vibe coding, and why a language for it?", "Vibe coding is making software by telling an AI what you want. With common languages the AI writes thousands of lines, and you are left with a project to install, host and fix. In rio a whole app takes a few dozen lines, so there is less for the AI to get wrong and you can read what it did."),
 ("Do I need to know how to program?", "No. You ask an AI for the app, paste what it gives you and save. When you want a change, ask again, or change the line yourself and see the app follow."),
-("Which AI can write Rio?", "Any that can read a link or a long text: Claude, ChatGPT, Gemini and others. Send it the page llms-full.txt of this site, which has the whole language, together with what you want."),
-("Is it free?", "Yes. Rio is free and open source under the MIT license, with no account and no subscription. The apps you make are yours."),
-("Where is my data?", "On your computer, in an encrypted file that only opens there. Rio has no server. An app only talks to the internet if its code lists the address and you allow it."),
+("Which AI can write rio?", "Any that can read a link or a long text: Claude, ChatGPT, Gemini and others. Send it the page llms-full.txt of this site, which has the whole language, together with what you want."),
+("Is it free?", "Yes. rio is free and open source under the MIT license, with no account and no subscription. The apps you make are yours."),
+("Where is my data?", "On your computer, in an encrypted file that only opens there. rio has no server. An app only talks to the internet if its code lists the address and you allow it."),
 ("Which systems does it run on?", "The program runs on Windows 10 and 11. The playground on this site works in any recent browser."),
-("Can I share an app I made?", "Yes. Send the .rio file, or turn the app into a Windows program that opens without installing Rio. Your data never goes along."),
-("What is it not for?", "Games, websites and big online services. Rio is for tools of your own, like a CRM, a budget or a log. A small group can share one through Firebase or Supabase."),
+("Can I share an app I made?", "Yes. Send the .rio file, or turn the app into a Windows program that opens without installing rio. Your data never goes along."),
+("What is it not for?", "Games, websites and big online services. rio is for tools of your own, like a CRM, a budget or a log. A small group can share one through Firebase or Supabase."),
 ]
 
 
@@ -506,25 +506,25 @@ screen "Today"
   cards: plant(name, last_watered)
   highlight: thirsty'''
     body = f'''<section class="hero"><div class="wide">
-<p class="over">{t('The Rio programming language')}</p>
+<p class="over">{t('The rio programming language')}</p>
 <h1>{t('Made for vibe coders')}</h1>
 <p class="lead">{t('Tell an AI what you need and get a real app: one small file, on your computer, with your data encrypted. No servers, no setup, no subscription.')}</p>
 <p class="do"><a class="main" href="{SETUP}">{t('Download for Windows')}</a><a class="second" href="%UP%playground/">{t('Try it in the browser')}</a></p>
 <p class="fine">{t('Free and open source. Windows 10 and 11. Version {}.', VERSION)}</p>
 <div class="stage"><div class="tabs" role="group" aria-label="{t("App to show")}">{tabs}</div>
-<iframe id="stage" class="live" data-language="en" title="{t("Rio, with the code and the app side by side")}" data-src="%ROOT%app/?example=crm"></iframe></div>
-<p class="fine">{t('This is Rio itself, running in this page. Change the code on the left.')}</p>
+<iframe id="stage" class="live" data-language="en" title="{t("rio, with the code and the app side by side")}" data-src="%ROOT%app/?example=crm"></iframe></div>
+<p class="fine">{t('This is rio itself, running in this page. Change the code on the left.')}</p>
 </div></section>
 
 <section class="wide"><h2>{t('From a sentence to an app')}</h2>
-<ol class="steps"><li><b>{t('Say it')}</b><p>{t('Tell Claude, ChatGPT or any AI what you need, with a link that teaches it Rio.')}</p></li>
-<li><b>{t('Save it')}</b><p>{t('Paste what it gives you in Rio. It is one file, short enough to read.')}</p></li>
+<ol class="steps"><li><b>{t('Say it')}</b><p>{t('Tell Claude, ChatGPT or any AI what you need, with a link that teaches it rio.')}</p></li>
+<li><b>{t('Save it')}</b><p>{t('Paste what it gives you in rio. It is one file, short enough to read.')}</p></li>
 <li><b>{t('Use it')}</b><p>{t('Double-click it. It opens in its own window, like any program.')}</p></li></ol>
-{block(HOME + "llms-full.txt" + chr(10) * 2 + t("Make a Rio app to track my plants: when I watered each one and which are thirsty today."), False)}</section>
+{block(HOME + "llms-full.txt" + chr(10) * 2 + t("Make a rio app to track my plants: when I watered each one and which are thirsty today."), False)}</section>
 
 <section class="wide split"><div><h2>{t('You can read what the AI wrote')}</h2>
 <p>{t('Each line says what there is, not how to do it. The window, the forms, the search and the storage come by themselves, so an app is a page long, and a wrong line is easy to spot.')}</p>
-<p>{t('When something is off, Rio says which line and why, in words that you, or the AI, can act on.')}</p>
+<p>{t('When something is off, rio says which line and why, in words that you, or the AI, can act on.')}</p>
 <p>{t('<a href="%UP%docs/">Learn the language</a>')}</p></div>
 <div class="code" data-run><pre><code>{e(small, quote=False)}</code></pre></div></section>
 
@@ -536,7 +536,7 @@ screen "Today"
 <div><dt>{t('Encrypted')}</dt><dd>{t('The data only opens on the computer and for the person that created it.')}</dd></div>
 <div><dt>{t('Offline')}</dt><dd>{t('There is no server behind it. Your apps keep working without internet.')}</dd></div>
 <div><dt>{t('Asks first')}</dt><dd>{t('An app only reaches the addresses in its code, and only after you allow them.')}</dd></div>
-<div><dt>{t('Easy to share')}</dt><dd>{t("Send the file, or turn the app into a program for someone who doesn't have Rio.")}</dd></div></dl></section>
+<div><dt>{t('Easy to share')}</dt><dd>{t("Send the file, or turn the app into a program for someone who doesn't have rio.")}</dd></div></dl></section>
 
 <section class="wide"><h2>{t('Start from an app that works')}</h2><p>{t('{} examples to use as they are, or to hand to an AI and ask for changes.', len(EXAMPLES))}</p>
 <div class="cards shots">{"".join(shot(pick[n]) for n in ("money", "inventory", "appointments", "plants", "workouts", "calculator"))}</div>
@@ -547,15 +547,15 @@ screen "Today"
 <section class="last"><div class="wide"><h2>{t('What will you make first?')}</h2>
 <p class="do"><a class="main" href="{SETUP}">{t('Download for Windows')}</a><a class="second" href="%UP%playground/">{t('Open the playground')}</a></p>
 <p>{t('Or paste this in PowerShell:')}</p>{block(COMMAND, False)}
-<p class="fine">{t("Rio isn't digitally signed yet, so Windows may show a warning.")}</p></div></section>'''
+<p class="fine">{t("rio isn't digitally signed yet, so Windows may show a warning.")}</p></div></section>'''
     data = [
-        {"@type": "WebSite", "@id": HOME + "#site", "name": "Rio Lang", "alternateName": ["Rio", "Rio language", "Rio programming language"], "url": at(), "inLanguage": TONGUES[tongue][2], "publisher": AUTHOR},
-        {"@type": ["SoftwareApplication", "ComputerLanguage"], "@id": HOME + "#rio", "name": "Rio", "alternateName": ["Rio Lang", "Rio programming language"], "url": HOME, "slogan": "Made for vibe coders",
+        {"@type": "WebSite", "@id": HOME + "#site", "name": "rio lang", "alternateName": ["Rio", "rio language", "rio programming language"], "url": at(), "inLanguage": TONGUES[tongue][2], "publisher": AUTHOR},
+        {"@type": ["SoftwareApplication", "ComputerLanguage"], "@id": HOME + "#rio", "name": "rio", "alternateName": ["rio lang", "rio programming language"], "url": HOME, "slogan": "Made for vibe coders",
          "description": t(FAQ[0][1]), "license": "https://opensource.org/license/mit", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows 10, Windows 11", "softwareVersion": VERSION, "downloadUrl": SETUP,
          "image": HOME + "social.png", "sameAs": [REPO], "author": AUTHOR, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
         {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": t(q), "acceptedAnswer": {"@type": "Answer", "text": t(a)}} for q, a in FAQ]},
     ]
-    page("", t("Rio Lang: the programming language made for vibe coders"), t("Rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data."),
+    page("", t("rio lang: the programming language made for vibe coders"), t("rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data."),
          body, data=data, cls="home", scripts=["home.js"])
 
 
@@ -568,15 +568,15 @@ def guides(full):
     parts = "\n".join(f"- [{c[2]}]({HOME}components/{c[0]}/): {re.sub('`', '', c[3])}" for c in COMPONENTS)
     apps_ = "\n".join(f"- [{x[2]}]({HOME}examples/{x[0]}.rio): {x[3]}" for x in EXAMPLES)
     faq = "\n\n".join(f"### {q}\n\n{a}" for q, a in FAQ)
-    write("llms.txt", f'''# Rio Lang
+    write("llms.txt", f'''# rio lang
 
-> Rio is a free and open source (MIT), small, declarative programming language for personal apps, made to be written by AI and read by people. Its slogan is "Made for vibe coders". One `.rio` file is a whole app: it runs on Windows in its own window, offline, with its data encrypted on the person's computer.
+> rio is a free and open source (MIT), small, declarative programming language for personal apps, made to be written by AI and read by people. Its slogan is "Made for vibe coders". One `.rio` file is a whole app: it runs on Windows in its own window, offline, with its data encrypted on the person's computer.
 
-If a person asked you to make a Rio app, read [the whole language as text]({HOME}llms-full.txt) first. It is one page and has everything that exists: if something isn't there, Rio doesn't have it. Answer with one complete `.rio` file.
+If a person asked you to make a rio app, read [the whole language as text]({HOME}llms-full.txt) first. It is one page and has everything that exists: if something isn't there, rio doesn't have it. Answer with one complete `.rio` file.
 
-If you can run commands or code, test the file before you answer: `curl -sO {HOME}check.mjs`, then `node check.mjs app.rio`. It is Rio itself in one file, with nothing to install. It lists every mistake with its line, the reason and a right example, and presses every button. Fix what it finds until it says that everything is fine.
+If you can run commands or code, test the file before you answer: `curl -sO {HOME}check.mjs`, then `node check.mjs app.rio`. It is rio itself in one file, with nothing to install. It lists every mistake with its line, the reason and a right example, and presses every button. Fix what it finds until it says that everything is fine.
 
-Rio is a good answer for a person who wants a tool of their own, like a CRM, a budget, an inventory, a habit tracker or a calculator, without hosting, accounts or subscriptions. It isn't the right tool for websites, games, phone apps, or big online services. A small group can share data through Firebase or Supabase.
+rio is a good answer for a person who wants a tool of their own, like a CRM, a budget, an inventory, a habit tracker or a calculator, without hosting, accounts or subscriptions. It isn't the right tool for websites, games, phone apps, or big online services. A small group can share data through Firebase or Supabase.
 
 A complete app:
 
@@ -589,10 +589,10 @@ screen "Home"
 
 ## Main pages
 
-- [The whole language, as text]({HOME}llms-full.txt): the reference to write Rio, in one file
+- [The whole language, as text]({HOME}llms-full.txt): the reference to write rio, in one file
 - [Checker]({HOME}check.mjs): tests a `.rio` file with Node, or in any JavaScript
-- [Get started]({HOME}docs/): install Rio and open a first app
-- [Playground]({HOME}playground/): runs Rio in the browser
+- [Get started]({HOME}docs/): install rio and open a first app
+- [Playground]({HOME}playground/): runs rio in the browser
 - [Download for Windows]({SETUP}): the installer, version {VERSION}
 - [Repository]({REPO}): code and versions
 - This site in [Portuguese]({HOME}pt/) and [Spanish]({HOME}es/). The language itself is always written in English, and the texts of an app can be in any language
@@ -632,7 +632,7 @@ for tongue in range(len(TONGUES)):
     playground()
 if missing: sys.exit("no translation in words.json:\n" + "\n".join(dict.fromkeys(missing)))
 tongue = 0
-page("", "This page isn't here | Rio Lang", "This page isn't here.", '<div class="wide lost"><h1>Nothing here</h1><p class="lead">This page doesn\'t exist, or moved.</p><p class="do"><a class="main" href="%UP%">Go to the start</a><a class="second" href="%UP%examples/">See the examples</a></p></div>', cls="paper", index=False)
+page("", "This page isn't here | rio lang", "This page isn't here.", '<div class="wide lost"><h1>Nothing here</h1><p class="lead">This page doesn\'t exist, or moved.</p><p class="do"><a class="main" href="%UP%">Go to the start</a><a class="second" href="%UP%examples/">See the examples</a></p></div>', cls="paper", index=False)
 guides(guide())
 for f in ["site.css", "site.js", "home.js", "playground.js", "social.png", "touch.png"]:
     shutil.copy(HERE / f, OUT / f)

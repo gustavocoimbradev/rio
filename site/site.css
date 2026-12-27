@@ -1,4 +1,4 @@
-/* The colors and shapes of Rio itself. */
+/* The colors and shapes of rio itself. */
 :root {
   color-scheme: light;
   --kw: #7a35b5; --fn: #0b63a8; --str: #a13d12; --num: #17734b; --def: #1b1a18; --opt: #8a5a00; --op: #6a665f;

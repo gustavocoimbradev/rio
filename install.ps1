@@ -1,7 +1,7 @@
-# Installs Rio for the current user. No administrator rights needed.
+# Installs rio for the current user. No administrator rights needed.
 #   irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex
 
-# Rio draws its windows with WebView2, which most Windows computers already have.
+# rio draws its windows with WebView2, which most Windows computers already have.
 function Test-RioWebView {
     $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
     $found = 'HKLM:\SOFTWARE\WOW6432Node', 'HKLM:\SOFTWARE', 'HKCU:\Software' | ForEach-Object {
@@ -17,7 +17,7 @@ function Install-RioWebView {
     Remove-Item $setup -Force -ErrorAction SilentlyContinue
 }
 
-# What the command above does: downloads Rio and opens its installer, in the colors of its logo.
+# What the command above does: downloads rio and opens its installer, in the colors of its logo.
 function Start-RioSetup {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -40,22 +40,22 @@ function Start-RioSetup {
 
     Write-Host ''
     if ($color) {
-        Write-Host "   $indigo$amber      $([char]0x2022) $off"
-        Write-Host "   $indigo$cream   R    $off   ${bold}Rio$off"
+        Write-Host "   $indigo$amber   $([char]0x2022)    $off"
+        Write-Host "   $indigo$cream  rio   $off   ${bold}rio$off"
         Write-Host "   $indigo        $off   ${amber}Made for vibe coders$off"
     } else {
-        Write-Host '   Rio'
+        Write-Host '   rio'
         Write-Host '   Made for vibe coders'
     }
     Write-Host ''
 
     $temp = Join-Path $env:TEMP "rio-setup-$(Get-Random)"
     $file = Join-Path $temp 'rio.exe'
-    $exe = "$env:LOCALAPPDATA\Programs\Rio\rio.exe"
+    $exe = "$env:LOCALAPPDATA\Programs\rio\rio.exe"
     New-Item -ItemType Directory -Force $temp | Out-Null
     try {
         $request = [Net.WebRequest]::Create('https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe')
-        $request.UserAgent = 'Rio setup'
+        $request.UserAgent = 'rio setup'
         $answer = $request.GetResponse()
         $total = $answer.ContentLength
         $in = $answer.GetResponseStream()
@@ -81,7 +81,7 @@ function Start-RioSetup {
         }
         Write-Host -NoNewline ("`r" + (' ' * 60) + "`r")
         $version = (Get-Item $file).VersionInfo.ProductVersion
-        & $step "Downloaded Rio $version"
+        & $step "Downloaded rio $version"
 
         if (-not (Test-RioWebView)) {
             Write-Host -NoNewline '   Getting Microsoft WebView2, which draws the windows...'
@@ -92,14 +92,14 @@ function Start-RioSetup {
 
         $before = if (Test-Path $exe) { (Get-Item $exe).LastWriteTimeUtc } else { $null }
         Write-Host "   ${bold}The installer is open.$off Click Install in its window."
-        # Only the installer itself is waited for, not the Rio it opens at the end.
+        # Only the installer itself is waited for, not the rio it opens at the end.
         (Start-Process $file '--install' -PassThru).WaitForExit()
 
         $now = if (Test-Path $exe) { (Get-Item $exe).LastWriteTimeUtc } else { $null }
         if ($now -and $now -ne $before) {
-            & $step "Rio $version is installed. It is in the Start menu, and .rio files open with a double-click."
+            & $step "rio $version is installed. It is in the Start menu, and .rio files open with a double-click."
         } else {
-            Write-Host "   ${soft}Rio wasn't installed. Run the command again whenever you want.$off"
+            Write-Host "   ${soft}rio wasn't installed. Run the command again whenever you want.$off"
         }
     } finally {
         Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
@@ -107,4 +107,4 @@ function Start-RioSetup {
     Write-Host ''
 }
 
-try { Start-RioSetup } catch { Write-Host "   Rio could not be installed: $($_.Exception.Message)" -ForegroundColor Red }
+try { Start-RioSetup } catch { Write-Host "   rio could not be installed: $($_.Exception.Message)" -ForegroundColor Red }

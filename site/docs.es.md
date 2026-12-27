@@ -1,6 +1,6 @@
-# El lenguaje Rio
+# El lenguaje rio
 
-Rio es un lenguaje pequeño para apps que funcionan en la computadora de la propia persona.
+rio es un lenguaje pequeño para apps que funcionan en la computadora de la propia persona.
 
 @code
 
@@ -41,9 +41,9 @@ Los ajustes van debajo de `app`, cada uno en su línea, y todos son opcionales:
 
 Un `data` para cada tipo de cosa, con el nombre en singular. Escribe sus campos separados por comas, en tantas líneas como quieras. El primer campo es el título del registro. Los formularios para agregar, editar y eliminar ya vienen hechos.
 
-No hay tipos que declarar. Rio deduce qué es cada campo. Lo hace con nombres en inglés, por eso aparecen así:
+No hay tipos que declarar. rio deduce qué es cada campo. Lo hace con nombres en inglés, por eso aparecen así:
 
-| Campo | Cómo lo sabe Rio |
+| Campo | Cómo lo sabe rio |
 |---|---|
 | Casilla | Sus opciones son exactamente `no, yes`: `paid: no, yes` |
 | Opción | Tiene opciones: `stage: Lead, In progress, Won`. La primera es la predeterminada |
@@ -221,7 +221,7 @@ Una fuente, imagen, video o sonido puede ser un archivo junto al `.rio`, con su 
 
 ## Usar servicios de internet
 
-Una app solo habla con las direcciones de `connects`, y la persona tiene que permitirlo la primera vez. Las claves y contraseñas de los servicios nunca se escriben en el código: ponles un nombre en `secrets`, y Rio se las pide a la persona, las guarda cifradas y no las vuelve a mostrar.
+Una app solo habla con las direcciones de `connects`, y la persona tiene que permitirlo la primera vez. Las claves y contraseñas de los servicios nunca se escriben en el código: ponles un nombre en `secrets`, y rio se las pide a la persona, las guarda cifradas y no las vuelve a mostrar.
 
 @code
 
@@ -284,7 +284,7 @@ Con Firebase solo cambia la línea debajo de `app`:
 - La dirección del servicio ya está permitida, sin `connects`. Lo que está en el servicio no está en los datos cifrados de la app, y necesita internet.
 - Una app usa solo uno de los dos.
 
-**La clave en el código es pública, y está bien.** Solo dice cuál es el proyecto. Lo que protege los datos son las reglas del servicio, así que hay que escribirlas antes de que alguien use la app. Las claves secretas (`sb_secret_…`, `service_role` o la clave privada de una cuenta de servicio) se saltan las reglas, y Rio las rechaza.
+**La clave en el código es pública, y está bien.** Solo dice cuál es el proyecto. Lo que protege los datos son las reglas del servicio, así que hay que escribirlas antes de que alguien use la app. Las claves secretas (`sb_secret_…`, `service_role` o la clave privada de una cuenta de servicio) se saltan las reglas, y rio las rechaza.
 
 **Para conectar Supabase:** crea un proyecto en supabase.com. La dirección y la clave publishable (`sb_publishable_…`) están en la configuración de API del proyecto. En el SQL Editor, crea la tabla con sus reglas, para que cada persona llegue solo a sus propias filas:
 
@@ -323,18 +323,18 @@ Las unidades son `seconds`, `minutes`, `hours` y `days`. Funciona mientras la ap
 
 @code
 
-## Lo que Rio hace solo
+## Lo que rio hace solo
 
 No escribas código para esto. Ya está ahí, en el menú Archivo o detrás de todo:
 
 - Los datos están cifrados y solo se abren en la computadora y para la persona que los creó. Las fotos y los archivos van dentro.
 - Una copia de los datos se guarda y se restaura con una contraseña. La persona también puede poner una contraseña para abrir la app.
 - La primera vez, la persona tiene que permitir las direcciones de `connects` y la `api`.
-- Claro y oscuro, zoom, búsqueda en las listas, una pantalla de inicio para crear y abrir proyectos, un editor para el código, y la creación de un programa (`.exe`) para compartir la app con quien no tiene Rio.
+- Claro y oscuro, zoom, búsqueda en las listas, una pantalla de inicio para crear y abrir proyectos, un editor para el código, y la creación de un programa (`.exe`) para compartir la app con quien no tiene rio.
 
-## Lo que Rio no tiene
+## Lo que rio no tiene
 
-Juegos y dibujo, iniciar sesión con Google u otras cuentas, datos de internet que llegan solos, respuestas que llegan por partes, funcionar con la app cerrada, impresión, otros tipos de gráfico, enviar correos sin un servicio, leer archivos de la computadora que la persona no eligió, y ejecutar HTML o JavaScript. Si un pedido necesita algo de esto, haz lo más parecido que Rio pueda y dile a la persona qué quedó fuera.
+Juegos y dibujo, iniciar sesión con Google u otras cuentas, datos de internet que llegan solos, respuestas que llegan por partes, funcionar con la app cerrada, impresión, otros tipos de gráfico, enviar correos sin un servicio, leer archivos de la computadora que la persona no eligió, y ejecutar HTML o JavaScript. Si un pedido necesita algo de esto, haz lo más parecido que rio pueda y dile a la persona qué quedó fuera.
 
 ## Revisar un archivo
 
@@ -344,10 +344,10 @@ La revisión encuentra todos los errores de una vez. De cada uno dice la línea,
 
 @code
 
-Es un solo archivo, con Rio dentro y nada que instalar. `--json` responde con `{ok, problems, app, text}`, y cada problema tiene `line`, `message`, `why` y `example`. En JavaScript: `import { check } from "./check.mjs"`, y luego `await check(code)`.
+Es un solo archivo, con rio dentro y nada que instalar. `--json` responde con `{ok, problems, app, text}`, y cada problema tiene `line`, `message`, `why` y `example`. En JavaScript: `import { check } from "./check.mjs"`, y luego `await check(code)`.
 
-En una computadora con Rio instalado:
+En una computadora con rio instalado:
 
 @code
 
-Una IA que solo puede leer páginas no puede ejecutar la revisión. En ese caso, la persona ve las mismas explicaciones en Rio, al lado del código.
+Una IA que solo puede leer páginas no puede ejecutar la revisión. En ese caso, la persona ve las mismas explicaciones en rio, al lado del código.

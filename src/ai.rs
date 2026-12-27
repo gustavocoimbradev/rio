@@ -1,7 +1,7 @@
 //! The assistant in the editor: a small language model that runs on this computer.
 //!
 //! Nothing here leaves the computer. The model and the engine that runs it are downloaded once,
-//! only when the person asks, and are used only if they are exactly the files Rio expects.
+//! only when the person asks, and are used only if they are exactly the files rio expects.
 //! The engine is llama.cpp, running as a separate program that only this one can talk to.
 
 use crate::home;
@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 /// What the model is told before every request.
 pub const GUIDE: &str = include_str!("ai.md");
 
-/// A file Rio downloads: where it is, how large, and the fingerprint it must have.
+/// A file rio downloads: where it is, how large, and the fingerprint it must have.
 pub struct Download {
     pub file: &'static str,
     pub url: &'static str,
@@ -118,7 +118,7 @@ fn model(id: &str) -> Result<&'static Model, String> {
     MODELS.iter().find(|m| m.id == id).ok_or_else(|| "There is no such model.".to_string())
 }
 
-/// An engine that is already on the computer, for the systems Rio has no engine of its own for.
+/// An engine that is already on the computer, for the systems rio has no engine of its own for.
 fn local_engine() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("RIO_AI_ENGINE").map(PathBuf::from).filter(|p| p.is_file()) {
         return Some(p);
@@ -136,7 +136,7 @@ fn unsupported() -> Option<String> {
         return None;
     }
     if ENGINE.is_none() {
-        return Some("The assistant comes with Rio for Windows. On this system it works when llama-server is installed.".into());
+        return Some("The assistant comes with rio for Windows. On this system it works when llama-server is installed.".into());
     }
     #[cfg(target_arch = "x86_64")]
     if !(std::arch::is_x86_feature_detected!("avx2")
@@ -445,13 +445,13 @@ struct Ai {
 static AI: LazyLock<Mutex<Ai>> = LazyLock::new(|| Mutex::new(Ai::default()));
 static ENGINE_COMING: Mutex<()> = Mutex::new(());
 
-/// Stops the engine. Called when Rio closes.
+/// Stops the engine. Called when rio closes.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn shutdown() {
     lock(&AI).running = None;
 }
 
-/// The engine as a program to run, only if it is the file Rio expects.
+/// The engine as a program to run, only if it is the file rio expects.
 fn engine() -> Result<PathBuf, String> {
     if let Some(p) = local_engine() {
         return Ok(p);
@@ -472,13 +472,13 @@ fn untouched(get: &Download, file: PathBuf) -> Result<PathBuf, String> {
     Ok(file)
 }
 
-/// The engine dies with Rio, however Rio ends.
+/// The engine dies with rio, however rio ends.
 #[cfg(windows)]
 fn tie(child: &Child) {
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::System::JobObjects::*;
     static JOB: LazyLock<usize> = LazyLock::new(|| {
-        // SAFETY: no name and no special security. The handle is kept until Rio ends, on purpose.
+        // SAFETY: no name and no special security. The handle is kept until rio ends, on purpose.
         let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
         if !job.is_null() {
             // SAFETY: the structure is ours and zeroed, and its size is given.
@@ -498,7 +498,7 @@ fn tie(child: &Child) {
 #[cfg(not(windows))]
 fn tie(_: &Child) {}
 
-/// Starts the engine so that it ends when Rio does.
+/// Starts the engine so that it ends when rio does.
 #[cfg(target_os = "linux")]
 fn spawn(mut cmd: Command) -> std::io::Result<Child> {
     use std::os::unix::process::CommandExt;
@@ -755,7 +755,7 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
     let (port, key) = start(m, job)?;
     // Code that doesn't work yet, like one left from another request, goes with what is wrong in it.
     let text = match lang::parse(source) {
-        Err(e) if !source.trim().is_empty() => format!("{text}\n\n(Rio refuses the file as it is now. Line {}: {} Fix that too.)", e.line, e.message),
+        Err(e) if !source.trim().is_empty() => format!("{text}\n\n(rio refuses the file as it is now. Line {}: {} Fix that too.)", e.line, e.message),
         _ => text.to_string(),
     };
     let mut all = messages(source, &text, before);
@@ -816,14 +816,14 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
                 all.truncate(asked);
                 all.push(json!({ "role": "assistant", "content": answer }));
                 all.push(json!({ "role": "user", "content": format!(
-                    "Rio refused that file. Line {}: {}{hint}\n\n  {line}\n\nFix it using only what the guide describes, and send the complete file again.", e.line, e.message) }));
+                    "rio refused that file. Line {}: {}{hint}\n\n  {line}\n\nFix it using only what the guide describes, and send the complete file again.", e.line, e.message) }));
             }
         }
     }
     if let Some(good) = good {
         return Ok(good);
     }
-    Ok(json!({ "problem": format!("Almost: Rio didn't accept one part of the code. {last}"), "source": kept }))
+    Ok(json!({ "problem": format!("Almost: rio didn't accept one part of the code. {last}"), "source": kept }))
 }
 
 /// Starts a request and gives the number to follow it with.

@@ -1,4 +1,4 @@
-//! Programs to share: a copy of Rio with an app written at its end.
+//! Programs to share: a copy of rio with an app written at its end.
 //!
 //! Layout: the program, the app, its length in 8 bytes and the mark. The app is JSON with
 //! its id, its code and its pictures.
@@ -53,7 +53,7 @@ pub fn embedded(program: &Path) -> Option<Bundle> {
 }
 
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
-/// Joins Rio and an app in one program. The person's data is not part of it.
+/// Joins rio and an app in one program. The person's data is not part of it.
 pub fn build(rio: &[u8], app: &Bundle) -> Vec<u8> {
     let mut out = rio.to_vec();
     let app = app.write();

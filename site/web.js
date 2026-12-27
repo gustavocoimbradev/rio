@@ -1,5 +1,5 @@
 "use strict";
-// Lets the page of Rio run without the program: what it asks for is answered by Rio itself, in WebAssembly.
+// Lets the page of rio run without the program: what it asks for is answered by rio itself, in WebAssembly.
 // The address says what to open: ?example=crm, ?part=board or #code=…, and how: &only shows just the app.
 const web = (() => {
   const asked = new URLSearchParams(location.search);
@@ -68,7 +68,7 @@ const web = (() => {
 
   async function load() {
     let made;
-    // The pages of the site show many apps, and compile Rio only once for all of them.
+    // The pages of the site show many apps, and compile rio only once for all of them.
     try { made = await parent.rioEngine(); } catch { made = await WebAssembly.compile(await (await fetch("rio.wasm")).arrayBuffer()); }
     const imports = {};
     for (const { module, name } of WebAssembly.Module.imports(made)) (imports[module] ??= {})[name] = module === "rio" ? page : none[name];

@@ -895,7 +895,7 @@ impl<'a> Run<'a> {
         }
     }
 
-    // ------------------------------------------------------------ functions that come with Rio
+    // ------------------------------------------------------------ functions that come with rio
 
     fn builtin(&mut self, f: &str, mut a: Vec<Value>, named: Pairs) -> Value {
         let text = |v: &Value| match v {

@@ -232,7 +232,7 @@ pub fn tokens(text: &str, line: usize) -> Res<Vec<Tok>> {
             i += hex.len();
             out.push(Tok::Str(hex));
         } else if c == '#' {
-            return fail(line, "Rio has no comments. Remove everything from \"#\" on.");
+            return fail(line, "rio has no comments. Remove everything from \"#\" on.");
         } else {
             let rest: String = chars[i..chars.len().min(i + 2)].iter().collect();
             match SYMS.iter().find(|s| rest.starts_with(**s)) {

@@ -1,4 +1,4 @@
-# Builds the website, with Rio itself in WebAssembly for the playground, and publishes it.
+# Builds the website, with rio itself in WebAssembly for the playground, and publishes it.
 name: Website
 on:
   push:

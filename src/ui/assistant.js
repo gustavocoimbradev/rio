@@ -2,7 +2,7 @@
 // The assistant beside the app: a model that runs on this computer and changes the code when asked.
 const assistant = (() => {
   const chat = $("chat"), wish = $("wish"), form = $("say");
-  let A = null;          // what Rio says about the models
+  let A = null;          // what rio says about the models
   let picking = false;   // the list of models is showing
   let job = null;        // the request being answered
   let watching = null;
@@ -66,7 +66,7 @@ const assistant = (() => {
         ? "This is optional. A small model runs on this computer and helps with the code: what you write never leaves it, and it works without internet. Nothing is downloaded unless you choose one:"
         : "Models on this computer, and the ones you can download:")),
       ...A.models.map(card),
-      el("p", { class: "note" }, t("Models this small make many mistakes, and are slow on some computers. Rio checks what they write, and nothing is saved until you save.")),
+      el("p", { class: "note" }, t("Models this small make many mistakes, and are slow on some computers. rio checks what they write, and nothing is saved until you save.")),
       !first && el("button", { class: "plain", onclick: () => { picking = false; draw(); } }, t("Back to the chat")));
   }
 

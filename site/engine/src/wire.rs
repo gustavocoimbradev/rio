@@ -33,7 +33,7 @@ pub fn send(method: &str, url: &str, headers: &[(String, String)], body: Option<
     let head: Json = serde_json::from_slice(&got[..split]).unwrap_or_default();
     let status = head["status"].as_u64().unwrap_or(0) as u16;
     if status == 0 {
-        return Err("The browser could not reach this service. Many services only answer the installed Rio.".into());
+        return Err("The browser could not reach this service. Many services only answer the installed rio.".into());
     }
     let one = |h: &Json| Some((h[0].as_str()?.to_lowercase(), h[1].as_str()?.to_string()));
     let headers = head["headers"].as_array().into_iter().flatten().filter_map(one).collect();

@@ -2,7 +2,7 @@
 //!
 //! Columns have no type, so everything stays exactly as it was typed. Names come from the
 //! language, which only allows lowercase letters, digits and "_", and are always quoted.
-//! Tables that start with "_" belong to Rio.
+//! Tables that start with "_" belong to rio.
 
 use crate::lang::{App, Data, Kind};
 use crate::run::{Kept, Record, Records};
@@ -360,14 +360,14 @@ impl Store {
         copy.execute_batch("PRAGMA trusted_schema = OFF").map_err(text)?;
         let odd = "SELECT COUNT(*) FROM sqlite_master WHERE type NOT IN ('table', 'index') OR (sql IS NOT NULL AND sql NOT LIKE 'CREATE TABLE %')";
         if copy.query_row(odd, [], |r| r.get::<_, i64>(0)).map_err(text)? > 0 {
-            return Err("This file is not a copy of Rio data.".into());
+            return Err("This file is not a copy of rio data.".into());
         }
         if copy.query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0)).map_err(text)? != "ok" {
             return Err("This copy is damaged.".into());
         }
         let of: String = copy
             .query_row("SELECT value FROM _nyx WHERE key = 'app'", [], |r| r.get(0))
-            .map_err(|_| "This file is not a copy of Rio data.")?;
+            .map_err(|_| "This file is not a copy of rio data.")?;
         if of != app.name {
             return Err(format!("This copy belongs to another app: {of}."));
         }

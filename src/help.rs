@@ -22,19 +22,19 @@ pub struct Problem {
 
 /// Part of a message, why it is a mistake, and how it looks when it is right.
 const REASONS: &[(&str, &str, &str)] = &[
-    ("Use spaces instead of tabs", "Rio uses the spaces at the start of a line to know what it belongs to, and tabs have no fixed size.", "screen \"Home\"\n  title: \"Hello\""),
+    ("Use spaces instead of tabs", "rio uses the spaces at the start of a line to know what it belongs to, and tabs have no fixed size.", "screen \"Home\"\n  title: \"Hello\""),
     ("nothing above it can hold it", "A line with more spaces belongs to the line above it, and this one can't have anything inside. Take the extra spaces out, or put it under a row, column, box or grid.", "row\n  text: \"One\"\n  text: \"Two\""),
     ("isn't inside anything that can hold it", "A line with more spaces belongs to the line above it, and this one can't have anything inside. Take the extra spaces out, or put it under a row, column, box or grid.", "row\n  text: \"One\"\n  text: \"Two\""),
     ("This line is indented too much", "Each level has two spaces. Lines that belong to the same thing start in the same place.", "data client\n  name, phone\n  stage: Lead, Won"),
     ("doesn't line up", "Lines that belong to the same thing start in the same place, two spaces after what holds them.", "row\n  text: \"One\"\n  text: \"Two\""),
     ("missing its closing quote", "Every text starts and ends with a quote. A quote inside it is written \\\". A text of many lines goes between three quotes.", "text: \"She said \\\"hi\\\"\""),
     ("is not a number", "Numbers in the code have digits and at most one point, with no thousands separator.", "total goal = 1500.50"),
-    ("Rio has no comments", "The file only has what the app does. Colors like #ff8800 only work in settings of the looks.", "text: \"Hi\" with color: #ff8800"),
-    ("is a Rio word", "This word already means something in Rio. A longer name works.", "data client\n  name, first_visit"),
+    ("rio has no comments", "The file only has what the app does. Colors like #ff8800 only work in settings of the looks.", "text: \"Hi\" with color: #ff8800"),
+    ("is a rio word", "This word already means something in rio. A longer name works.", "data client\n  name, first_visit"),
     ("can't be a name", "Names are how the code calls things. They don't have spaces, capital letters or symbols. What the person reads can be anything, in quotes.", "data client\n  full_name, next_visit"),
     ("Start the file with the app name", "The first line gives the name that shows in the window.", "app \"My Clients\"\n\nscreen \"Home\"\n  title: \"Hello\""),
     ("needs at least one screen", "Without a screen there is nothing to show in the window.", "screen \"Home\"\n  title: \"Hello\""),
-    ("already exists", "Two things can't have the same name, or Rio wouldn't know which one the code means. Change one of them or put them together.", "state search = \"\"\nstate city = \"\""),
+    ("already exists", "Two things can't have the same name, or rio wouldn't know which one the code means. Change one of them or put them together.", "state search = \"\"\nstate city = \"\""),
     ("needs at least two options", "After a colon, a field has the options to choose from, the kind of the field or the name of another data.", "stage: Lead, Won\nweight: number\nseller: one person"),
     ("Use one value of it", "A list has many values, so it can't be compared or calculated as if it were one. Take one value out of it with count, sum, first or last.", "forgotten = count(notes) == 0"),
     ("It is not part of", "Only the fields and calculations written under a data can be used from its records.", "data client\n  name, phone\n\nscreen \"Home\"\n  table: client(name, phone)"),
@@ -60,7 +60,7 @@ const REASONS: &[(&str, &str, &str)] = &[
     ("needs a list of options to split a board", "Each column of a board is one of the options of a field.", "data deal\n  title\n  stage: New, Won, Lost\n\nscreen \"Board\"\n  board: deal(title) by stage"),
     ("isn't a date, so it can't be placed in a calendar", "A calendar needs a field with a date. Names that end in date are dates.", "data bill\n  name, due_date\n\nscreen \"Month\"\n  calendar: bill(name) by due_date"),
     ("The app has routes", "Other programs find the app by the number of its port.", "app \"Shop\"\n  api: 8080"),
-    ("depends on itself", "To know this value Rio would need to know it first. Take it out of its own calculation.", "profit = price - cost"),
+    ("depends on itself", "To know this value rio would need to know it first. Take it out of its own calculation.", "profit = price - cost"),
     ("Use \"==\" to compare", "One = gives a name to a value. Two compare.", "open = stage == Lead"),
     ("right after a table or cards", "This line changes the list just above it, so it goes on the next line, starting in the same place.", "table: client(name, phone)\nsearch: name"),
     ("only works after a table or cards", "This line changes the list just above it, so it goes on the next line, starting in the same place.", "table: client(name, phone)\nsearch: name"),
@@ -70,20 +70,20 @@ const REASONS: &[(&str, &str, &str)] = &[
     ("nothing in this position", "The list has fewer values than the code expects. Check how many there are first.", "if length(list) > 2\n  third = list[2]"),
 ];
 
-/// Words from other languages, and what Rio uses in their place.
+/// Words from other languages, and what rio uses in their place.
 const INSTEAD: &[(&str, &str, &str)] = &[
     ("heading h1 header label paragraph p span div", "On a screen, texts are title, subtitle and text. Parts are grouped with row, column, box and grid.", "title: \"Today\"\ntext: \"Nothing late\""),
     ("textbox textfield text_input field textarea entry", "A field to type in is an input, and it fills a state. For many lines use area.", "state search = \"\"\n\nscreen \"Home\"\n  input: search, \"Search\""),
     ("list listview datagrid", "Records show in a table or in cards. Anything else can be repeated with for.", "table: client(name, phone)"),
     ("checkbox toggle switch", "A box to tick is check, and it changes a state. In a data, a field with no, yes is one.", "state only_open = no\n\nscreen \"Home\"\n  check: only_open, \"Only open\""),
-    ("dropdown combobox picker radio", "A choice is select, from a list or from records.", "state city = \"Rio\"\n\nscreen \"Home\"\n  select: city from [\"Rio\", \"Lisbon\"]"),
+    ("dropdown combobox picker radio", "A choice is select, from a list or from records.", "state city = \"rio\"\n\nscreen \"Home\"\n  select: city from [\"rio\", \"Lisbon\"]"),
     ("modal popup window", "A window over the screen is a dialog, open while a state is yes.", "state adding = no\n\nscreen \"Home\"\n  dialog: adding, \"New client\"\n    form: client"),
     ("page view tab route_page", "Each tab of the app is a screen.", "screen \"Clients\"\n  table: client(name)"),
     ("table_data model entity class struct type collection", "What is kept is described with data.", "data client\n  name, phone"),
     ("def fn func method proc sub", "What calculates and gives a value is a function. What changes something is an action.", "function double(x)\n  return x * 2"),
     ("var let const set variable", "A name gets a value with just =. To keep a value on the screen, create a state.", "price = 10"),
     ("print alert toast notify message console", "To tell something to the person, an action uses show.", "action save()\n  show \"Saved\""),
-    ("null none nil undefined", "Nothing is empty in Rio. To ask if something is empty, use not.", "if not name\n  stop \"Fill in the name.\""),
+    ("null none nil undefined", "Nothing is empty in rio. To ask if something is empty, use not.", "if not name\n  stop \"Fill in the name.\""),
     ("fetch request http axios", "Requests are get, post, put, patch and remove, inside an action.", "answer = get(\"https://api.example.com/items\")"),
     ("onclick on_click click_action", "What happens with a click goes after do.", "button: \"Save\" do save()"),
     ("len size", "How many there are is count for records and length for lists and texts.", "count(client)"),

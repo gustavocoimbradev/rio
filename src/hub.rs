@@ -1,5 +1,5 @@
-//! What Rio shows when it opens without an app: the projects on this computer and how to start one.
-//! On Windows it is also where Rio installs itself.
+//! What rio shows when it opens without an app: the projects on this computer and how to start one.
+//! On Windows it is also where rio installs itself.
 
 use crate::words::t;
 use crate::home;
@@ -60,7 +60,7 @@ pub fn forget(file: &str) {
     write(&all);
 }
 
-/// Only what Rio itself listed can be opened by its name: the page never chooses a file freely.
+/// Only what rio itself listed can be opened by its name: the page never chooses a file freely.
 pub fn known(file: &str) -> Option<PathBuf> {
     read().iter().find(|p| same(p["file"].as_str().unwrap_or(""), file)).map(|_| PathBuf::from(file))
 }
@@ -91,7 +91,7 @@ fn documents() -> Option<PathBuf> {
 /// Where new projects are created.
 pub fn projects() -> Result<PathBuf, String> {
     let given = std::env::var_os("RIO_PROJECTS").filter(|v| !v.is_empty()).map(PathBuf::from);
-    let dir = given.or_else(|| documents().map(|d| d.join("Rio"))).ok_or("Could not find your documents folder.")?;
+    let dir = given.or_else(|| documents().map(|d| d.join("rio"))).ok_or("Could not find your documents folder.")?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
     Ok(dir)
 }
@@ -185,7 +185,7 @@ pub mod install {
     }
 
     fn places() -> Option<Places> {
-        places_of("Rio")
+        places_of("rio")
     }
 
     fn places_of(name: &'static str) -> Option<Places> {
@@ -199,7 +199,7 @@ pub mod install {
         })
     }
 
-    /// The program from when Rio was called Nyx. The new one takes its place, and the apps' data is kept.
+    /// The program from when rio was called Nyx. The new one takes its place, and the apps' data is kept.
     fn before() -> Option<Places> {
         places_of("Nyx").filter(|p| p.folder.join("nyx.exe").is_file())
     }
@@ -208,7 +208,7 @@ pub mod install {
         std::env::current_exe().ok()
     }
 
-    /// Rio is used only from its place: any other copy of it is an installer.
+    /// rio is used only from its place: any other copy of it is an installer.
     pub fn needed() -> bool {
         let full = |p: PathBuf| std::fs::canonicalize(&p).unwrap_or(p).to_string_lossy().to_lowercase();
         match (here(), places()) {
@@ -238,7 +238,7 @@ pub mod install {
         };
         match failed {
             0 => Ok(()),
-            e => Err(format!("Could not tell Windows about Rio: {}", std::io::Error::from_raw_os_error(e as i32))),
+            e => Err(format!("Could not tell Windows about rio: {}", std::io::Error::from_raw_os_error(e as i32))),
         }
     }
     fn put_text(key: &str, name: &str, text: &str) -> Result<(), String> {
@@ -270,14 +270,14 @@ pub mod install {
         }
     }
 
-    /// The files Rio opens. The second kind is from when it was called Nyx.
+    /// The files rio opens. The second kind is from when it was called Nyx.
     const KINDS: [&str; 2] = [".rio", ".nyx"];
     fn put_kinds(p: &Places) -> Result<(), String> {
-        KINDS.iter().try_for_each(|kind| put_text(&format!(r"{}\{kind}", p.classes), "", "Rio.App"))
+        KINDS.iter().try_for_each(|kind| put_text(&format!(r"{}\{kind}", p.classes), "", "rio.App"))
     }
 
     fn put_in_place(p: &Places, from: &Path, desktop: bool) -> Result<(), String> {
-        let trouble = |e: std::io::Error| format!("Could not install Rio: {e}");
+        let trouble = |e: std::io::Error| format!("Could not install rio: {e}");
         let (exe, new) = (p.folder.join("rio.exe"), p.folder.join("rio-new.exe"));
         std::fs::create_dir_all(&p.folder).map_err(trouble)?;
         std::fs::copy(from, &new).map_err(trouble)?;
@@ -296,12 +296,12 @@ pub mod install {
         let shown = exe.to_string_lossy();
         let (c, e) = (&p.classes, &p.entry);
         put_kinds(p)?;
-        put_text(&format!(r"{c}\Rio.App"), "", "Rio app")?;
-        put_text(&format!(r"{c}\Rio.App\DefaultIcon"), "", &format!("{shown},0"))?;
-        put_text(&format!(r"{c}\Rio.App\shell\open\command"), "", &format!("\"{shown}\" \"%1\""))?;
+        put_text(&format!(r"{c}\rio.App"), "", "rio app")?;
+        put_text(&format!(r"{c}\rio.App\DefaultIcon"), "", &format!("{shown},0"))?;
+        put_text(&format!(r"{c}\rio.App\shell\open\command"), "", &format!("\"{shown}\" \"%1\""))?;
 
         // Lets Windows remove it from Settings > Apps.
-        put_text(e, "DisplayName", "Rio")?;
+        put_text(e, "DisplayName", "rio")?;
         put_text(e, "DisplayVersion", env!("CARGO_PKG_VERSION"))?;
         put_text(e, "DisplayIcon", &shown)?;
         put_text(e, "Publisher", "Gustavo Coimbra")?;
@@ -310,7 +310,11 @@ pub mod install {
         put(e, "NoModify", REG_DWORD, &1u32.to_le_bytes())?;
         put(e, "NoRepair", REG_DWORD, &1u32.to_le_bytes())?;
 
-        let link = |at: &Path| shortcut(at, &exe).map_err(|e| format!("Could not create the shortcut: {e}"));
+        let link = |at: &Path| {
+            // Windows keeps the capitals of a file that is already there.
+            let _ = std::fs::remove_file(at);
+            shortcut(at, &exe).map_err(|e| format!("Could not create the shortcut: {e}"))
+        };
         link(&p.menu)?;
         if desktop {
             link(&p.desktop)?;
@@ -343,8 +347,8 @@ pub mod install {
     }
 
     pub fn run(desktop: bool) -> Result<(), String> {
-        let from = here().ok_or("Could not find Rio itself.")?;
-        let to = places().ok_or("Could not find where to install Rio.")?;
+        let from = here().ok_or("Could not find rio itself.")?;
+        let to = places().ok_or("Could not find where to install rio.")?;
         let old = before();
         put_in_place(&to, &from, desktop)?;
         if let Some(old) = old {
@@ -363,10 +367,10 @@ pub mod install {
         }
     }
 
-    /// Opens the Rio that was just installed.
+    /// Opens the rio that was just installed.
     pub fn open() -> Result<(), String> {
-        let exe = places().map(|p| p.folder.join("rio.exe")).filter(|t| t.is_file()).ok_or("Rio isn't installed yet.")?;
-        Command::new(exe).spawn().map(|_| ()).map_err(|e| format!("Could not open Rio: {e}"))
+        let exe = places().map(|p| p.folder.join("rio.exe")).filter(|t| t.is_file()).ok_or("rio isn't installed yet.")?;
+        Command::new(exe).spawn().map(|_| ()).map_err(|e| format!("Could not open rio: {e}"))
     }
 
     #[test]
@@ -377,7 +381,7 @@ pub mod install {
         std::fs::write(&from, b"program").unwrap();
         let root = format!(r"Software\RioTest{}", std::process::id());
         let p = Places {
-            name: "Rio",
+            name: "rio",
             folder: dir.join("place"),
             menu: dir.join("menu.lnk"),
             desktop: dir.join("desktop.lnk"),
@@ -393,8 +397,8 @@ pub mod install {
         assert_eq!(std::fs::read(&exe).unwrap(), b"newer");
         assert_eq!(std::fs::read_dir(&p.folder).unwrap().count(), 1);
         assert!(p.desktop.is_file());
-        assert!(KINDS.iter().all(|k| get(&format!(r"{root}\Classes\{k}"), "").as_deref() == Some("Rio.App")));
-        assert_eq!(get(&format!(r"{root}\Classes\Rio.App\shell\open\command"), "").unwrap(), format!("\"{}\" \"%1\"", exe.display()));
+        assert!(KINDS.iter().all(|k| get(&format!(r"{root}\Classes\{k}"), "").as_deref() == Some("rio.App")));
+        assert_eq!(get(&format!(r"{root}\Classes\rio.App\shell\open\command"), "").unwrap(), format!("\"{}\" \"%1\"", exe.display()));
         assert_eq!(get(&p.entry, "DisplayVersion").as_deref(), Some(env!("CARGO_PKG_VERSION")));
         take_away(&p);
         assert!(!p.folder.exists() && !p.menu.exists() && !p.desktop.exists());
@@ -415,10 +419,10 @@ pub mod install {
         Json::Null
     }
     pub fn run(_: bool) -> Result<(), String> {
-        Err("Rio installs itself only on Windows.".into())
+        Err("rio installs itself only on Windows.".into())
     }
     pub fn open() -> Result<(), String> {
-        Err("Rio installs itself only on Windows.".into())
+        Err("rio installs itself only on Windows.".into())
     }
 }
 

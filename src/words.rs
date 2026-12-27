@@ -1,4 +1,4 @@
-//! The texts of Rio in other languages. They are written in English in the code, and the window translates most of
+//! The texts of rio in other languages. They are written in English in the code, and the window translates most of
 //! them. What is here is for the few that Windows shows by itself.
 
 use serde_json::Value as Json;

@@ -2,7 +2,7 @@
 name = "rio-web"
 version = "0.0.0"
 edition = "2021"
-description = "Rio itself, for the playground on the website"
+description = "rio itself, for the playground on the website"
 license = "MIT"
 publish = false
 

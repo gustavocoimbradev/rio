@@ -242,11 +242,11 @@ plant: Fern | Bathroom | Medium | 3
 pet = name | birthday | breed | animal
 vaccine = name | date | next_date | renewed
 vet_visit = pet_name | date | reason | cost
-pet: Rio | 2021-05-04 | Tuxedo | Cat
+pet: rio | 2021-05-04 | Tuxedo | Cat
   vaccine: Rabies | @-340 | @25 | no
 pet: Bento | 2019-09-12 | Beagle | Dog
   vaccine: Distemper | @-380 | @-15 | no
-vet_visit: Rio | @-40 | Yearly check | 60
+vet_visit: rio | @-40 | Yearly check | 60
 """),
 ("belongings", "Home", "Home inventory", "What you own, where it is, until when it has a warranty and who borrowed it.", """
 belonging = name | brand | store | bought_date | warranty_date | room | price | lent_to
@@ -340,12 +340,12 @@ task: Update the docs | @-3 | yes
 ]
 # These need what a page can't have: keys, or answering other programs.
 LIMITED = {
-    "supabase": "Here you can see the first screen. Signing in needs the installed Rio and your own Supabase project.",
-    "firebase": "Here you can see the first screen. Signing in needs the installed Rio and your own Firebase project.",
-    "assistant": "Here you can see the screens. Sending messages needs the installed Rio and your own key.",
-    "whatsapp": "Here you can see the screens. Talking to WhatsApp needs the installed Rio and your own keys.",
-    "facebook": "Here you can see the screens. Publishing needs the installed Rio and your own key.",
-    "api": "Here you can see the screen. Answering other programs needs the installed Rio.",
+    "supabase": "Here you can see the first screen. Signing in needs the installed rio and your own Supabase project.",
+    "firebase": "Here you can see the first screen. Signing in needs the installed rio and your own Firebase project.",
+    "assistant": "Here you can see the screens. Sending messages needs the installed rio and your own key.",
+    "whatsapp": "Here you can see the screens. Talking to WhatsApp needs the installed rio and your own keys.",
+    "facebook": "Here you can see the screens. Publishing needs the installed rio and your own key.",
+    "api": "Here you can see the screen. Answering other programs needs the installed rio.",
 }
 
 PEOPLE = """
@@ -557,7 +557,7 @@ screen "Tasks"
 ''', 240),
 ("select", "Controls", "Select", "A choice from a list, or from your records.",
  "The options come from a list written there, or from the records of a data.",
- [("`select: city from [\"Rio\", \"Lisbon\"]`", "A list"), ("`select: chosen from client`", "One of the records. The state holds the whole record"), ("`select: plan from plans() do update()`", "Runs something when it changes")],
+ [("`select: city from [\"rio\", \"Lisbon\"]`", "A list"), ("`select: chosen from client`", "One of the records. The state holds the whole record"), ("`select: plan from plans() do update()`", "Runs something when it changes")],
  PEOPLE, CLIENT + '''state chosen = empty
 
 screen "Look up"
@@ -694,7 +694,7 @@ screen "Water"
 ''', 260),
 ("action", "Logic", "Action", "Steps that change something: records, states, or what is on the screen.",
  "Give it a name and what it needs. `stop` ends it with a message, and `show` tells that it worked.",
- [("`action sell(item, quantity)`", "A name and what it gets"), ("`item.stock -= quantity`", "Changes a record"), ("`add sale(product: item)`", "Creates a record"), ("`delete item`", "Deletes a record"), ("`stop \"Only 2 left.\"`", "Ends, and shows why"), ("`every 10 minutes`", "Steps that run by themselves, in the installed Rio")],
+ [("`action sell(item, quantity)`", "A name and what it gets"), ("`item.stock -= quantity`", "Changes a record"), ("`add sale(product: item)`", "Creates a record"), ("`delete item`", "Deletes a record"), ("`stop \"Only 2 left.\"`", "Ends, and shows why"), ("`every 10 minutes`", "Steps that run by themselves, in the installed rio")],
  """
 product = name | price | stock
 product: Coffee beans | 19 | 2

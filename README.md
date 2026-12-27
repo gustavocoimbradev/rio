@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="assets/banner.svg" width="100%" alt="Rio. Made for vibe coders.">
+<img src="assets/banner.svg" width="100%" alt="rio. Made for vibe coders.">
 
 ### Your ideas, running as apps.
 
-**Rio Lang** is a small programming language for personal apps.<br>
+**rio lang** is a small programming language for personal apps.<br>
 A CRM, a budget, a planner, that tool nobody sells.<br>
 Describe it to an AI, save one file, double-click. Done.
 
@@ -16,7 +16,7 @@ Describe it to an AI, save one file, double-click. Done.
 
 </div>
 
-## Why Rio
+## Why rio
 
 | | |
 |---|---|
@@ -38,7 +38,7 @@ Describe it to an AI, save one file, double-click. Done.
 irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex
 ```
 
-<sub>Rio isn't digitally signed yet, so Windows may show a warning.</sub>
+<sub>rio isn't digitally signed yet, so Windows may show a warning.</sub>
 
 ## Make your first app
 
@@ -50,7 +50,7 @@ https://gustavocoimbradev.github.io/rio/llms-full.txt
 {{ Write here what you want }}
 ```
 
-**2.** In Rio, click **New project** and paste the code you got.
+**2.** In rio, click **New project** and paste the code you got.
 
 **3.** Click **Save**. Your app is ready.
 

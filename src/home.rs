@@ -43,7 +43,7 @@ pub fn fingerprint(source: &str) -> String {
     format!("{hash:016x}")
 }
 
-/// Rio was called Nyx. Who used it then keeps the same folder, because programs shared at that time
+/// rio was called Nyx. Who used it then keeps the same folder, because programs shared at that time
 /// still look for their data there.
 fn named(at: &Path, now: &str, before: &str) -> PathBuf {
     let (now, before) = (at.join(now), at.join(before));
@@ -54,9 +54,9 @@ pub fn folder() -> Result<PathBuf, String> {
     let var = |n: &str| std::env::var_os(n).filter(|v| !v.is_empty()).map(PathBuf::from);
     let dir = var("RIO_HOME").or_else(|| {
         if cfg!(windows) {
-            var("LOCALAPPDATA").map(|p| named(&p, "Rio", "Nyx"))
+            var("LOCALAPPDATA").map(|p| named(&p, "rio", "Nyx"))
         } else if cfg!(target_os = "macos") {
-            var("HOME").map(|p| named(&p.join("Library/Application Support"), "Rio", "Nyx"))
+            var("HOME").map(|p| named(&p.join("Library/Application Support"), "rio", "Nyx"))
         } else {
             var("XDG_DATA_HOME").or_else(|| var("HOME").map(|p| p.join(".local/share"))).map(|p| named(&p, "rio", "nyx"))
         }
@@ -125,12 +125,12 @@ mod tests {
     #[test]
     fn who_used_the_first_name_keeps_the_data() {
         let at = std::env::temp_dir().join(format!("rio-folder-{}", std::process::id()));
-        assert_eq!(named(&at, "Rio", "Nyx"), at.join("Rio"));
+        assert_eq!(named(&at, "rio", "Nyx"), at.join("rio"));
         std::fs::create_dir_all(at.join("Nyx")).unwrap();
-        assert_eq!(named(&at, "Rio", "Nyx"), at.join("Nyx"));
+        assert_eq!(named(&at, "rio", "Nyx"), at.join("Nyx"));
         // A program from that time creating its own folder doesn't hide data that is already in the new one.
-        std::fs::create_dir_all(at.join("Rio")).unwrap();
-        assert_eq!(named(&at, "Rio", "Nyx"), at.join("Rio"));
+        std::fs::create_dir_all(at.join("rio")).unwrap();
+        assert_eq!(named(&at, "rio", "Nyx"), at.join("rio"));
         std::fs::remove_dir_all(&at).unwrap();
     }
 }

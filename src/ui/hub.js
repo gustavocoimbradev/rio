@@ -1,5 +1,5 @@
 "use strict";
-// What shows when no app is open: create a project, open one, or install Rio.
+// What shows when no app is open: create a project, open one, or install rio.
 
 const when = date => {
   const days = Math.floor((Date.now() - new Date(date)) / 864e5);
@@ -30,14 +30,14 @@ async function closeProject() {
   if (await leaving()) move("/api/hub/close");
 }
 
-const LOGO = () => el("img", { class: "hub-logo", src: "/icon.svg", alt: "" });
+const LOGO = (alt = "") => el("img", { class: "hub-logo", src: "/icon.svg", alt });
 const SLOGAN = () => el("p", { class: "hub-slogan" }, "Made for vibe coders");
 
 let settingUp = false;
 function hub() {
   // The screen of an installation that is running or just ended stays as it is.
   if (settingUp) return;
-  document.title = "Rio";
+  document.title = "rio";
   $("name").textContent = "";
   $("tabs").replaceChildren();
   $("tabs").hidden = true;
@@ -52,14 +52,14 @@ function hub() {
     el("button", { class: "hub-forget", "aria-label": t("Remove {} from this list", p.name), title: t("Remove from this list"),
       onclick: async () => { try { await send("/api/hub/forget", { file: p.file }); call("/api/state"); } catch (e) { complain(trouble(e)); } } }, "×"));
   main.replaceChildren(el("div", { class: "hub-box" },
-    el("div", { class: "hub-head" }, LOGO(), el("h1", {}, "Rio"), SLOGAN(),
+    el("div", { class: "hub-head" }, el("h1", {}, LOGO("rio")), SLOGAN(),
       el("p", {}, t("Make your own apps. They run on your computer, and your data stays here."))),
     el("div", { class: "hub-actions" },
       el("button", { class: "first", onclick: newProject }, el("b", {}, t("New project")), el("span", {}, t("Start with an empty app"))),
       native && el("button", { onclick: openProject }, el("b", {}, t("Open a project")), el("span", {}, t("Choose a .rio file on this computer")))),
     S.recent.length > 0 && el("h2", {}, t("Recent")),
     ...S.recent.map(recent),
-    el("p", { class: "hub-foot" }, `Rio ${S.version}`, S.folder && ` · ${t("New projects are kept in {}", S.folder)}`)));
+    el("p", { class: "hub-foot" }, `rio ${S.version}`, S.folder && ` · ${t("New projects are kept in {}", S.folder)}`)));
 }
 
 const SVG = (tag, props, ...kids) => {
@@ -93,19 +93,19 @@ function setup(main) {
         await motion.leave(box);
         tell("quit");
       } catch (e) { complain(trouble(e)); }
-    } }, t("Open Rio"));
+    } }, t("Open rio"));
     box.classList.remove("working");
     box.replaceChildren(
       SVG("svg", { class: "setup-done", viewBox: "0 0 104 104", "aria-hidden": "true" },
         SVG("circle", { cx: 52, cy: 52, r: 52 }), SVG("path", { d: "M33 54 46.5 67.5 72 39", pathLength: 1 })),
-      el("h1", {}, t(update ? "Rio is up to date" : "Rio is installed")), SLOGAN(), open);
+      el("h1", {}, t(update ? "rio is up to date" : "rio is installed")), SLOGAN(), open);
     for (const a of box.getAnimations()) a.cancel();
     motion.enter([...box.children].slice(1), { y: 14, step: 70, duration: 560 });
     open.focus({ focusVisible: false });
   } }, verb);
   const box = el("div", { class: "setup" },
     el("div", { class: "setup-mark" }, LOGO(), el("span", { class: "orbit", "aria-hidden": "true" })),
-    el("h1", {}, update ? t("Update Rio to {}", i.version) : t("Install Rio")), SLOGAN(),
+    el("h1", {}, update ? t("Update rio to {}", i.version) : t("Install rio")), SLOGAN(),
     el("label", { class: "setup-check" }, desk, t("Put a shortcut on the desktop")),
     go);
   main.replaceChildren(box);

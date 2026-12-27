@@ -1,4 +1,4 @@
-//! The app's own window on Windows. The page talks to Rio directly, without a network port.
+//! The app's own window on Windows. The page talks to rio directly, without a network port.
 
 use crate::program;
 use crate::server::{self, Opened};
@@ -21,11 +21,11 @@ enum News {
 }
 
 pub fn problem(text: &str) {
-    rfd::MessageDialog::new().set_title("Rio").set_level(rfd::MessageLevel::Error).set_description(text).show();
+    rfd::MessageDialog::new().set_title("rio").set_level(rfd::MessageLevel::Error).set_description(text).show();
 }
 
 pub fn pick_app() -> Option<PathBuf> {
-    rfd::FileDialog::new().set_title(t("Open an app")).add_filter(t("Rio app"), &["rio", "nyx"]).pick_file()
+    rfd::FileDialog::new().set_title(t("Open an app")).add_filter(t("rio app"), &["rio", "nyx"]).pick_file()
 }
 
 fn safe_name(title: &str) -> String {
@@ -34,7 +34,7 @@ fn safe_name(title: &str) -> String {
 
 /// Everything about this program, ready to be written with an app inside.
 fn build_program(opened: &Mutex<Opened>) -> Result<Vec<u8>, String> {
-    let rio = std::env::current_exe().and_then(std::fs::read).map_err(|e| with("Could not read Rio: {}", e))?;
+    let rio = std::env::current_exe().and_then(std::fs::read).map_err(|e| with("Could not read rio: {}", e))?;
     Ok(program::build(&rio, &lock(opened).to_share()?))
 }
 
@@ -114,7 +114,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
         .with_hotkeys_zoom(true)
         .with_url("rio://localhost/")
         .build(&window)
-        .map_err(|e| format!("{}\n\n{e}", t("Could not draw the window. Rio needs Microsoft Edge WebView2.")))?;
+        .map_err(|e| format!("{}\n\n{e}", t("Could not draw the window. rio needs Microsoft Edge WebView2.")))?;
 
     let mut zoom = 1.0_f64;
     let mut maximized = false;
@@ -189,7 +189,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
                             .set_title(t("Save a copy of your data"))
-                            .add_filter(t("Rio data"), &["riodata"])
+                            .add_filter(t("rio data"), &["riodata"])
                             .set_file_name(format!("{name} {day}.riodata"))
                             .save_file();
                         if let Some(file) = file {
@@ -221,7 +221,7 @@ pub fn run(opened: Opened, folder: PathBuf) -> Result<(), String> {
                         let file = rfd::FileDialog::new()
                             .set_parent(&window)
                             .set_title(t("Restore a copy of your data"))
-                            .add_filter(t("Rio data"), &["riodata", "nyxdata"])
+                            .add_filter(t("rio data"), &["riodata", "nyxdata"])
                             .pick_file();
                         if let Some(file) = file {
                             match std::fs::read(&file) {

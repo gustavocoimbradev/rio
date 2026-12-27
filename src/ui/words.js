@@ -3,7 +3,7 @@ const tongue = (() => {
   const TONGUES = { en: "English", pt: "Português", es: "Español" };
   const mine = navigator.language.toLowerCase().split("-")[0];
   const chosen = () => localStorage.getItem("language") ?? "system";
-  // A page that shows Rio can say which language it wants.
+  // A page that shows rio can say which language it wants.
   const asked = window.frameElement?.dataset.language ?? chosen();
   const id = asked in TONGUES ? asked : mine in TONGUES ? mine : "en";
   // Dates and numbers follow the person's country when it speaks the same language.
@@ -18,11 +18,11 @@ function t(text, ...values) {
   if (found == null) console.warn(`No translation: ${text}`);
   return (found ?? text).replace(/\{\}/g, () => values.shift());
 }
-// Messages come from Rio in English and already filled in, so the text they were made from is found by its shape.
+// Messages come from rio in English and already filled in, so the text they were made from is found by its shape.
 const shapes = Object.keys(MEANINGS).filter(k => k.includes("{}") && k.replaceAll("{}", "").trim().length > 3)
   .sort((a, b) => b.replaceAll("{}", "").length - a.replaceAll("{}", "").length)
   .map(k => [k, new RegExp(`^${k.split("{}").map(p => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("([^]*?)")}$`)]);
-/** A message of Rio, in the language of the window. What isn't known stays as it is. */
+/** A message of rio, in the language of the window. What isn't known stays as it is. */
 function told(message, depth = 0) {
   if (tongue.id === "en" || typeof message !== "string" || depth > 3) return message;
   if (Object.hasOwn(MEANINGS, message)) return meaning(message);
