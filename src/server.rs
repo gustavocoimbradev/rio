@@ -23,7 +23,7 @@ use tiny_http::{Header, Method, Request, Response, Server};
 use zeroize::Zeroizing;
 
 const PAGE: &str = include_str!("ui/index.html");
-const FILES: [(&str, &str, &str); 10] = [
+const FILES: [(&str, &str, &str); 12] = [
     ("/app.css", "text/css; charset=utf-8", include_str!("ui/app.css")),
     ("/theme.js", SCRIPT, include_str!("ui/theme.js")),
     ("/words.js", SCRIPT, concat!("\"use strict\";\nconst MEANINGS = ", include_str!("ui/words.json"), ";\n", include_str!("ui/words.js"))),
@@ -34,6 +34,8 @@ const FILES: [(&str, &str, &str); 10] = [
     ("/editor.js", SCRIPT, include_str!("ui/editor.js")),
     ("/assistant.js", SCRIPT, include_str!("ui/assistant.js")),
     ("/hub.js", SCRIPT, include_str!("ui/hub.js")),
+    ("/visual.js", SCRIPT, include_str!("ui/visual.js")),
+    ("/visual.css", "text/css; charset=utf-8", include_str!("ui/visual.css")),
 ];
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 const ICON: &str = include_str!("../assets/rio.svg");
@@ -272,9 +274,40 @@ impl Opened {
         if !self.session.as_ref().ok()?.app.assets.contains(name) {
             return None;
         }
-        let folder = std::fs::canonicalize(&self.file).ok()?.parent()?.to_path_buf();
-        let path = std::fs::canonicalize(folder.join(name)).ok()?;
-        path.starts_with(&folder).then(|| std::fs::read(path).ok())?
+        beside(&self.file, name)
+    }
+
+    /// Puts a picture, a video or a sound next to the app, so its code can name it. One that is there is never replaced.
+    fn put_beside(&self, name: &str, bytes: &[u8]) -> Result<Json, String> {
+        if self.bundle.is_some() || self.hub {
+            return Err("There is no code to change here.".into());
+        }
+        let (stem, end) = name.rsplit_once('.').unwrap_or((name, ""));
+        let end = end.to_lowercase();
+        if !["image/", "video/", "audio/", "font/"].iter().any(|k| kind_of_file(&format!("x.{end}")).starts_with(k)) {
+            return Err("Choose a picture, a video or a sound.".into());
+        }
+        let stem: String = stem.chars().map(|c| if c.is_alphanumeric() || "-_".contains(c) { c } else { '-' }).take(60).collect();
+        let stem = Some(stem.trim_matches('-')).filter(|s| !s.is_empty()).unwrap_or("file");
+        let folder = self.file.parent().ok_or("Could not find the folder of this app.")?;
+        for n in 1..1000 {
+            let name = if n == 1 { format!("{stem}.{end}") } else { format!("{stem}-{n}.{end}") };
+            let made = std::fs::OpenOptions::new().write(true).create_new(true).open(folder.join(&name));
+            match made {
+                Ok(mut f) => {
+                    use std::io::Write;
+                    f.write_all(bytes).map_err(|e| format!("Could not save {name}: {e}"))?;
+                    return Ok(json!({ "name": name }));
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                    if std::fs::read(folder.join(&name)).is_ok_and(|b| b == bytes) {
+                        return Ok(json!({ "name": name }));
+                    }
+                }
+                Err(e) => return Err(format!("Could not save {name}: {e}")),
+            }
+        }
+        Err("There are too many files with this name.".into())
     }
 
     pub fn name(&self) -> String {
@@ -288,6 +321,13 @@ impl Opened {
 /// The code with plain line endings, however the file was written.
 pub fn clean(text: &str) -> String {
     text.trim_start_matches('\u{feff}').replace("\r\n", "\n")
+}
+
+/// A file in the same folder as an app, or under it.
+pub fn beside(file: &Path, name: &str) -> Option<Vec<u8>> {
+    let folder = std::fs::canonicalize(file).ok()?.parent()?.to_path_buf();
+    let path = std::fs::canonicalize(folder.join(name)).ok()?;
+    path.starts_with(&folder).then(|| std::fs::read(path).ok())?
 }
 
 fn load(file: &Path) -> std::io::Result<String> {
@@ -336,7 +376,8 @@ fn reply(status: u16, kind: &str, body: Vec<u8>) -> Reply {
         ("Content-Type", kind.to_string()),
         ("Cache-Control", "no-store".into()),
         ("X-Content-Type-Options", "nosniff".into()),
-        ("X-Frame-Options", "DENY".into()),
+        // Only rio shows its own pages inside another: the pictures of the projects.
+        ("X-Frame-Options", "SAMEORIGIN".into()),
         ("Referrer-Policy", "no-referrer".into()),
         ("Cross-Origin-Resource-Policy", "same-origin".into()),
     ];
@@ -419,6 +460,12 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
     let json = |r: Result<Json, String>| r.map_or_else(|m| error(400, &m), fine);
     let text = |b: &Json, n: &str| b[n].as_str().map(String::from).ok_or_else(|| "Something is missing in this request.".to_string());
     if let Some(what) = path.strip_prefix("/api/hub/") {
+        if what == "look" {
+            vault_language(ask);
+            // Drawing takes a moment, so nothing else waits for it.
+            let free = lock(opened).bundle.is_none() && !hub::install::needed();
+            return json(body().and_then(|b| if free { hub::look(&text(&b, "look")?) } else { Err("rio doesn't know this request.".into()) }));
+        }
         return json(body().and_then(|b| start(opened, what, &b)));
     }
     if let Some(what) = path.strip_prefix("/api/ai/") {
@@ -455,6 +502,14 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
                 let logs: Vec<Json> = lock(&s.logs).iter().filter(|l| l.0 > seen).map(|l| json!([l.0, l.1])).collect();
                 json!({ "changes": s.changes.load(Ordering::Relaxed), "log": logs })
             }))
+        }
+        // Only the editor opens a window of the app from outside of it.
+        "/api/peek" if lock(opened).bundle.is_some() => return json(Err("rio doesn't know this request.".into())),
+        "/api/upload/beside" => {
+            return json(match net::read_form(query).key("name") {
+                Some(Value::Text(n)) => lock(opened).put_beside(n, &ask.body),
+                _ => Err("Something is missing in this request.".into()),
+            })
         }
         "/api/upload" => {
             return json(session().and_then(|s| {
@@ -702,6 +757,9 @@ fn page(opened: &Mutex<Opened>, ask: &Ask, path: &str) -> Reply {
             let o = lock(opened);
             o.asset(&name).map(|bytes| Kept { kind: kind_of_file(&name).into(), name, bytes })
         }
+        "look" if lock(opened).hub => name.split_once('/').and_then(|(look, name)| {
+            Some(Kept { kind: kind_of_file(name).into(), name: name.into(), bytes: hub::asset(look, name)? })
+        }),
         "file" => lock(opened).session().ok().and_then(|s| s.file(&name)),
         "remote" => remote(opened, &name),
         _ => None,

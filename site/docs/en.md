@@ -32,7 +32,11 @@ Make a rio app to track my plants: when I watered each one and which are thirsty
 
 ### 3. Open the app
 
-In rio, click **New project**, paste the code and click **Save**. Or save it as `plants.rio` and double-click it.
+In rio, click **New project**, open the **Code** tab, paste the code and click **Save**. Or save it as `plants.rio` and double-click it.
+
+### Without code
+
+The **Editor** tab makes an app with the mouse. On the left is everything you can add: drag it to the app, or click it. Click a part of the app to change what it says, what it does when clicked and how it looks. **Screens**, **Data** and **Actions** are on the left too. The Editor writes the same `.rio` file, and the **Code** tab shows it.
 
 ### A complete app
 

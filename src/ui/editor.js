@@ -10,7 +10,7 @@ const editor = (() => {
   let fresh = new Set();  // the lines the assistant just changed
   let replacing = false;
   let writing = null;     // while the assistant writes: { old, line }
-  let view = "app";       // what is on the left: the code or the app
+  let view = "app";       // what is on the screen: the app, the editor with no code or the code
   let loading = false;
 
   const post = send;
@@ -54,12 +54,12 @@ const editor = (() => {
       if (!found) await call("/api/state");
     } catch (e) { /* saving will say it */ }
   }
-  function changed() {
+  function changed(wait = 300) {
     // The mark would point at the wrong line until the next check.
     problem = null;
     paint();
     clearTimeout(timer);
-    timer = setTimeout(check, 300);
+    timer = setTimeout(check, wait);
   }
 
   /** Brings a line to the middle of what is showing. */
@@ -85,13 +85,18 @@ const editor = (() => {
     problem = null;
     fresh = new Set();
     paint();
+    text.dispatchEvent(new Event("loaded"));
   }
-  /** Puts the code or the app on the left. */
+  /** Puts the app, the editor or the code on the screen. */
   function show(what) {
-    if (what !== view) motion.enter([what === "code" ? $("code") : $("main")], { x: what === "code" ? 18 : -18, y: 0, duration: 340 });
+    if (what === "editor" && !window.visual) what = "app";
+    if (what !== view && (what === "code" || view === "code")) motion.enter([what === "code" ? $("code") : $("main")], { x: what === "code" ? 18 : -18, y: 0, duration: 340 });
     view = what;
     $("code").hidden = what !== "code";
     document.body.classList.toggle("coding", what === "code");
+    document.body.classList.toggle("editing", what === "editor");
+    $("see-editor").setAttribute("aria-pressed", String(what === "editor"));
+    window.visual?.(what === "editor");
     $("see-app").setAttribute("aria-pressed", String(what === "app"));
     $("see-code").setAttribute("aria-pressed", String(what === "code"));
     if (what === "code") {
@@ -145,6 +150,12 @@ const editor = (() => {
   /** Puts new code in the editor without saving it, as if it had been typed, so undoing works. */
   function replace(source) {
     const old = new Set(text.value.split("\n"));
+    // With no code on the screen, nothing may take the place of the field that is being typed in.
+    if (view === "editor") {
+      text.value = source;
+      changed(60);
+      return;
+    }
     replacing = true;
     text.focus({ preventScroll: true });
     text.select();
@@ -248,6 +259,7 @@ const editor = (() => {
   });
   $("save-code").onclick = () => save();
   $("see-app").onclick = () => show("app");
+  $("see-editor").onclick = () => show("editor");
   $("see-code").onclick = () => show("code");
   $("clear").onclick = () => forget("div");
   // The empty space under a short file belongs to the code too.
@@ -258,6 +270,6 @@ const editor = (() => {
     /** Goes from the app to its code and back. */
     toggle: () => show(view === "code" ? "app" : "code"),
     label: () => view === "code" ? "Show the app" : "Show the code",
-    see: show, save, dirty, follow, note, isOpen, replace, write, written, value: () => text.value,
+    see: show, goTo, save, dirty, follow, note, isOpen, replace, write, written, value: () => text.value,
   };
 })();

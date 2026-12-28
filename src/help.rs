@@ -281,6 +281,37 @@ fn sample(s: &Session) {
     });
 }
 
+/// Records that look like real ones, for the picture of an app. Nobody is signed in, and what lives in a service stays empty.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn fill(s: &Session) {
+    const PEOPLE: [&str; 5] = ["Ana Costa", "Bruno Dias", "Clara Nunes", "Diego Alves", "Emma Stone"];
+    if s.remote() || !s.is_open() {
+        return;
+    }
+    let today = chrono::Local::now().date_naive();
+    for round in 0..PEOPLE.len() {
+        for (at, d) in s.app.data.iter().enumerate() {
+            let value = |name: &str, k: &Kind| match k {
+                Kind::Number => format!("{}", 2 + (round * 3 + at) % 8),
+                Kind::Money => format!("{}", [120, 80, 250, 45, 310][(round + at) % 5]),
+                Kind::Date => (today + chrono::Days::new(round as u64 * 2)).to_string(),
+                Kind::Choice(o) => o[round % o.len()].clone(),
+                Kind::Check => if round % 3 == 1 { "yes" } else { "no" }.into(),
+                Kind::One(_) => (round + 1).to_string(),
+                Kind::Email => format!("{}@example.com", PEOPLE[round].split(' ').next().unwrap_or("").to_lowercase()),
+                Kind::Phone => format!("555-01{}{round}", round + 2),
+                Kind::Media(_) | Kind::Many(_) | Kind::Password | Kind::Long => String::new(),
+                _ if ["name", "nome", "nombre", "client", "person", "pessoa", "persona", "member"].iter().any(|p| name.contains(p)) => PEOPLE[round].into(),
+                _ => format!("{} {}", crate::words::t("Example"), round + 1),
+            };
+            let values: BTreeMap<_, _> = d.fields.iter().map(|f| (f.name.clone(), value(&f.name, &f.kind))).filter(|(_, v)| !v.is_empty()).collect();
+            let owner = s.app.data.iter().find(|o| o.fields.iter().any(|f| f.kind == Kind::Many(d.name.clone())));
+            let owner = owner.filter(|o| s.app.link(&o.name, &d.name).is_none() && s.records().get(&o.name).is_some_and(|r| r.len() > round));
+            let _ = s.save(&d.name, None, &values, owner.map(|o| (o.name.as_str(), round as i64 + 1)));
+        }
+    }
+}
+
 /// Everything that can be said about a file, for programs.
 pub fn report(source: &str, name: &str, attempt: impl FnOnce(App) -> Result<Vec<Problem>, String>) -> Json {
     let (mut problems, app) = read(source);

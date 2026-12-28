@@ -205,7 +205,7 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
             return Ok(json!({ "changes": s.changes.load(Ordering::Relaxed), "log": logs }));
         }
         "/api/secret" => return Err("The playground doesn't take keys. Install rio to use this app with your own.".into()),
-        "/api/state" | "/api/permit" | "/api/account" | "/api/delete" | "/api/save" | "/api/use" | "/api/click" | "/api/visit" => {}
+        "/api/state" | "/api/peek" | "/api/permit" | "/api/account" | "/api/delete" | "/api/save" | "/api/use" | "/api/click" | "/api/visit" => {}
         _ => return Err("This works only in the installed rio.".into()),
     }
     let mut j = match &o.session {

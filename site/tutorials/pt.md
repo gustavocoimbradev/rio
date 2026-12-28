@@ -68,7 +68,7 @@ logic
     show p.nome + " está feliz!"
 ```
 
-No rio, clique em **Novo projeto**, cole o código e clique em **Salvar**. O app aparece na hora. Outra forma é salvar o texto como `plantas.rio` e dar dois cliques no arquivo.
+No rio, clique em **Novo projeto**, abra a aba **Código**, cole o código e clique em **Salvar**. O app aparece na hora. Outra forma é salvar o texto como `plantas.rio` e dar dois cliques no arquivo.
 
 ## 4. Peça mudanças
 

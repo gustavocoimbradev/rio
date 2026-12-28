@@ -9,11 +9,14 @@ const when = date => {
 const leaving = () => saved(t("The code has changes that aren't saved."), t("Save and leave"), t("Leave without saving"));
 async function move(path, body) {
   try {
+    // The page may be asked for once more before it goes, so it remembers by itself that the project is new.
+    if (path.endsWith("/new")) sessionStorage.setItem("fresh", "1");
     await send(path, body);
     await motion.leave($("main"));
     location.reload();
     return true;
   } catch (e) {
+    sessionStorage.removeItem("fresh");
     complain(trouble(e));
     return false;
   }
@@ -87,15 +90,26 @@ function project(p) {
   const folder = folders.slice(-2).join(p.file.includes("\\") ? "\\" : "/");
   return el("div", { class: `hub-card${p.missing ? " missing" : ""}` },
     el("button", { class: "hub-open", disabled: p.missing, title: p.file, onclick: () => move("/api/hub/open", { file: p.file }) },
-      sketch(p),
+      thumb(p),
       el("b", {}, p.name),
       el("span", {}, p.missing ? t("This file isn't there anymore") : folder),
       el("small", {}, [s && (s.screens === 1 ? t("1 screen") : t("{} screens", s.screens)), when(p.used)].filter(Boolean).join(" · "))),
     el("button", { class: "hub-forget", "aria-label": t("Remove {} from this list", p.name), title: t("Remove from this list. The file stays where it is."),
       onclick: async () => { try { await send("/api/hub/forget", { file: p.file }); call("/api/state"); } catch (e) { complain(trouble(e)); } } }, "×"));
 }
+// Every picture is the same page, made to fit the card.
+const fits = new ResizeObserver(all => { for (const { target, contentRect: r } of all) target.style.setProperty("--fit", r.width / 1000); });
+/** The app itself, small: its first screen, with made up records. The drawing under it is for while it comes, or when it can't. */
+function thumb(p) {
+  const box = el("div", { class: "hub-look", "aria-hidden": "true" }, sketch(p));
+  if (p.look) {
+    box.append(el("iframe", { src: `/?look=${p.look}`, loading: "lazy", tabindex: "-1", inert: true, title: "" }));
+    fits.observe(box);
+  }
+  return box;
+}
 /** The first screen of an app, drawn small with its own colors. */
-function sketch({ name, sketch: s }) {
+function sketch({ sketch: s }) {
   const box = el("div", { class: "sketch", "aria-hidden": "true" });
   if (s?.accent) box.style.setProperty("--tint", s.accent);
   if (s?.background) {
@@ -104,8 +118,9 @@ function sketch({ name, sketch: s }) {
     box.style.setProperty("--pencil", r * .3 + g * .59 + b * .11 < 128 ? "#fff" : "#1b1a18");
   }
   if (!s?.parts.length) {
-    box.classList.add("letter");
-    box.append([...name.trim()][0]?.toUpperCase() ?? "?");
+    // Nothing to draw yet: the shape of a window.
+    box.classList.add("blank");
+    box.append(el("i"), el("i"), el("i"));
     return box;
   }
   const bits = n => Array.from({ length: n }, () => el("i"));

@@ -5,7 +5,9 @@ use crate::home;
 use crate::lang::{App, Expr, Node, Setting, Shape, Style, What};
 use crate::words::t;
 use serde_json::{json, Value as Json};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
 
 const KEPT: usize = 300;
 
@@ -74,9 +76,75 @@ fn recent() -> Vec<Json> {
         if let Some(app) = std::fs::read_to_string(&file).ok().and_then(|source| crate::lang::parse(&source).ok()) {
             p["name"] = json!(app.name);
             p["sketch"] = sketch(&app);
+            p["look"] = json!(mark(&file));
         }
     }
     all
+}
+
+/// What a project is called in the addresses of its picture.
+fn mark(file: &Path) -> String {
+    home::fingerprint(&file.to_string_lossy())
+}
+
+/// The project with this mark: its file and its code.
+fn marked(look: &str) -> Option<(PathBuf, String)> {
+    let file = all().iter().filter_map(|p| p["file"].as_str()).map(PathBuf::from).find(|f| mark(f) == look)?;
+    let small = std::fs::metadata(&file).is_ok_and(|m| m.is_file() && m.len() <= 1_000_000);
+    let source = small.then(|| std::fs::read_to_string(&file).ok())??;
+    Some((file, crate::server::clean(&source)))
+}
+
+/// The first screen of a project, drawn by rio itself with made up records. What the person keeps in the app
+/// isn't opened, nothing in the app runs, and nothing goes to the internet.
+pub fn look(look: &str) -> Result<Json, String> {
+    static DRAWN: LazyLock<Mutex<HashMap<String, (String, Json)>>> = LazyLock::new(Mutex::default);
+    let (file, source) = marked(look).ok_or("rio doesn't know this project. Use Open to find it.")?;
+    let version = format!("{} {} {}", home::fingerprint(&source), t("Example"), chrono::Local::now().date_naive());
+    if let Some((v, j)) = crate::session::lock(&DRAWN).get(look) {
+        if *v == version {
+            return Ok(j.clone());
+        }
+    }
+    let app = crate::lang::parse(&source).map_err(|e| e.message)?;
+    let folder = std::env::temp_dir().join(format!("rio-look-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let tag = home::origin(&app.name, &file, &source);
+    let drawn = crate::session::Session::start(folder.clone(), app, tag).and_then(|s| {
+        crate::help::fill(&s);
+        crate::answers::state(&s, "0", "")
+    });
+    let _ = std::fs::remove_dir_all(&folder);
+    let mut j = drawn?;
+    own_files(&mut j, look);
+    for (k, v) in [("program", json!(true)), ("live", json!(false)), ("permission", Json::Null), ("effects", json!([]))] {
+        j[k] = v;
+    }
+    crate::session::lock(&DRAWN).insert(look.into(), (version, j.clone()));
+    Ok(j)
+}
+
+/// Pictures and fonts of a project that isn't open have an address with its mark.
+fn own_files(j: &mut Json, look: &str) {
+    match j {
+        Json::Array(all) => all.iter_mut().for_each(|x| own_files(x, look)),
+        Json::Object(all) => {
+            for (k, v) in all {
+                match v.as_str() {
+                    Some(name) if k == "asset" => *v = json!(format!("../look/{look}/{name}")),
+                    Some(at) if k == "src" && at.starts_with("/asset/") => *v = json!(format!("/look/{look}/{}", &at[7..])),
+                    _ => own_files(v, look),
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A file next to a project of the list, only if its code mentions it.
+pub fn asset(look: &str, name: &str) -> Option<Vec<u8>> {
+    let (file, source) = marked(look)?;
+    crate::lang::parse(&source).ok()?.assets.contains(name).then(|| crate::server::beside(&file, name))?
 }
 
 /// Enough of an app to draw it small: its colors and what its first screen has.

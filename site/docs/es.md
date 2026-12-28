@@ -28,7 +28,11 @@ Haz una app en rio para cuidar mis plantas: cuándo regué cada una y cuáles ti
 
 ### 3. Abre la app
 
-En rio, haz clic en **Nuevo proyecto**, pega el código y haz clic en **Guardar**. O guárdalo como `plantas.rio` y haz doble clic.
+En rio, haz clic en **Nuevo proyecto**, abre la pestaña **Código**, pega el código y haz clic en **Guardar**. O guárdalo como `plantas.rio` y haz doble clic.
+
+### Sin código
+
+La pestaña **Editor** hace una app con el ratón. A la izquierda está todo lo que se puede poner: arrástralo a la app o haz clic. Haz clic en una parte de la app para cambiar lo que dice, lo que hace al pulsarla y su aspecto. **Pantallas**, **Datos** y **Acciones** también están a la izquierda. El Editor escribe el mismo archivo `.rio`, y la pestaña **Código** lo muestra.
 
 ### Una app completa
 

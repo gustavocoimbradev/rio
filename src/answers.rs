@@ -93,6 +93,16 @@ pub fn change(s: &Arc<Session>, path: &str, b: &Json) -> Result<Json, String> {
                 }
             }));
         }
+        // The editor opens and closes a window of the app to change what is in it.
+        "/api/peek" => {
+            let name = text("name")?;
+            if !s.app.states.iter().any(|x| x.name == name) {
+                return Err("The screen changed. Try again.".into());
+            }
+            s.set_state(name, Value::Bool(b["on"] == true));
+            s.touch();
+            return Ok(json!({}));
+        }
         "/api/click" => {
             let action = b["action"].as_u64().unwrap_or(u64::MAX) as usize;
             let fits = s.app.funcs.get(action).is_some_and(|f| f.action && f.params.len() == 1);

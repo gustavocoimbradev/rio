@@ -5,6 +5,9 @@ for (const e of document.querySelectorAll("body *:not(#main, #main *)")) {
   for (const name of ["aria-label", "title", "placeholder"]) if (e.hasAttribute(name)) e.setAttribute(name, t(e.getAttribute(name)));
   for (const n of e.childNodes) if (n.nodeType === 3 && /[a-z]/i.test(n.data) && e.tagName !== "SCRIPT") n.data = t(n.data);
 }
+// A project drawn small inside the first page: rio says how it looks, with made up records.
+const LOOK = !window.web && new URLSearchParams(location.search).get("look");
+if (LOOK) document.body.classList.add("small");
 let S = null, screen = 0, queries = {};
 
 function el(tag, props = {}, ...kids) {
@@ -93,6 +96,8 @@ const complain = text => say(text, true);
 const cross = close => el("button", { type: "button", class: "cross", "aria-label": t("Close"), title: t("Close"), onclick: close });
 /** Opens a dialog on its first field, or on what it is most likely for, and never on the X. */
 function present(d) {
+  // In the editor, a window of the app is one more part of it.
+  if (d.matches(".p-dialog") && document.body.classList.contains("editing")) return d.show();
   if (!d.open) d.showModal();
   d.scrollTop = 0;
   (d.querySelector("input, select, textarea") ?? d.querySelector(".main-button") ?? d).focus({ preventScroll: true });
@@ -101,9 +106,11 @@ function ask(text, yes, no = t("Cancel"), other) {
   return new Promise(done => {
     const d = $("ask");
     let answer = false;
-    d.replaceChildren(cross(() => d.close()), el("p", {}, text), el("div", { class: "actions" },
-      el("button", { class: "plain", onclick: () => d.close() }, no),
-      other && el("button", { class: "plain", onclick: () => { answer = "other"; d.close(); } }, other),
+    // The question is the title, and what explains it goes below, smaller.
+    const [, title, more] = text.match(/^([^\n]*?\?)\s+([^]+)$/) ?? text.match(/^([^\n]+)\n+([^]+)$/) ?? text.match(/^([^\n]*?\.)\s+([^]+)$/) ?? [, text];
+    // With two ways to go on, the cross is the way to stay, so there are never three buttons.
+    d.replaceChildren(cross(() => d.close()), el("h2", {}, title), more && el("p", {}, more), el("div", { class: "actions" },
+      other ? el("button", { class: "plain", onclick: () => { answer = "other"; d.close(); } }, other) : el("button", { class: "plain", onclick: () => d.close() }, no),
       el("button", { class: "main-button", onclick: () => { answer = true; d.close(); } }, yes)));
     d.onclose = () => done(answer);
     present(d);
@@ -112,7 +119,7 @@ function ask(text, yes, no = t("Cancel"), other) {
 /** Whether to go on when the code has changes that aren't saved: they can be saved first, left behind, or the person stays. */
 async function saved(text, save, leave) {
   if (!editor.dirty()) return true;
-  const go = await ask(text, save, t("Cancel"), leave);
+  const go = await ask(`${t("Save your changes?")}\n${text}`, save, t("Cancel"), leave);
   if (go !== true) return go === "other";
   await editor.save();
   // What couldn't be saved keeps the person here, with the reason on the screen.
@@ -141,6 +148,7 @@ const trouble = e => e instanceof TypeError ? t("rio is not running. Start it ag
 let asked = 0, drawn = 0, busy = 0;
 /** Sends something to rio and gets what it answers. */
 async function send(path, body, headers = {}) {
+  if (LOOK) [path, body] = ["/api/hub/look", { look: LOOK }];
   const raw = body instanceof Blob;
   const res = await fetch(path, { method: "POST", body: raw ? body : JSON.stringify(body ?? {}),
     headers: { "X-rio": "1", ...(raw && body.type && { "Content-Type": body.type }), ...headers } });
@@ -166,13 +174,13 @@ async function call(path, body) {
       S = json;
       draw();
       const followed = editor.follow();
-      // A project that was just created starts with its code showing.
-      if (json.fresh) followed.then(() => editor.see("code"));
+      // A project that was just created starts in the editor.
+      if (!json.hub && (json.fresh || sessionStorage.getItem("fresh"))) followed.then(() => sessionStorage.removeItem("fresh")).then(() => editor.see("editor"));
     } else if (json.records) S.changes = -1;
     for (const e of json.effects ?? []) await effects[e.do](e);
     return true;
   } catch (e) {
-    complain(trouble(e));
+    if (!LOOK) complain(trouble(e));
     return false;
   } finally {
     clearTimeout(slow);
@@ -280,7 +288,7 @@ function drawWho() {
 }
 
 // ---- the top bar
-const native = !!window.ipc;
+const native = !!window.ipc && !LOOK;
 const tell = what => window.ipc.postMessage(what);
 document.body.classList.toggle("native", native);
 
@@ -624,8 +632,9 @@ function draw() {
   const now = S.hub ? "hub" : S.problem ? "problem" : S.choices ? "choices" : S.locked ? "locked" : S.account ? `account ${S.account.needs}` : `screen ${S.at}`;
   if (now === place) return;
   // A page that came already drawn doesn't move when rio takes over.
-  const still = place === null && window.web?.drawn;
+  const still = place === null && (window.web?.drawn || LOOK);
   place = now;
+  if (LOOK && !S.problem) window.frameElement?.classList.add("seen");
   if (still) return;
   motion.enter(S.hub ? $("main").firstElementChild.children : $("main").children, S.hub ? { y: 16, step: 60, duration: 620 } : {});
 }

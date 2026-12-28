@@ -23,6 +23,7 @@ const assistant = (() => {
     draw();
   }
   async function refresh() {
+    if (LOOK) return;
     try { await ask("state"); } catch (e) { /* the next one will try again */ }
     clearTimeout(watching);
     if (A?.models.some(m => m.coming) && showing) watching = setTimeout(refresh, 700);

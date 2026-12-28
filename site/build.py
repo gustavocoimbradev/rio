@@ -28,16 +28,16 @@ COMMAND_LINUX = "curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/
 VERSION = re.search(r'^version = "(.+)"', (ROOT / "Cargo.toml").read_text(), re.M)[1]
 # The versions before keep their documentation, in docs/<version>/, as it was. The newest first. Up to 0.3 it was only in English,
 # and 0.1 had only its README.
-OLD = ["0.9", "0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2", "0.1"]
+OLD = ["0.10", "0.9", "0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2", "0.1"]
 # Every version that can still be downloaded: when it came out, and its files for Windows and for Linux.
-RELEASES = [("0.9.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.8.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.7.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.6.0", "2026-12-28", "rio.exe", "rio-linux"),
+RELEASES = [("0.10.1", "2026-12-28", "rio.exe", "rio-linux"), ("0.10.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.9.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.8.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.7.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.6.0", "2026-12-28", "rio.exe", "rio-linux"),
             ("0.5.2", "2026-12-27", "rio.exe", ""), ("0.5.1", "2026-12-27", "rio.exe", ""), ("0.5.0", "2026-12-27", "rio.exe", ""), ("0.4.0", "2026-12-27", "nyx.exe", ""),
             ("0.3.5", "2026-12-27", "nyx.exe", ""), ("0.3.4", "2026-12-27", "nyx.exe", ""), ("0.3.3", "2026-12-27", "nyx.exe", ""), ("0.3.2", "2026-12-27", "nyx.exe", ""), ("0.3.1", "2026-12-27", "nyx.exe", ""),
             ("0.3.0", "2026-12-27", "nyx.exe", ""), ("0.2.0", "2026-12-27", "nyx.exe", ""), ("0.1.0", "2026-12-27", "nyx.exe", "")]
 file_of = lambda version, name: f"{REPO}/releases/download/v{version}/{name}"
 # The last one of each, like 0.5.2 for 0.5.
 # What each one brought, in a few words.
-NEWS = {"0.9": "Data online with one line, with Firebase", "0.8": "Apps for Linux in one file that opens on any distribution", "0.7": "Sites with more than one page",
+NEWS = {"0.10": "Four blocks: what the app keeps, shows, does and looks like", "0.9": "Data online with one line, with Firebase", "0.8": "Apps for Linux in one file that opens on any distribution", "0.7": "Sites with more than one page",
         "0.6": "Apps exported for Linux and for the web", "0.5": "The name changes from Nyx to rio", "0.4": "A new look, accounts and permissions, in three languages",
         "0.3": "Start screen, live editor and assistant", "0.2": "Logic, any layout, pictures and services", "0.1": "The first version, a prototype for Windows"}
 LAST = {v: next(x for x in RELEASES if x[0].startswith(v + ".")) for v in OLD}
@@ -272,7 +272,7 @@ def app():
             assert text.count(a) == n, f"{name} changed: {a}"
             text = text.replace(a, b)
         write(f"app/{name}", text)
-    for name in ["theme.js", "motion.js", "paint.js", "app.css"]:
+    for name in ["theme.js", "motion.js", "paint.js", "app.css", "visual.js", "visual.css"]:
         take(name)
     write("app/words.js", '"use strict";\nconst MEANINGS = ' + (ui / "words.json").read_text(encoding="utf-8") + ";\n" + (ui / "words.js").read_text(encoding="utf-8"))
     take("hub.js", ('"/icon.svg"', '"icon.svg"', 1))
@@ -289,11 +289,10 @@ def app():
     text = text.replace('<script src="/assistant.js"></script>\n', "").replace("<title>", '<meta name="robots" content="noindex">\n<title>')
     text = text.replace('<script src="/motion.js">', '<script src="/demo.js"></script>\n<script src="/web.js"></script>\n<script src="/motion.js">')
     text = text.replace('<link rel="stylesheet" href="/app.css">', '<link rel="stylesheet" href="/app.css">\n<link rel="stylesheet" href="/web.css">')
-    text = text.replace('<script src="/hub.js"></script>', '<script src="/hub.js"></script>\n<script src="/visual.js"></script>')
-    assert "visual.js" in text
+    assert "visual.js" in text and "visual.css" in text
     write("app/index.html", re.sub(r'(src|href)="/', r'\1="./', text))
     shutil.copytree(HERE / "media", to / "media")
-    for f in ["web.js", "web.css", "visual.js", "demo.js"]:
+    for f in ["web.js", "web.css", "demo.js"]:
         shutil.copy(HERE / f, to / f)
     shutil.copy(ROOT / "assets/rio.svg", to / "icon.svg")
     shutil.copy(WASM, to / "rio.wasm")
@@ -312,7 +311,7 @@ def small(text, kind):
 def one_page():
     """rio in a single file, where an app is put to go on the web."""
     here = OUT / "app"
-    text = (here / "index.html").read_text(encoding="utf-8").replace('<script src="./visual.js"></script>', "").replace('<script src="./demo.js"></script>', "")
+    text = (here / "index.html").read_text(encoding="utf-8").replace('<script src="./visual.js"></script>', "").replace('<link rel="stylesheet" href="./visual.css">', "").replace('<script src="./demo.js"></script>', "")
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     styles, scripts = [re.findall(p, text) for p in (r'<link rel="stylesheet" href="\./([^"]+)">', r'<script src="\./([^"]+)"></script>')]
     assert len(styles) == 2 and len(scripts) == 9, (styles, scripts)

@@ -1,0 +1,89 @@
+/* The Editor: what can be added on the left, the app in the middle and the settings of what is chosen on the right. */
+:root { --pick: #4a55b8; } :root[data-theme=dark] { --pick: #8f97e8; }
+#how { display: none; align-items: center; gap: 4px; }
+.editing #how { display: flex; }
+#how button { height: 28px; padding: 0 7px; border: 0; border-radius: 7px; background: none; color: var(--soft); }
+#how button:hover:not(:disabled) { color: var(--ink); background: var(--bg); } #how button:disabled { opacity: .35; cursor: default; }
+:is(#how, #make, #tune, #ghost) svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+.visual svg .f { fill: currentColor; stroke: none; } .visual svg .w { stroke-width: 3; } .visual svg .n { stroke: var(--panel); }
+.editing #see-ai, .editing #ai { display: none; }
+.editing #body, .editing[data-tabs=side] #body { display: grid; grid-template: "make tabs tune" auto "make work tune" minmax(0, 1fr) / 264px minmax(0, 1fr) 292px; }
+.editing[data-tabs=side] #body { grid-template: "make tabs work tune" minmax(0, 1fr) / 264px 170px minmax(0, 1fr) 292px; }
+.editing #tabs { grid-area: tabs; min-width: 0; } .editing[data-tabs=side] #tabs { width: 170px; }
+.editing #work { grid-area: work; min-width: 0; } .editing #work, .editing #work:has(#ai:not([hidden])) { --room: 100%; }
+#make { grid-area: make; border-right: 1px solid var(--line); } #tune { grid-area: tune; border-left: 1px solid var(--line); }
+#make, #tune { overflow: hidden auto; min-width: 0; padding: 0 14px 40px; background: var(--panel); font-size: 13.5px; line-height: 1.4; }
+.editing main { padding: 28px max(28px, (100% - var(--width, 1240px)) / 2) 80px; }
+
+/* What both sides share. */
+:is(#make, #tune) :is(input:not([type=checkbox], [type=color]), select, textarea) { width: 100%; min-width: 0; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--bg); padding: 5px 9px; font-size: 13.5px; }
+:is(#make, #tune) textarea { resize: vertical; }
+:is(#make, #tune) .more { display: block; width: 100%; min-height: 34px; margin-top: 8px; border: 1px dashed var(--line); border-radius: 8px; background: none; color: var(--soft); font-size: 13px; font-weight: 600; text-align: left; padding: 0 10px; }
+:is(#make, #tune) .more:hover { border-color: var(--pick); color: var(--ink); }
+:is(#make, #tune) .tip { margin: 0 0 10px; color: var(--soft); font-size: 12.5px; line-height: 1.45; }
+
+#make .sides { position: sticky; top: 0; z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; margin: 0 -14px 14px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#make .sides button { border: 0; border-bottom: 2px solid transparent; background: none; padding: 12px 3px 10px; color: var(--soft); font-size: 13px; font-weight: 600; }
+#make .sides button:hover { color: var(--ink); } #make .sides button[aria-pressed=true] { color: var(--ink); border-color: var(--pick); }
+#make h3 { margin: 18px 0 8px; padding: 0; border: 0; font-size: 12px; font-weight: 600; color: var(--soft); }
+#make section:first-of-type h3 { margin-top: 12px; }
+#make .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+#make .tiles button { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 66px; padding: 8px 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 11.5px; line-height: 1.2; cursor: grab; touch-action: manipulation; user-select: none; overflow-wrap: anywhere; }
+#make .tiles svg { color: var(--pick); } #make .tiles button:hover { border-color: var(--pick); }
+#make .row { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 5px 10px; border: 0; border-radius: 8px; background: none; text-align: left; user-select: none; }
+#make .row svg { width: 16px; height: 16px; color: var(--soft); } #make .row span { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#make .row small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 12px; }
+#make .row:hover { background: var(--bg); } #make .row.open { font-weight: 650; }
+#make .row[aria-current] { background: color-mix(in srgb, var(--pick) 17%, var(--panel)); } #make .row[aria-current] svg, #make .row.open svg { color: var(--pick); }
+
+#tune > .head { position: sticky; top: 0; z-index: 2; margin: 0 -14px; padding: 0 8px 0 14px; min-height: 45px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 14px; } #tune > .tip { margin: 12px 0 0; }
+#tune .head { display: flex; align-items: center; gap: 8px; } #tune > .head > svg { color: var(--pick); }
+#tune .tools { margin-left: auto; display: flex; }
+#tune .head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tune .tools button, #tune .cond button, #tune .look button { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--soft); }
+#tune .tools svg, #tune .cond button svg { width: 16px; height: 16px; }
+#tune :is(.tools, .cond, .look) button:hover:not(:disabled) { background: var(--bg); color: var(--ink); } #tune button:disabled { opacity: .28; cursor: default; }
+#tune details { border-bottom: 1px solid var(--line); padding: 0 0 14px; } #tune details:not([open]) { padding: 0; }
+#tune summary { display: flex; align-items: center; min-height: 42px; font-weight: 650; cursor: pointer; list-style: none; } #tune summary::-webkit-details-marker { display: none; }
+#tune summary::after { content: ""; margin-left: auto; margin-right: 4px; width: 7px; height: 7px; border: solid var(--soft); border-width: 0 1.5px 1.5px 0; rotate: -45deg; transition: rotate .15s; } #tune [open] > summary::after { rotate: 45deg; }
+#tune .set { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; margin: 0 0 9px; } #tune .set > * { margin: 0; } #tune .set > span { color: var(--soft); font-size: 13px; line-height: 1.25; }
+#tune .set:not(:has(> span)), #tune .set.tall { grid-template-columns: minmax(0, 1fr); } #tune .set.tall { gap: 5px; }
+#tune .set:has(> input + select) { grid-template-columns: 92px 1fr 1.4fr; }
+#tune .tick { grid-template-columns: auto 1fr; min-height: 28px; cursor: pointer; } #tune .tick input { margin: 0; } #tune .tick > span { color: var(--ink); }
+#tune .wide { width: 100%; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13px; font-weight: 600; } #tune .wide:hover { border-color: var(--pick); }
+#tune .look { display: flex; flex-wrap: wrap; gap: 2px; } #tune details > .look { margin-bottom: 9px; }
+#tune .look button { width: 31px; height: 30px; } #tune .look button[aria-pressed=true] { background: color-mix(in srgb, var(--pick) 22%, var(--panel)); color: var(--ink); }
+#tune .value { display: grid; gap: 6px; } #tune .value:has(> .insert) { grid-template-columns: minmax(0, 1fr) 36px; } #tune .value > .insert { padding: 0; background-image: none; appearance: none; text-align: center; text-align-last: center; font-size: 17px; color: var(--soft); cursor: pointer; }
+#tune .conds, #tune .pairs, #tune .steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } #tune :is(.conds, .pairs, .steps) > .more { margin-top: 0; }
+#tune .cond { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; } #tune .cond > div:first-child { display: flex; gap: 4px; } #tune .cond > .value:first-child { display: grid; }
+#tune .step { padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 10px; } #tune .step > .head { min-height: 32px; margin: 0 -5px 5px 0; } #tune .step .set:last-child { margin-bottom: 0; } #tune .step > * + * { margin-top: 6px; }
+#tune .step .step { background: color-mix(in srgb, var(--ink) 3%, transparent); padding: 4px 8px 8px; } #tune .step .title { border-color: transparent; background: none; padding-left: 5px; margin-left: -6px; font-weight: 650; } #tune .step .title:is(:hover, :focus) { border-color: var(--line); background: var(--bg); }
+#tune details > .step { margin-bottom: 8px; } #tune .one > .steps > .step { border: 0; padding: 0; }
+#tune .hand { display: grid; gap: 6px; color: var(--soft); font-size: 13px; }
+#tune .chips { display: flex; flex-wrap: wrap; gap: 5px; } #tune .chips button { height: 28px; padding: 0 11px; border: 1px solid var(--line); border-radius: 14px; background: none; color: var(--soft); font-size: 13px; }
+#tune .chips button[aria-pressed=true] { background: color-mix(in srgb, var(--pick) 20%, var(--panel)); border-color: var(--pick); color: var(--ink); }
+#tune .colors { align-items: start; } #tune .colors > span { padding-top: 5px; } #tune .dots { display: flex; flex-wrap: wrap; gap: 2px; }
+#tune .dots button { width: 27px; height: 27px; padding: 0; display: grid; place-items: center; border: 0; background: none; } #tune .dots i { width: 19px; height: 19px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+#tune .dots [aria-pressed=true] i { outline: 2px solid var(--ink); outline-offset: 2px; } #tune .none { background: linear-gradient(135deg, transparent 46%, var(--danger) 46% 54%, transparent 54%); }
+#tune input[type=color] { width: 27px; height: 27px; min-height: 0; padding: 2px; border: 0; background: none; cursor: pointer; }
+
+/* The app, while it is being made. */
+#over { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+#over i { position: absolute; border-radius: 8px; }
+#over .near { outline: 1.5px dashed var(--pick); } #over .on { outline: 2px solid var(--pick); }
+#over .on:first-of-type::before, #over .near::before { content: attr(data-name); position: absolute; left: -2px; bottom: 100%; padding: 1px 8px 2px; border-radius: 6px 6px 6px 0; background: var(--pick); color: #fff; font: 600 11.5px/1.5 system-ui, sans-serif; white-space: nowrap; } :root[data-theme=dark] #over i::before { color: #14141c; }
+#over .bar { background: var(--gold); border-radius: 2px; } #over .in { outline: 3px solid var(--gold); background: color-mix(in srgb, var(--gold) 14%, transparent); }
+#ghost { position: fixed; top: 0; left: 0; z-index: 50; pointer-events: none; display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 9px; background: var(--logo); color: #fff; font-size: 13.5px; font-weight: 600; } #ghost svg .n { stroke: var(--logo); }
+.dragging, .dragging * { cursor: grabbing !important; user-select: none; }
+.editing #main, .editing #main * { cursor: default; } .editing #main [class*=p-] { cursor: grab; }
+.editing #main:empty::before { content: attr(data-hint); display: grid; place-items: center; min-height: 220px; padding: 20px; border: 2px dashed var(--line); border-radius: 16px; color: var(--soft); text-align: center; }
+.editing #main :is(.p-row, .p-column, .p-box, .p-grid):empty { min-height: 60px; outline: 1.5px dashed var(--line); border-radius: 10px; }
+.editing #main .p-nothing { display: block; min-height: 120px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.editing #main .p-space { min-height: 14px; min-width: 14px; }
+.editing dialog.p-dialog[open] { position: relative; inset: auto; margin: 0 auto; max-height: none; flex: none; }
+@media (max-width: 859px) {
+  .editing #body, .editing[data-tabs=side] #body { grid-template: "tabs" auto "work" minmax(0, 1fr) "tune" minmax(0, .8fr) "make" minmax(0, .7fr) / minmax(0, 1fr); }
+  .editing[data-tabs=side] #tabs { width: auto; }
+  #make, #tune { border: 0; border-top: 1px solid var(--line); }
+  #make .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}

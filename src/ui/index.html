@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="google" content="notranslate">
 <title>rio</title>
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/visual.css">
 <script src="/theme.js"></script>
 <script src="/words.js"></script>
 </head>
@@ -25,6 +26,7 @@
 <div id="editbar" hidden>
   <div class="switch" role="group" aria-label="What to show">
     <button id="see-app" aria-pressed="true">App</button>
+    <button id="see-editor" aria-pressed="false">Editor</button>
     <button id="see-code" aria-pressed="false">Code</button>
   </div>
   <span id="file-state"></span>
@@ -68,5 +70,6 @@
 <script src="/editor.js"></script>
 <script src="/assistant.js"></script>
 <script src="/hub.js"></script>
+<script src="/visual.js"></script>
 </body>
 </html>

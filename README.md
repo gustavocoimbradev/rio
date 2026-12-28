@@ -54,8 +54,10 @@ display
    {{ Write here what you want }}
    ```
 
-2. In rio, click **New project** and paste the code you got.
+2. In rio, click **New project**, open the **Code** tab and paste the code you got.
 3. Click **Save**. Your app is ready.
+
+Or make it without code: the **Editor** tab has everything you can add on the left, your app in the middle and the settings of the part you click on the right. It writes the same `.rio` file.
 
 ## How it works
 

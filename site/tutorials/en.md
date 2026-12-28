@@ -68,7 +68,7 @@ logic
     show p.name + " is happy!"
 ```
 
-In rio, click **New project**, paste the code and click **Save**. The app shows up right away. You can also save the text as `plants.rio` and double-click the file.
+In rio, click **New project**, open the **Code** tab, paste the code and click **Save**. The app shows up right away. You can also save the text as `plants.rio` and double-click the file.
 
 ## 4. Ask for changes
 
