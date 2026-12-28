@@ -5,7 +5,7 @@ The docs come from docs/, llms-full.txt from LANGUAGE.md, the examples from exam
 rio itself with the engine in WebAssembly, so the site never says something the program doesn't do.
 """
 import subprocess
-import base64, datetime, html, json, re, shutil, sys, unicodedata
+import base64, datetime, hashlib, html, json, re, shutil, sys, unicodedata
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -63,6 +63,12 @@ def at(path=""):
     return HOME + TONGUES[tongue][0] + path
 
 
+def fresh(name):
+    """A file of the site with what is in it in the address, so a browser never uses an old one with a new page."""
+    file = next(f for f in (HERE / name, ROOT / "src/ui" / name) if f.is_file())
+    return f"{name}?{hashlib.sha256(file.read_bytes()).hexdigest()[:8]}"
+
+
 def write(path, text):
     to = OUT / path
     to.parent.mkdir(parents=True, exist_ok=True)
@@ -116,8 +122,8 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 <link rel="icon" href="{root}favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="{root}touch.png">
 <link rel="alternate" type="text/plain" href="{root}llms.txt" title="rio for AI assistants">
-<link rel="stylesheet" href="{root}site.css">
-<script src="{root}theme.js"></script>
+<link rel="stylesheet" href="{root}{fresh("site.css")}">
+<script src="{root}{fresh("theme.js")}"></script>
 <script type="application/ld+json">{ld}</script>
 </head>
 <body class="{cls}" data-up="{up}" data-root="{root}" data-say="{e(say)}">
@@ -138,8 +144,8 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
   <p>{t("This site was made with")} <a href="{up or './'}"><img src="{root}icon.svg" width="30" height="30" alt="rio"></a></p>
   <nav aria-label="{t("Language")}">{tongues}</nav>
 </div></footer>
-<script src="{root}paint.js"></script>
-<script src="{root}site.js"></script>{"".join(f'<script src="{root}{s}"></script>' for s in scripts)}
+<script src="{root}{fresh("paint.js")}"></script>
+<script src="{root}{fresh("site.js")}"></script>{"".join(f'<script src="{root}{fresh(s)}"></script>' for s in scripts)}
 </body>
 </html>
 ''')
