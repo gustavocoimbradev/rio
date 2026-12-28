@@ -400,7 +400,15 @@ footer { border-top: 0; }
 @media (max-width: 860px) { .hub { display: none; } }
 @media (max-width: 700px) { .top .get { margin-left: 0; } .top #tongue { margin-left: -2px; padding: 0 8px 0 28px; background-position: 5px 50%; font-size: 13.5px; } }
 @media (max-width: 375px) { .top #tongue, [data-theme=dark] .top #tongue { background-image: none; padding-left: 6px; } }
-.pick { display: inline-grid; place-items: center; width: 38px; height: 38px; margin: -6px 0 -6px -10px; border-radius: 9px; color: var(--link); }
-.pick:hover { background: var(--bg); }
-.pick svg { width: 20px; height: 20px; }
+.versions { list-style: none; margin: 24px 0 18px; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.versions li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 4px 24px; margin: 0; padding: 14px 16px 14px 22px; }
+.versions li + li { border-top: 1px solid var(--line); }
+.versions b { display: block; font-size: 17px; line-height: 1.35; }
+.versions time { font-size: 13.5px; color: var(--soft); }
+.versions p { margin: 0; color: var(--soft); max-width: none; }
+.versions nav { display: grid; grid-template-columns: repeat(3, 42px); gap: 8px; }
+.pick { display: grid; place-items: center; height: 42px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+.pick:hover { border-color: var(--link); color: var(--link); }
+.pick svg { width: 19px; height: 19px; }
+@media (max-width: 640px) { .versions li { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 16px; } .versions p { grid-column: 1 / -1; grid-row: 2; font-size: 15px; } }
 #before { scroll-margin-top: 110px; }

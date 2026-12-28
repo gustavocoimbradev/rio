@@ -36,6 +36,10 @@ RELEASES = [("0.9.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.8.0", "2026-12-
             ("0.3.0", "2026-12-27", "nyx.exe", ""), ("0.2.0", "2026-12-27", "nyx.exe", ""), ("0.1.0", "2026-12-27", "nyx.exe", "")]
 file_of = lambda version, name: f"{REPO}/releases/download/v{version}/{name}"
 # The last one of each, like 0.5.2 for 0.5.
+# What each one brought, in a few words.
+NEWS = {"0.9": "Data online with one line, with Firebase", "0.8": "Apps for Linux in one file that opens on any distribution", "0.7": "Sites with more than one page",
+        "0.6": "Apps exported for Linux and for the web", "0.5": "The name changes from Nyx to rio", "0.4": "A new look, accounts and permissions, in three languages",
+        "0.3": "Start screen, live editor and assistant", "0.2": "Logic, any layout, pictures and services", "0.1": "The first version, a prototype for Windows"}
 LAST = {v: next(x for x in RELEASES if x[0].startswith(v + ".")) for v in OLD}
 TODAY = datetime.date.today().isoformat()
 INDEXNOW = "5d0c1a7e93b24f6f8a417be2c96d30ff"
@@ -652,9 +656,9 @@ def download():
     icon = lambda to, what, picture: f'<a class="pick" href="{to}" title="{what}" aria-label="{what}">{picture}</a>'
     drawn = lambda name: re.sub(r"<svg [^>]*>", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">', (HERE / f"pictures/{name}.svg").read_text(encoding="utf-8").strip())
     book = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3 4.500v14c4 0 7 .5 9 2 2-1.500 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.500v14"/></svg>'
-    get = lambda v, name, system: icon(file_of(v, name), t("Download rio {} for {}", v, system), drawn(system.lower())) if name else "—"
+    get = lambda v, name, system: icon(file_of(v, name), t("Download rio {} for {}", v, system), drawn(system.lower())) if name else "<i></i>"
     guide = lambda v: icon(f"%UP%docs/{v[:-2]}/", t("Documentation of rio {}", v[:-2]), book)
-    rows = "".join(f"<tr><td><b>{v}</b></td><td>{day(d)}</td><td>{get(v, w, "Windows")}</td><td>{get(v, l, "Linux")}</td><td>{guide(v)}</td></tr>" for v, d, w, l in RELEASES)
+    rows = "".join(f'<li><div><b>rio {short}</b><time datetime="{d}">{day(d)}</time></div><p>{t(NEWS[short])}</p><nav aria-label="rio {short}">{get(v, w, "Windows")}{get(v, l, "Linux")}{guide(v)}</nav></li>' for short, (v, d, w, l) in LAST.items())
     page("download/", t("Download rio for Windows and Linux, free"), t("Get rio {} for Windows 10 and 11 or for Linux. Free, open source, with no account and no administrator rights.", VERSION),
          f'''<div class="wide">{scene("beach")}<h1>{t("Download rio")}</h1><p class="lead">{t("Free and open source. Version {}.", VERSION)}</p><div class="systems">'''
          + card("Windows", "windows", t("Windows 10 or 11, 64 bits"), SETUP, t("Download for Windows"),
@@ -664,9 +668,9 @@ def download():
                 [t("In the properties of the file <code>rio-linux</code>, allow it to run as a program."), t("Open it and click <strong>Install</strong>.")], COMMAND_LINUX, t("Or paste this in the terminal, which does everything:"),
                 t("For apps to have a window of their own, the system needs WebKitGTK 4.1. If it is missing, this command says how to get it."))
          + f'''</div><p class="fine">{t('Want to try it first? The <a href="%UP%playground/">playground</a> runs in the browser, with nothing to install.')}</p>
-<h2 id="before">{t("Versions before")}</h2><p>{t("Apps written up to rio 0.9 don't open in the current one, because the language is now written in another way. To go on using one of them as it is, get version 0.9.")}</p>
-<div class="table"><table class="versions"><thead><tr><th>{t("Version")}</th><th>{t("Date")}</th><th>Windows</th><th>Linux</th><th>{t("Documentation")}</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="fine">{t("What changed in each one is on GitHub:")} <a href="{REPO}/releases">{t("all the versions")}</a></p></div>''',
+<h2 id="before">{t("Previous versions")}</h2><p>{t("Apps written up to rio 0.9 don't open in the current one, because the language is now written in another way. To go on using one of them as it is, get version 0.9.")}</p>
+<ul class="versions">{rows}</ul>
+<p class="fine">{t("This is the last release of each version. The others are on")} <a href="{REPO}/releases">GitHub</a>.</p></div>''',
          trail=[(t("Download"), "download/")], cls="paper")
 
 
