@@ -32,7 +32,7 @@ p { margin: 0 0 16px; text-wrap: pretty; }
 .top .wide { width: auto; margin: 0; padding: 0 20px; display: flex; align-items: center; gap: 8px; height: 60px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; font-size: 20px; color: var(--ink); text-decoration: none; }
 .top nav { min-width: 0; overflow-x: auto; scrollbar-width: none; display: flex; gap: 2px; margin-left: 20px; }
-.top nav a { color: var(--soft); text-decoration: none; padding: 7px clamp(6px, calc(1.8vw - 11.3px), 11px); border-radius: 7px; font-size: clamp(13.5px, calc(.71vw + 6.7px), 15.5px); white-space: nowrap; }
+.top nav a { color: var(--soft); text-decoration: none; padding: 7px clamp(6px, calc(1.8vw - 14.5px), 11px); border-radius: 7px; font-size: clamp(13.5px, calc(.71vw + 6.7px), 15.5px); white-space: nowrap; }
 .top nav a:hover { color: var(--ink); background: var(--bg); }
 .top nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -3px var(--amber); border-radius: 0; }
 .get, .do a { text-decoration: none; font-weight: 650; border-radius: 9px; white-space: nowrap; }
@@ -138,7 +138,7 @@ footer nav { display: flex; flex-direction: column; gap: 6px; }
 footer nav a { color: var(--soft); text-decoration: none; }
 footer nav a:hover { color: var(--ink); text-decoration: underline; }
 
-@media (max-width: 1230px) {
+@media (max-width: 1350px) {
   .top .wide { flex-wrap: wrap; height: auto; padding: 10px 16px 0; }
   .top nav { order: 9; width: 100%; margin: 0 -8px; }
   .top nav a { padding: 7px 8px; font-size: 15px; }
@@ -353,6 +353,7 @@ footer { border-top: 0; }
 @media (min-width: 701px) and (max-width: 860px) { footer .wide:not(.end) { grid-template-columns: repeat(3, auto); } }
 
 /* How rio works inside. */
+.docs.post:has(.toc) { grid-template-columns: minmax(0, 820px) 230px; justify-content: space-between; gap: 56px; }
 .docs.hood:has(.toc) { grid-template-columns: minmax(0, 880px) 230px; justify-content: space-between; gap: 56px; }
 .hood article { max-width: none; }
 .hood figure { margin: 0 0 22px; }
@@ -369,7 +370,7 @@ footer { border-top: 0; }
 .tokens { display: flex; flex-wrap: wrap; gap: 7px; padding: 18px; } .tokens span { font: 13.5px var(--mono); border: 1px solid #3b3e57; border-radius: 7px; padding: 5px 9px; background: #1f2130; } .tokens small { display: block; font-size: 10.5px; color: #969ab8; }
 .bytes { display: flex; padding: 20px 18px; overflow-x: auto; } .bytes div { flex: var(--w) 0 auto; min-width: 86px; padding: 12px 10px; text-align: center; background: #1f2130; border: 1px solid #3b3e57; border-left: 0; font: 13px var(--mono); }
 .bytes div:first-child { border-left: 1px solid #3b3e57; border-radius: 8px 0 0 8px; } .bytes div:last-child { border-radius: 0 8px 8px 0; } .bytes small { display: block; margin-top: 4px; font-size: 11.5px; color: #969ab8; } .bytes .hot { background: #f4bd57; color: #15161f; border-color: #f4bd57; font-weight: 700; } .bytes .hot small { color: #15161fbb; font-weight: 400; } .bytes .blue { background: #3a3f86; }
-@media (max-width: 1120px) { .docs.hood:has(.toc) { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1120px) { .docs.hood:has(.toc), .docs.post:has(.toc) { grid-template-columns: minmax(0, 1fr); } }
 
 /* rio for each system. */
 .systems { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 28px 0; }

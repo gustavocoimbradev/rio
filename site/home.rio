@@ -44,7 +44,7 @@ style menu
   flex: none
   color: muted
   size: "clamp(13.5px, calc(.71vw + 6.7px), 15.5px)"
-  padding: "7px clamp(6px, calc(1.8vw - 11.3px), 11px)"
+  padding: "7px clamp(6px, calc(1.8vw - 14.5px), 11px)"
   radius: 7
   text_decoration: none
   line_height: 1.6
@@ -185,6 +185,7 @@ screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
     link: "rio" to to("") with width: 40, height: 40, background_image: "icon.svg", background_size: 40px 40px, text_indent: -99, overflow: hidden, flex: none, margin_right: "clamp(0px, calc(2vw - 8px), 20px)"
     row with gap: 2, wrap: no, min_width: 0, overflow_x: auto, scrollbar_width: none, phone_order: 9, phone_width: 100%, phone_overflow_x: auto, phone_gap: 0
       link: "Course" to to("course/") as menu
+      link: "Tutorials" to to("tutorials/") as menu
       link: "Documentation" to to("docs/") as menu
       link: "Components" to to("components/") as menu
       link: "Examples" to to("examples/") as menu
@@ -194,7 +195,7 @@ screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
     row with gap: 2, wrap: no, flex: none
       dark_switch as tool with width: 38, padding: 0
       languages as tool with border: none, background_image: "globe.svg", dark_background_image: "globe-dark.svg", phone_background_size: "clamp(0px, calc((100vw - 375px) * 99), 18px) 18px", phone_padding: "0 8px 0 clamp(6px, calc((100vw - 375px) * 99), 28px)"
-      link: "GitHub" to "https://github.com/gustavocoimbradev/rio" as tool with phone_display: none, background_image: "github.svg", dark_background_image: "github-dark.svg", max_width: "clamp(38px, calc((100vw - 1230px) * 99), 120px)"
+      link: "GitHub" to "https://github.com/gustavocoimbradev/rio" as tool with phone_display: none, background_image: "github.svg", dark_background_image: "github-dark.svg", max_width: "clamp(38px, calc((100vw - 1420px) * 99), 120px)"
     link: "Download now" to to("download/") with background: "var(--button)", color: "var(--button-ink)", padding: 8 15, size: 15, phone_padding: "8px 9px", phone_size: 13, white_space: nowrap, margin_left: 6, phone_margin_left: 0, radius: 9, weight: 650, text_decoration: none, height: 38, line_height: 22px
 
   column as night with overflow: hidden, padding: 0, gap: 0, background: "#15173f"
@@ -247,7 +248,7 @@ screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
     grid as wide with columns: "repeat(5, auto)", justify: space-between, gap: 32 28, padding: 52 0 44, phone_columns: "1fr", phone_gap: 0, phone_padding: "12px 0 20px"
       column as group
         text: "Learn" as head
-        for x in [{name: "Course", at: "course/"}, {name: "Documentation", at: "docs/"}, {name: "Glossary", at: "glossary/"}, {name: "Playground", at: "playground/"}, {name: "Under the hood", at: "under-the-hood/"}]
+        for x in [{name: "Course", at: "course/"}, {name: "Tutorials", at: "tutorials/"}, {name: "Documentation", at: "docs/"}, {name: "Glossary", at: "glossary/"}, {name: "Playground", at: "playground/"}, {name: "Under the hood", at: "under-the-hood/"}]
           link: x.name to to(x.at) as foot
       column as group
         text: "Documentation" as head
@@ -317,6 +318,7 @@ words pt
   "See all the examples": "Ver todos os exemplos"
   "Glossary": "Glossário"
   "Get rio": "Obter o rio"
+  "Tutorials": "Tutoriais"
   "Under the hood": "Por baixo do capô"
   "Versions": "Versões"
   "Source code": "Código-fonte"
@@ -383,6 +385,7 @@ words es
   "See all the examples": "Ver todos los ejemplos"
   "Glossary": "Glosario"
   "Get rio": "Obtener rio"
+  "Tutorials": "Tutoriales"
   "Under the hood": "Bajo el capó"
   "Versions": "Versiones"
   "Source code": "Código fuente"

@@ -492,7 +492,7 @@ Para dividir os mesmos registros, use a mesma conta. Para registros de pessoas d
 
 @code
 
-Essas regras deixam cada pessoa alcançar só o que é dela. Use um projeto para cada app. Arquivos podem ter até 10 MB.
+Essas regras deixam cada pessoa alcançar só o que é dela. Regras novas podem levar alguns minutos para valer. Use um projeto para cada app. Arquivos podem ter até 10 MB.
 
 ## firebase | Firebase | Conectar um app rio ao Firebase
 

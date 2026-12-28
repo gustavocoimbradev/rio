@@ -552,7 +552,7 @@ service cloud.firestore {
 }
 ```
 
-The key in the code is public, and that is fine: it only says which project it is, and the rules protect the data. Use one project for each app.
+The key in the code is public, and that is fine: it only says which project it is, and the rules protect the data. New rules can take a few minutes to work. Use one project for each app.
 
 ## Firebase
 

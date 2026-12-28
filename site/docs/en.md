@@ -732,7 +732,7 @@ service cloud.firestore {
 }
 ```
 
-These rules let each person reach only what is theirs. Use one project for each app. Files can have up to 10 MB.
+These rules let each person reach only what is theirs. New rules can take a few minutes to work. Use one project for each app. Files can have up to 10 MB.
 
 ## firebase | Firebase | Connect a rio app to Firebase
 

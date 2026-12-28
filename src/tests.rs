@@ -970,14 +970,17 @@ fn a_database_is_one_line() {
 
 /// Needs the emulators of Firebase, with the rules of `online::RULES`, behind one address that looks like the
 /// services: RIO_FIREBASE=localhost:9000/demo-rio cargo test -- --ignored
+/// With the id of a real project there and its key in RIO_FIREBASE_KEY, it uses the real services.
 #[test]
 #[ignore]
 fn records_live_in_firebase() {
     let place = std::env::var("RIO_FIREBASE").unwrap();
-    let line = format!("\n  database: firebase \"{place}\", \"k\"");
+    let key = std::env::var("RIO_FIREBASE_KEY").unwrap_or("k".into());
+    let line = format!("\n  database: firebase \"{place}\", \"{key}\"");
     let code = "app \"Shop\"\ndata client\n  name, photo, notes, orders\ndata note\n  text\ndata order\n  value: number\n  client: one client\ntotal sold = sum(order.value)\naction many()\n  for i in range(30)\n    add client(name: \"c\" + i)\naction half()\n  add client(name: \"half\")\n  stop \"enough\"\nscreen \"s\"\n  number: sold\n";
     let online = code.replacen('\n', &format!("{line}\n"), 1);
     let email = format!("{}@example.com", uuid::Uuid::new_v4());
+    println!("account: {email}");
     let names = |s: &Session| s.records().get("client").into_iter().flatten().map(|r| r.values["name"].clone()).collect::<Vec<_>>();
     let needs = |s: &Session| seen(s)["account"]["needs"].as_str().unwrap_or("").to_string();
 
@@ -1032,13 +1035,15 @@ fn records_live_in_firebase() {
     assert!(b.save("client", Some(bia), &vals(&[("name", "x")]), None).is_err());
 
     // Without the service nothing is lost or half done.
-    let get = |p: &str| crate::wire::send("GET", &format!("http://{}{p}", place.split('/').next().unwrap()), &[], None, 5.0).unwrap();
-    get("/down");
-    let before = names(&s);
-    assert!(s.save("client", None, &vals(&[("name", "lost")]), None).is_err());
-    assert!(!acts_with(&s, "many()").is_empty());
-    assert_eq!(names(&s), before);
-    get("/down");
+    if place.contains('/') {
+        let get = |p: &str| crate::wire::send("GET", &format!("http://{}{p}", place.split('/').next().unwrap()), &[], None, 5.0).unwrap();
+        get("/down");
+        let before = names(&s);
+        assert!(s.save("client", None, &vals(&[("name", "lost")]), None).is_err());
+        assert!(!acts_with(&s, "many()").is_empty());
+        assert_eq!(names(&s), before);
+        get("/down");
+    }
     add(&s, "client", &[("name", "back")]);
     assert_eq!(names(&s).last().unwrap(), "back");
 

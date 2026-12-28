@@ -30,7 +30,7 @@ TODAY = datetime.date.today().isoformat()
 INDEXNOW = "5d0c1a7e93b24f6f8a417be2c96d30ff"
 # The menu at the end of every page. home.rio has the same one.
 FOOT = [
-    ("Learn", [("Course", "course/"), ("Documentation", "docs/"), ("Glossary", "glossary/"), ("Playground", "playground/"), ("Under the hood", "under-the-hood/")]),
+    ("Learn", [("Course", "course/"), ("Tutorials", "tutorials/"), ("Documentation", "docs/"), ("Glossary", "glossary/"), ("Playground", "playground/"), ("Under the hood", "under-the-hood/")]),
     ("Documentation", [("Data", "docs/data/"), ("Calculations", "docs/calculations/"), ("Logic", "docs/logic/"), ("Screens", "docs/screens/"), ("Styling", "docs/styling/"), ("Online services", "docs/services/"), ("Sign in and permissions", "docs/accounts/"), ("Firebase", "docs/firebase/"), ("API and timers", "docs/api/")]),
     ("Components", [("Table", "components/table/"), ("Board", "components/board/"), ("Calendar", "components/calendar/"), ("Chart", "components/chart/"), ("Form", "components/form/"), ("Input and text area", "components/input/"), ("Dialog", "components/dialog/"), ("Grid", "components/grid/"), ("All components", "components/")]),
     ("Examples", [("Sales CRM", "examples/crm/"), ("Personal budget", "examples/money/"), ("Habit tracker", "examples/habits/"), ("Kanban board", "examples/kanban/"), ("Invoice tracker", "examples/invoices/"), ("Appointment book", "examples/appointments/"), ("Inventory control", "examples/inventory/"), ("Product launch page", "examples/launch/"), ("All examples", "examples/")]),
@@ -83,7 +83,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
         graph.append({"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": at(p)} for i, (n, p) in enumerate(steps)]})
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False).replace("<", "\\u003c")
-    nav = [(t("Course"), "course/"), (t("Documentation"), "docs/"), (t("Components"), "components/"), (t("Examples"), "examples/"), ("Playground", "playground/"), (t("Under the hood"), "under-the-hood/")]
+    nav = [(t("Course"), "course/"), (t("Tutorials"), "tutorials/"), (t("Documentation"), "docs/"), (t("Components"), "components/"), (t("Examples"), "examples/"), ("Playground", "playground/"), (t("Under the hood"), "under-the-hood/")]
     say = json.dumps({k: t(k) for k in ["Copy", "Copied", "Could not copy", "Open in the playground", "Your system", "Leave what you changed and start from another app?"]}, ensure_ascii=False)
     choices = "".join(f'<option value="{root}{f}{path if index else ""}" lang="{c}"{" selected" if i == tongue else ""}>{n}</option>' for i, (f, n, c, _) in enumerate(TONGUES))
     tongues = "".join(f'<a href="{root}{f}{path if index else ""}" hreflang="{c}" lang="{c}"{" aria-current=true" if i == tongue else ""}>{n}</a>' for i, (f, n, c, _) in enumerate(TONGUES))
@@ -230,9 +230,9 @@ def sample(text):
     return top
 
 
-def frame(query, title, least=None, cls=""):
+def frame(query, title, least=None, cls="", language="en"):
     fit = f' data-fit="{least}" style="height:{least}px"' if least else ""
-    return f'<iframe class="live {cls}" title="{e(title)}" data-language="en" data-src="%ROOT%app/?{query}"{fit}></iframe>'
+    return f'<iframe class="live {cls}" title="{e(title)}" data-language="{language}" data-src="%ROOT%app/?{query}"{fit}></iframe>'
 
 
 # ---------------------------------------------------------------- the playground: the page of rio itself
@@ -537,6 +537,61 @@ def examples():
              [(t("Examples"), "examples/"), (title, f"examples/{name}/")], "paper")
 
 
+# ---------------------------------------------------------------- tutorials
+
+POSTS = ["create-an-app-with-ai", "simple-crm", "expense-tracker", "inventory-control", "appointment-book", "put-data-online", "publish-a-website", "turn-an-app-into-a-program"]
+# When each one was written. A new one goes here and in the three files of tutorials/.
+WRITTEN = dict.fromkeys(POSTS, "2026-12-28")
+
+
+def tutorials():
+    """Posts that make something from start to end. In each language, the code is in that language too."""
+    short = TONGUES[tongue][2][:2]
+    text = (HERE / f"tutorials/{short}.md").read_text(encoding="utf-8")
+    rules = re.search(r'RULES: &str = "(.*?)";', (ROOT / "src/online.rs").read_text(encoding="utf-8"), re.S)[1]
+
+    def link(to):
+        if to.startswith("https:"):
+            return to
+        assert to in ("download", "playground", "examples", "docs/firebase") or to.removeprefix("tutorials/") in POSTS, to
+        return f"%UP%{to}/"
+    posts = []
+    for post in re.split(r"^# (?=[a-z0-9-]+ \| )", text, flags=re.M)[1:]:
+        head, about, rest = post.split("\n", 2)
+        name, title = head.split(" | ")
+        seed = re.search(r"```sample\n(.*?)```", rest, re.S)
+        rest = re.sub(r"```sample\n.*?```", "", rest, flags=re.S)
+        whole = [c for c in re.findall(r"```text\n(.*?)```", rest, re.S) if c.startswith('app "') and "\nscreen " in c]
+        # In the page the app keeps its records in memory, and not in a project that doesn't exist.
+        apps(f"tutorial-{name}-{short}", re.sub(r"  database: .*\n", "", whole[-1]), seed[1] if seed else "")
+        minutes = max(2, round(len(re.sub(r"```.*?```", "", rest, flags=re.S).split()) / 200 + len(re.findall(r"^```", rest, re.M)) / 4))
+        posts.append((name, title, about, rest.replace("@rules", f"```\n{rules}\n```"), minutes))
+    assert [p[0] for p in posts] == POSTS, short
+    show = lambda name, title, extra="", **more: frame(f"example=tutorial-{name}-{short}&only{extra}", title, language=short, **more)
+
+    def card(p):
+        view = show(p[0], t("{}: preview", p[1]), "&quiet", cls="small").replace("<iframe", '<iframe tabindex="-1" aria-hidden="true"')
+        return f'<a class="card shot" href="%UP%tutorials/{p[0]}/"><span class="view">{view}</span><b>{p[1]}</b><span>{e(p[2], quote=False)}</span></a>'
+    body = f'<div class="wide">{scene("steps")}<h1>{t("Tutorials")}</h1><p class="lead">{t("Things to make with rio, from start to end. Each one has the app working in the page and the code to copy.")}</p>'
+    body += '<div class="cards shots">' + "".join(card(p) for p in posts) + "</div>"
+    page("tutorials/", t("Tutorials: apps to make with AI, step by step | rio lang"), t("Step by step: a client tracker, an expense app, an inventory, an appointment book, a website, and how to put your data online."), body + "</div>",
+         data=[{"@type": "ItemList", "name": t("Tutorials"), "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": p[1], "url": at(f"tutorials/{p[0]}/")} for i, p in enumerate(posts)]}],
+         trail=[(t("Tutorials"), "tutorials/")], cls="paper")
+    for i, (name, title, about, text, minutes) in enumerate(posts):
+        here, day = f"tutorials/{name}/", WRITTEN[name]
+        content = markdown(text.replace("@demo", "\n@demo\n"), link).replace("<p>@demo</p>", f'<div class="demo tall">{show(name, t("{}, running", title))}</div>')
+        toc = f'<nav class="toc" aria-label="{t("On this page")}"><b>{t("On this page")}</b>' + "".join(f'<a href="#{a}">{n}</a>' for a, n in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', content)) + "</nav>"
+        shown = day if short == "en" else "/".join(reversed(day.split("-")))
+        near = [posts[(i + n) % len(posts)] for n in (1, 2, 3)]
+        page(here, f"{title} | rio lang", about, f'''<div class="wide docs post"><article><p class="crumb"><a href="%UP%tutorials/">{t("Tutorials")}</a></p><h1>{title}</h1>
+<p class="lead">{about}</p><p class="fine"><time datetime="{day}">{shown}</time> · {t("{} min read", minutes)}</p>{content}
+<p class="do"><a class="main" href="%UP%download/">{t("Download rio")}</a><a class="second" href="%UP%playground/?example=tutorial-{name}-{short}">{t("Open playground")}</a></p></article>{toc}</div>
+<div class="wide"><h2 id="more">{t("More tutorials")}</h2><div class="cards shots">{"".join(card(p) for p in near)}</div></div>''', "article",
+             [{"@type": "TechArticle", "headline": title, "description": about, "url": at(here), "datePublished": day, "dateModified": day, "inLanguage": TONGUES[tongue][2],
+               "author": AUTHOR, "about": {"@id": HOME + "#rio"}, "image": HOME + "social.png"}], [(t("Tutorials"), "tutorials/"), (title, here)], "paper")
+    return posts
+
+
 def hood():
     """How rio is made: the text is in hood/, and the code and the drawings come from hood.py."""
     text = (HERE / f"hood/{TONGUES[tongue][2][:2]}.md").read_text(encoding="utf-8")
@@ -735,6 +790,7 @@ def guides(full):
     doc = "\n".join(f"- [{p[1]}]({HOME}docs/{p[0]}{'/' if p[0] else ''}): {re.sub('[*`]', '', p[3].splitlines()[0])}" for _, ps in chapters() for p in ps)
     parts = "\n".join(f"- [{c[2]}]({HOME}components/{c[0]}/): {re.sub('`', '', c[3])}" for c in COMPONENTS)
     apps_ = "\n".join(f"- [{x[2]}]({HOME}examples/{x[0]}.rio): {x[3]}" for x in EXAMPLES)
+    tutorials_ = "\n".join(f"- [{p[1]}]({HOME}tutorials/{p[0]}/): {p[2]}" for p in tutorials_en)
     faq = "\n\n".join(f"### {q}\n\n{a}" for q, a in FAQ)
     write("llms.txt", f'''# rio lang
 
@@ -779,6 +835,10 @@ screen "Home"
 
 {apps_}
 
+## Tutorials
+
+{tutorials_}
+
 ## Questions
 
 {faq}
@@ -804,6 +864,9 @@ for tongue in range(len(TONGUES)):
     download()
     lessons()
     terms()
+    posts = tutorials()
+    if not tongue:
+        tutorials_en = posts
 if missing: sys.exit("no translation in words.json:\n" + "\n".join(dict.fromkeys(missing)))
 tongue = 0
 page("", "This page isn't here | rio lang", "This page isn't here.", '<div class="wide lost">' + scene("lost", 420) + '<h1>Nothing here</h1><p class="lead">This page doesn\'t exist, or moved.</p><p class="do"><a class="main" href="%UP%">Go to the start</a><a class="second" href="%UP%examples/">See the examples</a></p></div>', cls="paper", index=False)
