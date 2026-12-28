@@ -1,14 +1,14 @@
 /* The colors and shapes of rio itself. */
 :root {
   color-scheme: light;
-  --kw: #7a35b5; --fn: #0b63a8; --str: #a13d12; --num: #17734b; --def: #1b1a18; --opt: #8a5a00; --op: #6a665f;
+  --kw: #7a35b5; --str: #786006; --num: #6f42c1; --app-hue: #57606a; --memory-hue: #14794a; --display-hue: #1a5ecb; --logic-hue: #ad4f06; --design-hue: #bf1f7a; --def: #1b1a18; --opt: #8a5a00; --op: #6a665f;
   --bg: #f4f3f0; --panel: #fff; --ink: #1b1a18; --soft: #625e57; --line: #dfdcd5; --amber: #e2a336; --link: #3a3f86;
   --button: #1b1a18; --button-ink: #fff; --night: #23265c; --dusk: #4a50a8; --gold: #f4bd57; --cream: #fbf6ec;
   --mono: "Cascadia Code", Consolas, ui-monospace, Menlo, monospace;
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --kw: #d2a6ff; --fn: #7cc4ff; --str: #ffab8a; --num: #7fdcae; --def: #f0eee9; --opt: #f3c876; --op: #a19c93;
+  --kw: #d2a6ff; --str: #e3cd84; --num: #c5a8ff; --app-hue: #b3bcc8; --memory-hue: #63d69f; --display-hue: #7db6ff; --logic-hue: #ffad62; --design-hue: #ff8dca; --def: #f0eee9; --opt: #f3c876; --op: #a19c93;
   --bg: #121211; --panel: #1d1c1a; --ink: #f0eee9; --soft: #aaa59b; --line: #34322e; --link: #a9afff;
   --button: #f0eee9; --button-ink: #1b1a18; --night: #171937; --dusk: #30356f;
 }
@@ -66,7 +66,10 @@ details p { color: var(--soft); max-width: 680px; }
 .code .tools > * { font: 600 14px system-ui, "Segoe UI", sans-serif; color: var(--soft); background: none; border: 0; border-radius: 6px; padding: 5px 10px; cursor: pointer; text-decoration: none; }
 .code .tools > *:hover { background: var(--bg); color: var(--ink); }
 .code .tools a { margin-left: auto; color: var(--link); }
-.kw { color: var(--kw); } .block { color: var(--kw); font-weight: 700; } .fn { color: var(--fn); } .str { color: var(--str); }
+/* Each block of an app has its color, also at the side of the code. */
+.of-app, .in-app { --kw: var(--app-hue); } .of-memory, .in-memory { --kw: var(--memory-hue); } .of-display, .in-display { --kw: var(--display-hue); } .of-logic, .in-logic { --kw: var(--logic-hue); } .of-design, .in-design { --kw: var(--design-hue); }
+.code pre [class^=in-] { display: inline-block; min-height: 1.6em; vertical-align: top; margin-left: -10px; padding-left: 8px; border-left: 2px solid var(--kw); }
+.kw { color: var(--kw); } .block { color: var(--kw); font-weight: 700; } .str { color: var(--str); }
 .num { color: var(--num); } .def { color: var(--def); font-weight: 600; } .opt { color: var(--opt); } .op { color: var(--op); }
 :not(pre) > code { font: .88em var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
 .table { overflow-x: auto; margin: 0 0 22px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); }

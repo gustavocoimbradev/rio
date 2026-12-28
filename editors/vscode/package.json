@@ -1,8 +1,8 @@
 {
   "name": "rio",
   "displayName": "rio",
-  "description": "Colors, snippets and indentation for rio, the small language for personal apps.",
-  "version": "0.2.0",
+  "description": "Colors for each block, snippets and indentation for rio, the small language for personal apps.",
+  "version": "0.3.0",
   "publisher": "gustavocoimbradev",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -68,7 +68,546 @@
       "[rio]": {
         "editor.tabSize": 2,
         "editor.insertSpaces": true,
-        "editor.detectIndentation": false
+        "editor.detectIndentation": false,
+        "editor.bracketPairColorization.enabled": false
+      },
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": [
+              "source.rio string",
+              "source.rio string.quoted.double",
+              "source.rio string.quoted.single",
+              "source.rio string.quoted.triple",
+              "source.rio string.unquoted.path",
+              "source.rio constant.character.escape",
+              "source.rio punctuation.definition.string"
+            ],
+            "settings": {
+              "foreground": "#9a8432"
+            }
+          },
+          {
+            "scope": [
+              "source.rio constant.numeric",
+              "source.rio constant.other.color",
+              "source.rio keyword.other.unit"
+            ],
+            "settings": {
+              "foreground": "#9068e0"
+            }
+          },
+          {
+            "scope": [
+              "source.rio punctuation.separator",
+              "source.rio punctuation.section",
+              "source.rio keyword.operator.assignment",
+              "source.rio keyword.operator.comparison",
+              "source.rio keyword.operator.arithmetic"
+            ],
+            "settings": {
+              "foreground": "#8a8a8a"
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.app.rio keyword.control",
+              "source.rio meta.block.app.rio keyword.operator.word",
+              "source.rio meta.block.app.rio constant.language",
+              "source.rio meta.block.app.rio support.class.part",
+              "source.rio meta.block.app.rio support.type.property-name",
+              "source.rio meta.block.app.rio support.function",
+              "source.rio meta.block.app.rio storage.type",
+              "source.rio meta.block.words.rio keyword.control",
+              "source.rio meta.block.words.rio keyword.operator.word",
+              "source.rio meta.block.words.rio constant.language",
+              "source.rio meta.block.words.rio support.class.part",
+              "source.rio meta.block.words.rio support.type.property-name",
+              "source.rio meta.block.words.rio support.function",
+              "source.rio meta.block.words.rio storage.type"
+            ],
+            "settings": {
+              "foreground": "#7d8794",
+              "fontStyle": ""
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.app.rio keyword.control.block",
+              "source.rio meta.block.words.rio keyword.control.block"
+            ],
+            "settings": {
+              "foreground": "#7d8794",
+              "fontStyle": "bold"
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.memory.rio keyword.control",
+              "source.rio meta.block.memory.rio keyword.operator.word",
+              "source.rio meta.block.memory.rio constant.language",
+              "source.rio meta.block.memory.rio support.class.part",
+              "source.rio meta.block.memory.rio support.type.property-name",
+              "source.rio meta.block.memory.rio support.function",
+              "source.rio meta.block.memory.rio storage.type"
+            ],
+            "settings": {
+              "foreground": "#2b9c62",
+              "fontStyle": ""
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.memory.rio keyword.control.block"
+            ],
+            "settings": {
+              "foreground": "#2b9c62",
+              "fontStyle": "bold"
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.display.rio keyword.control",
+              "source.rio meta.block.display.rio keyword.operator.word",
+              "source.rio meta.block.display.rio constant.language",
+              "source.rio meta.block.display.rio support.class.part",
+              "source.rio meta.block.display.rio support.type.property-name",
+              "source.rio meta.block.display.rio support.function",
+              "source.rio meta.block.display.rio storage.type"
+            ],
+            "settings": {
+              "foreground": "#3f86ea",
+              "fontStyle": ""
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.display.rio keyword.control.block"
+            ],
+            "settings": {
+              "foreground": "#3f86ea",
+              "fontStyle": "bold"
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.logic.rio keyword.control",
+              "source.rio meta.block.logic.rio keyword.operator.word",
+              "source.rio meta.block.logic.rio constant.language",
+              "source.rio meta.block.logic.rio support.class.part",
+              "source.rio meta.block.logic.rio support.type.property-name",
+              "source.rio meta.block.logic.rio support.function",
+              "source.rio meta.block.logic.rio storage.type"
+            ],
+            "settings": {
+              "foreground": "#d17324",
+              "fontStyle": ""
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.logic.rio keyword.control.block"
+            ],
+            "settings": {
+              "foreground": "#d17324",
+              "fontStyle": "bold"
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.design.rio keyword.control",
+              "source.rio meta.block.design.rio keyword.operator.word",
+              "source.rio meta.block.design.rio constant.language",
+              "source.rio meta.block.design.rio support.class.part",
+              "source.rio meta.block.design.rio support.type.property-name",
+              "source.rio meta.block.design.rio support.function",
+              "source.rio meta.block.design.rio storage.type",
+              "source.rio meta.block.design.rio entity.name.tag"
+            ],
+            "settings": {
+              "foreground": "#dd4a9b",
+              "fontStyle": ""
+            }
+          },
+          {
+            "scope": [
+              "source.rio meta.block.design.rio keyword.control.block",
+              "source.rio meta.block.design.rio entity.name.tag"
+            ],
+            "settings": {
+              "foreground": "#dd4a9b",
+              "fontStyle": "bold"
+            }
+          }
+        ],
+        "[*Light*][Catppuccin Latte]": {
+          "textMateRules": [
+            {
+              "scope": [
+                "source.rio variable.other",
+                "source.rio variable.other.property",
+                "source.rio variable.other.definition",
+                "source.rio variable.parameter",
+                "source.rio entity.name.function",
+                "source.rio entity.name.type"
+              ],
+              "settings": {
+                "foreground": "#1f2328",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio string",
+                "source.rio string.quoted.double",
+                "source.rio string.quoted.single",
+                "source.rio string.quoted.triple",
+                "source.rio string.unquoted.path",
+                "source.rio constant.character.escape",
+                "source.rio punctuation.definition.string"
+              ],
+              "settings": {
+                "foreground": "#786006"
+              }
+            },
+            {
+              "scope": [
+                "source.rio constant.numeric",
+                "source.rio constant.other.color",
+                "source.rio keyword.other.unit"
+              ],
+              "settings": {
+                "foreground": "#6f42c1"
+              }
+            },
+            {
+              "scope": [
+                "source.rio punctuation.separator",
+                "source.rio punctuation.section",
+                "source.rio keyword.operator.assignment",
+                "source.rio keyword.operator.comparison",
+                "source.rio keyword.operator.arithmetic"
+              ],
+              "settings": {
+                "foreground": "#6e7781"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.app.rio keyword.control",
+                "source.rio meta.block.app.rio keyword.operator.word",
+                "source.rio meta.block.app.rio constant.language",
+                "source.rio meta.block.app.rio support.class.part",
+                "source.rio meta.block.app.rio support.type.property-name",
+                "source.rio meta.block.app.rio support.function",
+                "source.rio meta.block.app.rio storage.type",
+                "source.rio meta.block.words.rio keyword.control",
+                "source.rio meta.block.words.rio keyword.operator.word",
+                "source.rio meta.block.words.rio constant.language",
+                "source.rio meta.block.words.rio support.class.part",
+                "source.rio meta.block.words.rio support.type.property-name",
+                "source.rio meta.block.words.rio support.function",
+                "source.rio meta.block.words.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#57606a",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.app.rio keyword.control.block",
+                "source.rio meta.block.words.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#57606a",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.memory.rio keyword.control",
+                "source.rio meta.block.memory.rio keyword.operator.word",
+                "source.rio meta.block.memory.rio constant.language",
+                "source.rio meta.block.memory.rio support.class.part",
+                "source.rio meta.block.memory.rio support.type.property-name",
+                "source.rio meta.block.memory.rio support.function",
+                "source.rio meta.block.memory.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#14794a",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.memory.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#14794a",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.display.rio keyword.control",
+                "source.rio meta.block.display.rio keyword.operator.word",
+                "source.rio meta.block.display.rio constant.language",
+                "source.rio meta.block.display.rio support.class.part",
+                "source.rio meta.block.display.rio support.type.property-name",
+                "source.rio meta.block.display.rio support.function",
+                "source.rio meta.block.display.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#1a5ecb",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.display.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#1a5ecb",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.logic.rio keyword.control",
+                "source.rio meta.block.logic.rio keyword.operator.word",
+                "source.rio meta.block.logic.rio constant.language",
+                "source.rio meta.block.logic.rio support.class.part",
+                "source.rio meta.block.logic.rio support.type.property-name",
+                "source.rio meta.block.logic.rio support.function",
+                "source.rio meta.block.logic.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#ad4f06",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.logic.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#ad4f06",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.design.rio keyword.control",
+                "source.rio meta.block.design.rio keyword.operator.word",
+                "source.rio meta.block.design.rio constant.language",
+                "source.rio meta.block.design.rio support.class.part",
+                "source.rio meta.block.design.rio support.type.property-name",
+                "source.rio meta.block.design.rio support.function",
+                "source.rio meta.block.design.rio storage.type",
+                "source.rio meta.block.design.rio entity.name.tag"
+              ],
+              "settings": {
+                "foreground": "#bf1f7a",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.design.rio keyword.control.block",
+                "source.rio meta.block.design.rio entity.name.tag"
+              ],
+              "settings": {
+                "foreground": "#bf1f7a",
+                "fontStyle": "bold"
+              }
+            }
+          ]
+        },
+        "[*Dark*][Monokai*][Dracula*][Nord*][Tokyo Night][Tokyo Night Storm][Night Owl][Abyss][Red][Kimbie*][Tomorrow Night Blue][Catppuccin Mocha][Catppuccin Macchiato][Catppuccin Frappé][Cobalt2][SynthWave*][Ayu Mirage*]": {
+          "textMateRules": [
+            {
+              "scope": [
+                "source.rio variable.other",
+                "source.rio variable.other.property",
+                "source.rio variable.other.definition",
+                "source.rio variable.parameter",
+                "source.rio entity.name.function",
+                "source.rio entity.name.type"
+              ],
+              "settings": {
+                "foreground": "#dcdcdc",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio string",
+                "source.rio string.quoted.double",
+                "source.rio string.quoted.single",
+                "source.rio string.quoted.triple",
+                "source.rio string.unquoted.path",
+                "source.rio constant.character.escape",
+                "source.rio punctuation.definition.string"
+              ],
+              "settings": {
+                "foreground": "#e3cd84"
+              }
+            },
+            {
+              "scope": [
+                "source.rio constant.numeric",
+                "source.rio constant.other.color",
+                "source.rio keyword.other.unit"
+              ],
+              "settings": {
+                "foreground": "#c5a8ff"
+              }
+            },
+            {
+              "scope": [
+                "source.rio punctuation.separator",
+                "source.rio punctuation.section",
+                "source.rio keyword.operator.assignment",
+                "source.rio keyword.operator.comparison",
+                "source.rio keyword.operator.arithmetic"
+              ],
+              "settings": {
+                "foreground": "#8f959d"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.app.rio keyword.control",
+                "source.rio meta.block.app.rio keyword.operator.word",
+                "source.rio meta.block.app.rio constant.language",
+                "source.rio meta.block.app.rio support.class.part",
+                "source.rio meta.block.app.rio support.type.property-name",
+                "source.rio meta.block.app.rio support.function",
+                "source.rio meta.block.app.rio storage.type",
+                "source.rio meta.block.words.rio keyword.control",
+                "source.rio meta.block.words.rio keyword.operator.word",
+                "source.rio meta.block.words.rio constant.language",
+                "source.rio meta.block.words.rio support.class.part",
+                "source.rio meta.block.words.rio support.type.property-name",
+                "source.rio meta.block.words.rio support.function",
+                "source.rio meta.block.words.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#b3bcc8",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.app.rio keyword.control.block",
+                "source.rio meta.block.words.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#b3bcc8",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.memory.rio keyword.control",
+                "source.rio meta.block.memory.rio keyword.operator.word",
+                "source.rio meta.block.memory.rio constant.language",
+                "source.rio meta.block.memory.rio support.class.part",
+                "source.rio meta.block.memory.rio support.type.property-name",
+                "source.rio meta.block.memory.rio support.function",
+                "source.rio meta.block.memory.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#63d69f",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.memory.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#63d69f",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.display.rio keyword.control",
+                "source.rio meta.block.display.rio keyword.operator.word",
+                "source.rio meta.block.display.rio constant.language",
+                "source.rio meta.block.display.rio support.class.part",
+                "source.rio meta.block.display.rio support.type.property-name",
+                "source.rio meta.block.display.rio support.function",
+                "source.rio meta.block.display.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#7db6ff",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.display.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#7db6ff",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.logic.rio keyword.control",
+                "source.rio meta.block.logic.rio keyword.operator.word",
+                "source.rio meta.block.logic.rio constant.language",
+                "source.rio meta.block.logic.rio support.class.part",
+                "source.rio meta.block.logic.rio support.type.property-name",
+                "source.rio meta.block.logic.rio support.function",
+                "source.rio meta.block.logic.rio storage.type"
+              ],
+              "settings": {
+                "foreground": "#ffad62",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.logic.rio keyword.control.block"
+              ],
+              "settings": {
+                "foreground": "#ffad62",
+                "fontStyle": "bold"
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.design.rio keyword.control",
+                "source.rio meta.block.design.rio keyword.operator.word",
+                "source.rio meta.block.design.rio constant.language",
+                "source.rio meta.block.design.rio support.class.part",
+                "source.rio meta.block.design.rio support.type.property-name",
+                "source.rio meta.block.design.rio support.function",
+                "source.rio meta.block.design.rio storage.type",
+                "source.rio meta.block.design.rio entity.name.tag"
+              ],
+              "settings": {
+                "foreground": "#ff8dca",
+                "fontStyle": ""
+              }
+            },
+            {
+              "scope": [
+                "source.rio meta.block.design.rio keyword.control.block",
+                "source.rio meta.block.design.rio entity.name.tag"
+              ],
+              "settings": {
+                "foreground": "#ff8dca",
+                "fontStyle": "bold"
+              }
+            }
+          ]
+        }
       }
     }
   }

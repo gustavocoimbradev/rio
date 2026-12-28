@@ -27,7 +27,7 @@ const editor = (() => {
     const painted = paintCode(text.value).map((parts, i) => {
       const mark = writing?.line === i + 1 ? "fresh writing" : problem?.line === i + 1 ? "bad" : fresh.has(i + 1) && "fresh";
       // One block for each line: a long line wraps, and its number stays beside its start.
-      return el("div", { class: mark }, ...parts);
+      return el("div", { class: [mark, parts.block && `in-${parts.block}`].filter(Boolean).join(" ") }, ...parts);
     });
     $("paint").replaceChildren(...painted);
     const state = $("file-state");

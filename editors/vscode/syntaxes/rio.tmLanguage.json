@@ -53,7 +53,8 @@
         {
           "include": "#expression"
         }
-      ]
+      ],
+      "name": "meta.block.app.rio"
     },
     "screen": {
       "begin": "^ {2}(screen)\\b",
@@ -542,7 +543,8 @@
         {
           "include": "#expression"
         }
-      ]
+      ],
+      "name": "meta.block.design.rio"
     },
     "memory": {
       "begin": "^(memory)\\b",
@@ -559,7 +561,8 @@
         {
           "include": "#value"
         }
-      ]
+      ],
+      "name": "meta.block.memory.rio"
     },
     "display": {
       "begin": "^(display)\\b",
@@ -573,7 +576,8 @@
         {
           "include": "#screen"
         }
-      ]
+      ],
+      "name": "meta.block.display.rio"
     },
     "logic": {
       "begin": "^(logic)\\b",
@@ -593,7 +597,8 @@
         {
           "include": "#route"
         }
-      ]
+      ],
+      "name": "meta.block.logic.rio"
     },
     "words_of": {
       "begin": "^(words)\\s+(\\w+)",
@@ -614,7 +619,8 @@
           "match": ":",
           "name": "punctuation.separator.rio"
         }
-      ]
+      ],
+      "name": "meta.block.words.rio"
     }
   }
 }

@@ -28,7 +28,7 @@ async function copy(text, button) {
 for (const box of document.querySelectorAll(".code")) {
   const code = box.querySelector("code"), text = code.textContent;
   if (!box.closest("[data-old]") && /^(app|memory|display|logic|design|words)\b/m.test(text) && !/^(irm|curl|https?:|&)/.test(text)) {
-    code.replaceChildren(...paintCode(text).flatMap((parts, i) => i ? ["\n", ...parts] : parts));
+    code.replaceChildren(...paintCode(text).flatMap((parts, i) => [i ? "\n" : "", ...(parts.block ? [el("span", { class: `in-${parts.block}` }, ...parts)] : parts)]));
   }
   const tools = el("div", { class: "tools" }, el("button", { type: "button", onclick: e => copy(text, e.target) }, words["Copy"]));
   if (box.dataset.run != null) {

@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --kw: #7a35b5; --fn: #0b63a8; --str: #a13d12; --num: #17734b; --def: #1b1a18; --opt: #8a5a00; --op: #6a665f; --mark: #4a55b8;
+  --kw: #7a35b5; --str: #786006; --num: #6f42c1; --app-hue: #57606a; --memory-hue: #14794a; --display-hue: #1a5ecb; --logic-hue: #ad4f06; --design-hue: #bf1f7a; --def: #1b1a18; --opt: #8a5a00; --op: #6a665f; --mark: #4a55b8;
   --bg: #f4f3f0; --panel: #fff; --ink: #1b1a18; --soft: #6a665f; --line: #dfdcd5;
   --amber: #e2a336; --amber-ink: #7a4e00; --amber-bg: #fdf1d8; --danger: #b3261e;
   --button: #1b1a18; --button-ink: #fff;
@@ -12,7 +12,7 @@
   --amber: #e2a336; --amber-ink: #f3c876; --amber-bg: #372a12; --danger: #ff9a91;
   --button: #f0eee9; --button-ink: #1b1a18;
   --logo: #4a50a8; --glow: #5a61c840;
-  --kw: #d2a6ff; --fn: #7cc4ff; --str: #ffab8a; --num: #7fdcae; --def: #f0eee9; --opt: #f3c876; --op: #a19c93; --mark: #8f97e8;
+  --kw: #d2a6ff; --str: #e3cd84; --num: #c5a8ff; --app-hue: #b3bcc8; --memory-hue: #63d69f; --display-hue: #7db6ff; --logic-hue: #ffad62; --design-hue: #ff8dca; --def: #f0eee9; --opt: #f3c876; --op: #a19c93; --mark: #8f97e8;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--size, 15px)/1.5 var(--font, "Segoe UI Variable Text", system-ui, "Segoe UI", sans-serif); -webkit-font-smoothing: antialiased; }
@@ -305,12 +305,15 @@ div.card, div.card:hover { border-color: var(--line); }
 #paint > div::before { content: counter(line); position: absolute; left: 0; width: 44px; text-align: right; color: var(--soft); }
 #paint > .bad { text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
 #paint > .bad::before { color: var(--danger); font-weight: 700; }
-#paint > .fresh { background: var(--amber-bg); }
+#paint > .fresh { background-color: var(--amber-bg); }
 #paint > .writing::after { content: ""; display: inline-block; width: 8px; height: 17px; margin-left: 1px; vertical-align: -3px; border-radius: 2px; background: var(--amber); animation: blink 1s steps(2) infinite; }
 #paint > .fresh::before { color: var(--amber-ink); font-weight: 700; }
 #text { position: absolute; inset: 0; width: 100%; height: 100%; padding: 12px 20px 40px 58px; border: 0; border-radius: 0; background: none; color: transparent; caret-color: var(--ink); resize: none; overflow: hidden; outline: none; }
 #text::selection { background: #e2a33655; }
-#paint .kw { color: var(--kw); } #paint .block { color: var(--kw); font-weight: 700; } #paint .fn { color: var(--fn); }
+/* Each block of an app has its color. */
+.of-app, .in-app { --kw: var(--app-hue); } .of-memory, .in-memory { --kw: var(--memory-hue); } .of-display, .in-display { --kw: var(--display-hue); } .of-logic, .in-logic { --kw: var(--logic-hue); } .of-design, .in-design { --kw: var(--design-hue); }
+#paint > [class*=in-] { background-image: linear-gradient(var(--kw), var(--kw)); background-size: 2px 100%; background-position: 50px 0; background-repeat: no-repeat; }
+#paint .kw { color: var(--kw); } #paint .block { color: var(--kw); font-weight: 700; }
 #paint .str { color: var(--str); } #paint .num { color: var(--num); } #paint .def { color: var(--def); font-weight: 600; }
 #paint .opt { color: var(--opt); } #paint .op { color: var(--op); }
 #notes { position: relative; flex: none; display: flex; max-height: 30%; border-top: 1px solid var(--line); background: var(--bg); font: 13px/20px "Cascadia Code", Consolas, ui-monospace, Menlo, monospace; }

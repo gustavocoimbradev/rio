@@ -31,7 +31,7 @@ display
         row as actions
           link: "Download now" to to("download/") as go golden
           link: "Open the playground" to to("playground/") as go second
-        text: "Free and open source. Windows and Linux. Version 0.10.0." as fine centered
+        text: "Free and open source. Windows and Linux. Version 0.10.1." as fine centered
       image: "hero.svg" as beach
 
     column as systems
@@ -593,7 +593,7 @@ words pt
   "Get your idea off the ground: with a single file you make anything from a simple to-do list to a complex CRM.": "Tire a sua ideia do papel, com um único arquivo você cria desde uma simples lista de tarefas até um CRM complexo."
   "Download now": "Baixar agora"
   "Open the playground": "Abrir playground"
-  "Free and open source. Windows and Linux. Version 0.10.0.": "Grátis e de código aberto. Windows e Linux. Versão 0.10.0."
+  "Free and open source. Windows and Linux. Version 0.10.1.": "Grátis e de código aberto. Windows e Linux. Versão 0.10.0."
   "Table": "Tabela"
   "Board": "Quadro"
   "Calendar": "Calendário"
@@ -660,7 +660,7 @@ words es
   "Get your idea off the ground: with a single file you make anything from a simple to-do list to a complex CRM.": "Haz realidad tu idea: con un solo archivo creas desde una simple lista de tareas hasta un CRM complejo."
   "Download now": "Descargar ahora"
   "Open the playground": "Abrir playground"
-  "Free and open source. Windows and Linux. Version 0.10.0.": "Gratis y de código abierto. Windows y Linux. Versión 0.10.0."
+  "Free and open source. Windows and Linux. Version 0.10.1.": "Gratis y de código abierto. Windows y Linux. Versión 0.10.0."
   "Table": "Tabla"
   "Board": "Tablero"
   "Calendar": "Calendario"

@@ -8,11 +8,11 @@ Colors, snippets and indentation for `.rio` files.
 
 ## What you get
 
-- **Colors** for the blocks, screens, calculations and looks of an app.
+- **A color for each block**, so you always know where you are: green for what the app keeps (`memory`), blue for what it shows (`display`), orange for what it does (`logic`) and pink for how it looks (`design`). They have tones for light and dark themes.
 - **Snippets**: type `app`, `list`, `screen`, `action`, `design`, `table`, `board` and others.
 - **Indentation** with two spaces, as rio asks for, and folding of each block.
 
-This version is for rio 0.10, where an app has four blocks: `memory`, `display`, `logic` and `design`.
+It is for rio 0.10 and later, where an app has four blocks: `memory`, `display`, `logic` and `design`.
 
 ## Run your app
 
