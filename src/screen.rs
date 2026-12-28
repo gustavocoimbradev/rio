@@ -1,7 +1,7 @@
 //! Turns the screens of an app into what the page draws. The page only gets results:
 //! what a button does stays here, known to the page by a number.
 
-use crate::lang::{Data, Expr, Kind, Look, Node, Shape, What};
+use crate::lang::{Data, Expr, Kind, Look, Node, Setting, Shape, Style, What};
 use crate::net;
 use crate::run::Run;
 use crate::session::{lock, Handle, Handles, Session};
@@ -109,18 +109,32 @@ impl<'a> Drawer<'a, '_> {
 
     fn look(&mut self, look: &'a Look) -> Json {
         let app = self.run.app;
-        let mut on = Vec::new();
-        for (name, cond) in &look.styles {
+        let mut all = Vec::new();
+        for (style, cond) in &look.0 {
             if cond.as_ref().is_none_or(|c| is_true(&self.run.eval(c))) {
-                on.push(name);
+                let inside = match style {
+                    Style::Made(inside) => Some(inside),
+                    Style::Named(n) => app.styles.iter().find(|s| s.0 == *n).map(|s| &s.1),
+                };
+                self.settings(inside.map_or(&[], |v| v), &mut all);
             }
         }
-        let named = on.into_iter().filter_map(|n| app.styles.iter().find(|s| s.0 == *n)).flat_map(|s| &s.1);
-        let all = named.chain(&look.props).map(|(n, e)| {
+        all.into_iter().map(|(n, e)| {
             let v = self.run.eval(e);
             json!([n, setting(app, &v)])
-        });
-        all.collect()
+        }).collect()
+    }
+
+    fn settings(&mut self, from: &'a [Setting], all: &mut Vec<(&'a String, &'a Expr)>) {
+        for s in from {
+            match s {
+                Setting::Is(n, e) => all.push((n, e)),
+                Setting::If(branches, other) => {
+                    let on = branches.iter().find(|(c, _)| is_true(&self.run.eval(c)));
+                    self.settings(on.map_or(other, |b| &b.1), all);
+                }
+            }
+        }
     }
 
     fn act(&mut self, n: &Node) -> Json {

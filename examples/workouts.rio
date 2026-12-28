@@ -1,29 +1,39 @@
 app "Workouts"
 
-data workout
-  name, date, exercises, comments
-  minutes: number
-  type: Strength, Running, Cycling, Yoga, Other
-  this_week = date > today - 7 days
-  volume = sum(exercises.volume)
+memory
+  list workout
+    name
+    date
+    exercises
+    comments
+    minutes: number
+    type: "Strength" "Running" "Cycling" "Yoga" "Other"
+    this_week = date > today - 7 days
+    volume = sum(exercises.volume)
 
-data exercise
-  name, sets, reps, weight
-  volume = sets * reps * weight
+  list exercise
+    name
+    sets
+    reps
+    weight
+    volume = sets * reps * weight
 
-total last_7_days = count(workout where this_week)
-total minutes_this_month = sum(workout.minutes where month(date) == month(today))
+  total last_7_days = count(workout where this_week)
+  total minutes_this_month = sum(workout.minutes where month(date) is month(today))
 
-screen "Workouts"
-  number: last_7_days
-  number: minutes_this_month
-  table: workout(name, date, type, minutes, volume)
-  search: name
-  sort: date down
+display
+  screen "Workouts"
+    number: last_7_days
+    number: minutes_this_month
+    table: workout
+      show: name date type minutes volume
+      search: name
+      sort: date down
 
-screen "Calendar"
-  calendar: workout(name, minutes) by date
+  screen "Calendar"
+    calendar: workout by date
+      show: name minutes
 
-screen "Progress"
-  chart: sum(workout.minutes) by month(date)
-  chart: max(exercise.weight) by name
+  screen "Progress"
+    chart: sum(workout.minutes) by month(date)
+    chart: max(exercise.weight) by name

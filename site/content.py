@@ -640,42 +640,63 @@ DEMO = {
     "api": [],
 }
 
-PEOPLE = """
+# (name, group, title, one line, what to know, table of options, sample, code, least height)
+COMPONENTS = [
+("table", "Records", "Table", "Records in rows, with a button to add, and a form that opens when a row is clicked.",
+ "Name the list, and inside the table say what to `show`. The first field is the title of the row. Boxes can be ticked right in the row, and calculations work like any field.",
+ [("`table: client`", "Every field"), ("`show: name stage`", "Only these fields, in this order"), ("`… where stage is \"Won\"`", "Only some records"), ("`sort: value down`", "The order. `down` starts from the greatest"), ("`search: name phone`", "A search box for those fields"), ("`highlight: late`", "Marks the records where a calculation is true"), ("`click: choose`", "Runs an action with the record instead of opening its form")],
+ """
 client = name | phone | value | stage | since_date
 client: Ana Costa | 555-0110 | 1200 | Talking | @-12
 client: Bruno Dias | 555-0121 | 800 | Lead | @-3
 client: Clara Nunes | 555-0133 | 3500 | Won | @-40
 client: Diego Alves | 555-0148 | 2100 | Lead | @-1
-"""
-CLIENT = '''app "Clients"
+""", '''app "Clients"
   currency: USD
 
-data client
-  name, phone, since_date
-  value: money
-  stage: Lead, Talking, Won
+memory
+  list client
+    name
+    phone
+    since_date
+    value: money
+    stage: "Lead" "Talking" "Won"
 
-'''
-
-# (name, group, title, one line, what to know, table of options, sample, code, least height)
-COMPONENTS = [
-("table", "Records", "Table", "Records in rows, with a button to add, and a form that opens when a row is clicked.",
- "Name the data and, in parentheses, the fields to show. The first one is the title of the row. Boxes can be ticked right in the row, and calculations work like any field.",
- [("`table: client`", "Every field"), ("`table: client(name, stage)`", "Only these fields, in this order"), ("`… where stage == Won`", "Only some records"), ("`sort: value down`", "The order. `down` starts from the greatest"), ("`search: name, phone`", "A search box for those fields"), ("`highlight: late`", "Marks the records where a calculation is true"), ("`click: choose`", "Runs an action with the record instead of opening its form")],
- PEOPLE, CLIENT + '''screen "Clients"
-  table: client(name, phone, value, stage)
-  search: name
-  sort: value down
+display
+  screen "Clients"
+    table: client
+      show: name phone value stage
+      search: name
+      sort: value down
 ''', 260),
 ("board", "Records", "Board", "Columns of cards to drag between, like a kanban or a sales pipeline.",
  "The field after `by` has to be a choice, and each option becomes a column. Dragging a card changes the record.",
- [("`board: task by status`", "One column for each option of `status`"), ("`board: deal(title, value) by stage`", "What each card shows. The first one is the title"), ("`… where stage != Lost`", "Leaves some records out"), ("`sort: due_date`", "The order of the cards")],
- PEOPLE, CLIENT + '''screen "Pipeline"
-  board: client(name, value) by stage
+ [("`board: task by status`", "One column for each option of `status`"), ("`show: title value`", "What each card shows. The first one is the title"), ("`… where stage is not \"Lost\"`", "Leaves some records out"), ("`sort: due_date`", "The order of the cards")],
+ """
+client = name | phone | value | stage | since_date
+client: Ana Costa | 555-0110 | 1200 | Talking | @-12
+client: Bruno Dias | 555-0121 | 800 | Lead | @-3
+client: Clara Nunes | 555-0133 | 3500 | Won | @-40
+client: Diego Alves | 555-0148 | 2100 | Lead | @-1
+""", '''app "Clients"
+  currency: USD
+
+memory
+  list client
+    name
+    phone
+    since_date
+    value: money
+    stage: "Lead" "Talking" "Won"
+
+display
+  screen "Pipeline"
+    board: client by stage
+      show: name value
 ''', 320),
 ("cards", "Records", "Cards", "The same records as a table, as cards in a grid.",
  "Good for notes, recipes and anything with a longer text. It takes the same lines as a table.",
- [("`cards: note(title, text)`", "What each card shows"), ("`search: title`", "A search box"), ("`sort: date down`", "The order"), ("`highlight: pinned`", "Marks some of the cards"), ("`click: choose`", "Runs an action with the record")],
+ [("`show: title text`", "What each card shows"), ("`search: title`", "A search box"), ("`sort: date down`", "The order"), ("`highlight: pinned`", "Marks some of the cards"), ("`click: choose`", "Runs an action with the record")],
  """
 note = title | text | date
 note: Ideas for the shop | A corner with books and good light. | @-1
@@ -683,17 +704,22 @@ note: Guests on Friday | Buy bread, cheese and olives. | @-3
 note: Meeting with Julia | She wants the menus before summer. | @-5
 """, '''app "Notes"
 
-data note
-  title, text, date
+memory
+  list note
+    title
+    text
+    date
 
-screen "Notes"
-  cards: note(title, text)
-  search: title, text
-  sort: date down
+display
+  screen "Notes"
+    cards: note
+      show: title text
+      search: title text
+      sort: date down
 ''', 240),
 ("calendar", "Records", "Calendar", "A month, with each record on its day.",
  "The field after `by` has to be a date. Clicking a day adds a record on it, and clicking a record opens it.",
- [("`calendar: bill by due_date`", "Each bill on the day it is due"), ("`calendar: bill(name, amount) by due_date`", "What is written on the day"), ("`… where not paid`", "Only some records")],
+ [("`calendar: bill by due_date`", "Each bill on the day it is due"), ("`show: name amount`", "What is written on the day"), ("`… where not paid`", "Only some records")],
  """
 bill = name | amount | due_date
 bill: Rent | 1100 | @2
@@ -702,35 +728,63 @@ bill: Card | 380 | @-4
 """, '''app "Bills"
   currency: USD
 
-data bill
-  name, amount, due_date
+memory
+  list bill
+    name
+    amount
+    due_date
 
-screen "Calendar"
-  calendar: bill(name, amount) by due_date
+display
+  screen "Calendar"
+    calendar: bill by due_date
+      show: name amount
 ''', 420),
 ("form", "Records", "Form", "The form to add or change a record, placed anywhere on the screen.",
- "Tables, boards, cards and calendars already open the right form. Use this one when the form should be part of the screen. The fields come from `data`, each with the right control.",
- [("`form: client`", "A form to add a client"), ("`form: chosen`", "A form to change the record in a state"), ("`open new client(name: \"Ana\")`", "Inside an action: opens the form in a window, already filled")],
+ "Tables, boards, cards and calendars already open the right form. Use this one when the form should be part of the screen. The fields come from the list, each with the right control.",
+ [("`form: client`", "A form to add a client"), ("`form: chosen`", "A form to change the chosen record"), ("`open new client(name: \"Ana\")`", "Inside an action: opens the form in a window, already filled")],
  "", '''app "Guest book"
 
-data guest
-  name, email, message_text
-  coming: Yes, No, Maybe
+memory
+  list guest
+    name
+    email
+    message_text
+    coming: "Yes" "No" "Maybe"
 
-screen "Welcome"
-  form: guest
-  table: guest(name, coming)
+display
+  screen "Welcome"
+    form: guest
+    table: guest
+      show: name coming
 ''', 420),
 ("number", "Numbers", "Number", "A value in large type, for what matters most on the screen.",
  "Give it a title and any calculation, or the name of a `total`. When the app has a `currency`, money looks like money.",
- [("`number: forecast`", "Shows a `total`, with its name as the title"), ("`number: \"Open\", count(task where not done)`", "A title and a calculation"), ("`sum`, `count`, `average`, `min`, `max`", "What can be calculated over many records")],
- PEOPLE, CLIENT + '''total forecast = sum(client.value where stage != Won)
+ [("`number: forecast`", "Shows a `total`, with its name as the title"), ("`number: \"Open\" count(task where not done)`", "A title and a calculation"), ("`sum`, `count`, `average`, `min`, `max`", "What can be calculated over many records")],
+ """
+client = name | phone | value | stage | since_date
+client: Ana Costa | 555-0110 | 1200 | Talking | @-12
+client: Bruno Dias | 555-0121 | 800 | Lead | @-3
+client: Clara Nunes | 555-0133 | 3500 | Won | @-40
+client: Diego Alves | 555-0148 | 2100 | Lead | @-1
+""", '''app "Clients"
+  currency: USD
 
-screen "Summary"
-  row
-    number: forecast
-    number: "Clients", count(client)
-    number: "Average sale", money(average(client.value))
+memory
+  list client
+    name
+    phone
+    since_date
+    value: money
+    stage: "Lead" "Talking" "Won"
+
+  total forecast = sum(client.value where stage is not "Won")
+
+display
+  screen "Summary"
+    row
+      number: forecast
+      number: "Clients" count(client)
+      number: "Average sale" money(average(client.value))
 ''', 130),
 ("chart", "Numbers", "Chart", "One bar for each group, to compare at a glance.",
  "Say what to add up and by what. Dates can be grouped with `month(date)` or `year(date)`.",
@@ -745,91 +799,125 @@ entry: Cinema | 42 | Fun
 """, '''app "Spending"
   currency: USD
 
-data entry
-  what, amount
-  category: Food, Home, Transport, Fun
+memory
+  list entry
+    what
+    amount
+    category: "Food" "Home" "Transport" "Fun"
 
-screen "Where it goes"
-  chart: sum(entry.amount) by category
+display
+  screen "Where it goes"
+    chart: sum(entry.amount) by category
 ''', 230),
 ("text", "Text and media", "Text", "Titles, subtitles and texts, fixed or calculated.",
- "Join texts, numbers and dates with `+`. The size, the color and everything else comes after `with`.",
- [("`title: \"Hi\"`", "The largest one"), ("`subtitle: \"Today\"`", "A smaller title"), ("`text: \"Total: \" + money(x)`", "Any calculation"), ("`text: note with color: muted, size: 13`", "How it looks"), ("`code: value`", "Fixed width, exactly as it is. Lists are shown as JSON")],
+ "Join texts, numbers and dates with `+`. The size, the color and everything else go in `design`.",
+ [("`title: \"Hi\"`", "The largest one"), ("`subtitle: \"Today\"`", "A smaller title"), ("`text: \"Total: \" + money(x)`", "Any calculation"), ("`text: note as muted`", "Looks like the name `muted` of `design`"), ("`markdown: value`", "Headings, lists, tables and links, in Markdown"), ("`code: value`", "Fixed width, exactly as it is. Lists are shown as JSON")],
  "", '''app "Texts"
 
-state cups = 3
+memory
+  temporary cups = 3
 
-screen "Texts"
-  title: "Good morning"
-  subtitle: "Your day so far"
-  text: "You had " + cups + " cups of coffee."
-  text: "That is " + cups * 80 + " mg of caffeine." with color: muted
-  code: {cups: cups, last: "10:40"}
+display
+  screen "Texts"
+    title: "Good morning"
+    subtitle: "Your day so far"
+    text: "You had " + cups + " cups of coffee."
+    text: "That is " + cups * 80 + " mg of caffeine." as muted
+    code: {cups: cups, last: "10:40"}
+
+design
+  muted
+    color: muted
 ''', 230),
 ("image", "Text and media", "Image, video and audio", "Pictures, videos and sounds: from the data, from a file or from the internet.",
  "A field named `photo`, `picture`, `video` or `audio` keeps the file inside the encrypted data. Choose a picture from your computer to try it. Here it never leaves this page.",
  [("`image: p.photo`", "A field of a record"), ("`image: \"logo.png\"`", "A file next to the app"), ("`image: \"https://…\"`", "An address, listed in `connects`"), ("`video: c.film`, `audio: s.sound`", "The same, with controls to play")],
  "", '''app "Pictures"
 
-state picture = empty
+memory
+  temporary picture = empty
 
-screen "Pictures"
-  upload: picture
-  if picture
-    image: picture with max_height: 260, radius: 12
-  else
-    text: "Choose a picture to see it here." with color: muted
+display
+  screen "Pictures"
+    upload: picture
+    if picture
+      image: picture as photo
+    else
+      text: "Choose a picture to see it here." as muted
+
+design
+  photo
+    max_height: 260
+    round: 12
+
+  muted
+    color: muted
 ''', 150),
 ("link", "Text and media", "Link", "Opens an address, or another screen of the app.",
  "When the text after `to` is the name of a screen, the link goes to it. Otherwise it is an address.",
  [("`link: \"Help\" to \"Help\"`", "Goes to the screen named Help"), ("`link: \"Site\" to \"https://example.com\"`", "Opens the browser"), ("`link: \"Write\" to \"mailto:me@example.com\"`", "Opens the email program"), ("`go \"Help\"`", "The same as a step, inside an action")],
  "", '''app "Links"
 
-screen "Home"
-  text: "Nothing here yet."
-  link: "Read the help" to "Help"
+display
+  screen "Home"
+    text: "Nothing here yet."
+    link: "Read the help" to "Help"
 
-screen "Help"
-  text: "You found it."
-  link: "Go back" to "Home"
+  screen "Help"
+    text: "You found it."
+    link: "Go back" to "Home"
 ''', 160),
 ("button", "Controls", "Button", "Does something when it is clicked.",
  "A single step goes after `do`. More than one goes indented under the button, or in an `action` with a name.",
- [("`button: \"Save\" do save()`", "Runs an action"), ("`button: \"More\" do cups += 1`", "Runs one step"), ("`button: \"Delete\" with background: danger`", "Another look"), ("`box do choose(c)`", "Any part can be clicked, not only buttons")],
+ [("`button: \"Save\" do save()`", "Runs an action"), ("`button: \"More\" do cups += 1`", "Runs one step"), ("`button: \"Delete\" as danger_button`", "Another look, from `design`"), ("`box do choose(c)`", "Any part can be clicked, not only buttons")],
  "", '''app "Counter"
 
-state cups = 0
+memory
+  temporary cups = 0
 
-screen "Counter"
-  number: "Cups today", cups
-  row
-    button: "One more" do cups += 1
-    button: "Start over" with background: panel, color: ink, border: 1px solid line
-      cups = 0
-      show "A fresh start"
+display
+  screen "Counter"
+    number: "Cups today" cups
+    row
+      button: "One more" do cups += 1
+      button: "Start over" as plain
+        cups = 0
+        show "A fresh start"
+
+design
+  plain
+    background: panel
+    color: ink
+    border: 1px solid line
 ''', 170),
-("input", "Controls", "Input and text area", "Fields to type in. What is typed goes to a state, and the screen follows.",
- "`input` has one line and `area` has many. With `do`, an input runs something when Enter is pressed.",
- [("`input: search, \"Search\"`", "Fills the state `search`. The text is the hint"), ("`input: city, \"City\" do look()`", "Runs an action with Enter"), ("`area: draft, \"Message\"`", "Many lines"), ("`state amount = 0`", "A state that starts as a number stays a number")],
+("field", "Controls", "Field", "Fields to type in. What is typed goes to a temporary value, and the screen follows.",
+ "`field` has one line and `long field` has many. With `do`, a field runs something when Enter is pressed.",
+ [("`field: search \"Search\"`", "Fills `search`. The text is the hint"), ("`field: city \"City\" do look()`", "Runs an action with Enter"), ("`long field: draft \"Message\"`", "Many lines"), ("`temporary amount = 0`", "A value that starts as a number stays a number")],
  "", '''app "Tip"
   currency: USD
 
-state bill = 80
-state people = 2
+memory
+  temporary bill = 80
+  temporary people = 2
 
-screen "Split the bill"
-  grid: 2
-    column
-      text: "Bill" with color: muted
-      input: bill
-    column
-      text: "People" with color: muted
-      input: people
-  number: "Each one pays, with 10% tip", money(bill * 1.1 / max(people, 1))
+display
+  screen "Split the bill"
+    grid: 2
+      column
+        text: "Bill" as muted
+        field: bill
+      column
+        text: "People" as muted
+        field: people
+    number: "Each one pays, with 10% tip" money(bill * 1.1 / max(people, 1))
+
+design
+  muted
+    color: muted
 ''', 200),
-("check", "Controls", "Check box", "A box that turns something on or off.",
- "The state becomes `yes` or `no`, ready to use in `if` and in filters. For a box saved in a record, give the field the options `no, yes`.",
- [("`check: only_open, \"Only open\"`", "Changes the state `only_open`"), ("`check: dark, \"Dark\" do save()`", "Also runs something when it changes"), ("`done: no, yes`", "In `data`: a box kept in each record")],
+("checkbox", "Controls", "Checkbox", "A box that turns something on or off.",
+ "The value becomes `yes` or `no`, ready to use in `if` and in filters. For a box saved in a record, write `yes or no` in the field.",
+ [("`checkbox: only_open \"Only open\"`", "Changes the value `only_open`"), ("`checkbox: dark \"Dark\" do save()`", "Also runs something when it changes"), ("`done: yes or no`", "In a `list`: a box kept in each record")],
  """
 task = title | done
 task: Water the plants | no
@@ -837,154 +925,258 @@ task: Book the dentist | yes
 task: Call Ana | no
 """, '''app "Tasks"
 
-data task
-  title
-  done: no, yes
+memory
+  list task
+    title
+    done: yes or no
 
-state only_open = yes
+  temporary only_open = yes
 
-screen "Tasks"
-  check: only_open, "Only what is left"
-  table: task(title, done) where not only_open or not done
+display
+  screen "Tasks"
+    checkbox: only_open "Only what is left"
+    table: task where not only_open or not done
+      show: title done
 ''', 240),
-("select", "Controls", "Select", "A choice from a list, or from your records.",
- "The options come from a list written there, or from the records of a data.",
- [("`select: city from [\"rio\", \"Lisbon\"]`", "A list"), ("`select: chosen from client`", "One of the records. The state holds the whole record"), ("`select: plan from plans() do update()`", "Runs something when it changes")],
- PEOPLE, CLIENT + '''state chosen = empty
+("choice", "Controls", "Choice", "A choice from a list, or from your records.",
+ "The options come from a list written there, or from the records you keep.",
+ [("`choice: city from [\"rio\", \"Lisbon\"]`", "A list"), ("`choice: chosen from client`", "One of the records. The value holds the whole record"), ("`choice: plan from plans() do update()`", "Runs something when it changes")],
+ """
+client = name | phone | value | stage | since_date
+client: Ana Costa | 555-0110 | 1200 | Talking | @-12
+client: Bruno Dias | 555-0121 | 800 | Lead | @-3
+client: Clara Nunes | 555-0133 | 3500 | Won | @-40
+client: Diego Alves | 555-0148 | 2100 | Lead | @-1
+""", '''app "Clients"
+  currency: USD
 
-screen "Look up"
-  select: chosen from client
-  if chosen
-    box
-      subtitle: chosen.name
-      text: chosen.phone + " · " + chosen.stage
-      text: money(chosen.value) with weight: 700
+memory
+  list client
+    name
+    phone
+    since_date
+    value: money
+    stage: "Lead" "Talking" "Won"
+
+  temporary chosen = empty
+
+display
+  screen "Look up"
+    choice: chosen from client
+    if chosen
+      box
+        subtitle: chosen.name
+        text: chosen.phone + " · " + chosen.stage
+        text: money(chosen.value) as strong
+
+design
+  strong
+    weight: 700
 ''', 220),
 ("upload", "Controls", "Upload", "Lets the person choose a file.",
- "The state gets the file. Inside an action, `read_file(file)` gives its text, and `parse_csv` turns a spreadsheet into a list.",
- [("`upload: document`", "Fills the state `document`"), ("`read_file(document)`", "The text of the file"), ("`parse_csv(read_file(document))`", "A list with one item for each row"), ("`upload: document do import()`", "Runs an action once it is chosen")],
+ "The value gets the file. Inside an action, `read_file(file)` gives its text, and `parse_csv` turns a spreadsheet into a list.",
+ [("`upload: document`", "Fills the value `document`"), ("`read_file(document)`", "The text of the file"), ("`parse_csv(read_file(document))`", "A list with one item for each row"), ("`upload: document do import()`", "Runs an action once it is chosen")],
  "", '''app "Reader"
 
-state document = empty
-state content = ""
+memory
+  temporary document = empty
+  temporary content = ""
 
-action load()
-  content = slice(read_file(document), 0, 400)
+display
+  screen "Reader"
+    text: "Choose a text file from your computer."
+    upload: document do load()
+    if content
+      code: content
 
-screen "Reader"
-  text: "Choose a text file from your computer."
-  upload: document do load()
-  if content
-    code: content
+logic
+  action load()
+    content = slice(read_file(document), 0, 400)
 ''', 150),
 ("row", "Layout", "Row, column and box", "Put parts side by side, stacked, or inside a card.",
  "Parts go indented under them, one inside another as much as you like. `space` pushes what comes after it to the end, and `divider` draws a line.",
- [("`row`", "Side by side"), ("`column`", "Stacked"), ("`box`", "A card"), ("`row with justify: space-between, align: center`", "Any setting of CSS flexbox"), ("`space`, `divider`", "An empty space, and a line")],
+ [("`row`", "Side by side"), ("`column`", "Stacked"), ("`box`", "A card"), ("`row as apart`", "How they line up goes in `design`, with `justify`, `align` and any other setting of CSS"), ("`space`, `divider`", "An empty space, and a line")],
  "", '''app "Layout"
 
-screen "Order"
-  box
-    row with align: center
-      subtitle: "Order 1042"
-      space
-      text: "Paid" with background: highlight, padding: 2 10, radius: 20
-    divider
-    row
-      column
-        text: "2 × Coffee"
-        text: "1 × Cake"
-      space
-      text: "$14.50" with weight: 700
+display
+  screen "Order"
+    box
+      row as middle
+        subtitle: "Order 1042"
+        space
+        text: "Paid" as tag
+      divider
+      row
+        column
+          text: "2 × Coffee"
+          text: "1 × Cake"
+        space
+        text: "$14.50" as strong
+
+design
+  middle
+    align: center
+
+  tag
+    background: highlight
+    space_inside: 2 10
+    round: 20
+
+  strong
+    weight: 700
 ''', 210),
 ("grid", "Layout", "Grid", "Columns of the same size, or of the sizes you want.",
- "`grid: 3` makes three columns. For anything else, `columns` takes what CSS grid takes, and a prefix changes it in narrow windows.",
- [("`grid: 3`", "Three equal columns"), ("`grid with columns: \"2fr 1fr\"`", "One column twice as wide"), ("`grid with columns: \"repeat(auto-fill, minmax(200px, 1fr))\"`", "As many as fit"), ("`phone_columns: \"1fr\"`", "In a narrow window"), ("`grid_column: span 2`", "In a part: takes two columns")],
+ "`grid: 3` makes three columns. For anything else, a name of `design` with `columns` takes what CSS grid takes, and `phone` changes it in narrow windows.",
+ [("`grid: 3`", "Three equal columns"), ("`columns: \"2fr 1fr\"`", "In `design`: one column twice as wide"), ("`columns: \"repeat(auto-fill, minmax(200px, 1fr))\"`", "As many as fit"), ("`phone`, with `columns: \"1fr\"` inside", "In a narrow window"), ("`grid_column: span 2`", "In the design of a part: takes two columns")],
  "", '''app "Grid"
 
-screen "Grid"
-  grid with columns: "2fr 1fr 1fr", gap: 12
-    box with background: accent, color: white
-      subtitle: "Wide"
-    box
-      text: "One"
-    box
-      text: "Two"
-    box with grid_column: span 3
-      text: "The whole width"
+display
+  screen "Grid"
+    grid as uneven
+      box as filled
+        subtitle: "Wide"
+      box
+        text: "One"
+      box
+        text: "Two"
+      box as whole
+        text: "The whole width"
+
+design
+  uneven
+    columns: "2fr 1fr 1fr"
+    gap: 12
+
+  filled
+    background: accent
+    color: white
+
+  whole
+    grid_column: span 3
 ''', 200),
-("dialog", "Layout", "Dialog", "A window over the screen, open while a state is true.",
- "Put any part inside. Closing it turns the state off by itself.",
- [("`dialog: adding, \"New client\"`", "Open while `adding` is true"), ("`dialog: chosen, chosen.name`", "Open while there is a chosen record"), ("`adding = no`", "As a step: closes it")],
+("popup", "Layout", "Popup", "A window over the screen, open while a value is true.",
+ "Put any part inside. Closing it turns the value off by itself.",
+ [("`popup: adding \"New client\"`", "Open while `adding` is true"), ("`popup: chosen, chosen.name`", "Open while there is a chosen record"), ("`adding = no`", "As a step: closes it")],
  "", '''app "Dialog"
 
-state open_it = no
-state answer = "Nothing yet"
+memory
+  temporary open_it = no
+  temporary answer = "Nothing yet"
 
-screen "Dialog"
-  button: "Ask me" do open_it = yes
-  text: answer with color: muted
-  dialog: open_it, "Coffee or tea?"
-    text: "Choose with care."
-    row
-      button: "Coffee"
-        answer = "Coffee it is"
-        open_it = no
-      button: "Tea"
-        answer = "Tea it is"
-        open_it = no
+display
+  screen "Dialog"
+    button: "Ask me" do open_it = yes
+    text: answer as muted
+    popup: open_it "Coffee or tea?"
+      text: "Choose with care."
+      row
+        button: "Coffee"
+          answer = "Coffee it is"
+          open_it = no
+        button: "Tea"
+          answer = "Tea it is"
+          open_it = no
+
+design
+  muted
+    color: muted
 ''', 300),
 ("screen", "Layout", "Screens and tabs", "Each screen is a tab. Hidden ones open from a link or an action.",
  "An app can have as many screens as it needs. The tabs can sit at the top, on the side, or be hidden.",
- [("`screen \"Clients\"`", "A tab"), ("`screen \"Details\" hidden`", "No tab. Opened with `go`"), ("`go \"Details\"`", "Opens a screen, inside an action"), ("`tabs: side`", "Under `theme`: `top`, `side` or `hidden`"), ("`screen \"Home\" with max_width: 720`", "Settings for the whole screen")],
+ [("`screen \"Clients\"`", "A tab"), ("`screen \"Details\" hidden`", "No tab. Opened with `go`"), ("`go \"Details\"`", "Opens a screen, inside an action"), ("`tabs: side`", "In the `app` of `design`: `top`, `side` or `hidden`"), ("`screen \"Home\" as narrow`", "A look for the whole screen")],
  "", '''app "Tabs"
 
-theme
-  tabs: side
+display
+  screen "Today"
+    title: "Today"
+    text: "Three things to do."
 
-screen "Today"
-  title: "Today"
-  text: "Three things to do."
+  screen "Week"
+    title: "Week"
+    text: "A quiet one."
 
-screen "Week"
-  title: "Week"
-  text: "A quiet one."
+  screen "About"
+    title: "About"
 
-screen "About"
-  title: "About"
+design
+  app
+    tabs: side
 ''', 200),
 ("if", "Logic", "If", "Shows parts only in some cases.",
- "Works with states, records and any calculation. In a single value, use `if … then … else`.",
+ "Works with temporary values, records and any calculation. In a single value, use `if … then … else`.",
  [("`if chosen`", "When it isn't empty, zero or no"), ("`else if`, `else`", "The other cases"), ("`text: if late then \"Late\" else \"On time\"`", "Inside a value"), ("`and`, `or`, `not`, `in`", "Combine conditions")],
  "", '''app "Water"
 
-state glasses = 5
+memory
+  temporary glasses = 5
 
-screen "Water"
-  number: "Glasses", glasses
-  row
-    button: "Drink" do glasses += 1
-    button: "Reset" do glasses = 0
-  if glasses >= 8
-    text: "Well done. That is enough for today." with color: accent, weight: 600
-  else if glasses >= 4
-    text: "Halfway there."
-  else
-    text: "Your plants drank more than you."
+display
+  screen "Water"
+    number: "Glasses" glasses
+    row
+      button: "Drink" do glasses += 1
+      button: "Reset" do glasses = 0
+    if glasses >= 8
+      text: "Well done. That is enough for today." as cheer
+    else if glasses >= 4
+      text: "Halfway there."
+    else
+      text: "Your plants drank more than you."
+
+design
+  cheer
+    color: accent
+    weight: 600
 ''', 200),
-("for", "Logic", "For", "Repeats parts for each record or each item of a list.",
+("for-each", "Logic", "For each", "Repeats parts for each record or each item of a list.",
  "Use it when a table or cards aren't what you want and you need a layout of your own.",
- [("`for c in client`", "Each record"), ("`for c in client where stage == Won sort name limit 5`", "Only some, in order"), ("`for n in range(5)`", "From 1 to 5"), ("`for i in [\"a\", \"b\"]`", "Each item of a list")],
- PEOPLE, CLIENT + '''screen "Best clients"
-  for c in client sort value down limit 3
-    box
-      row with align: center
-        column with gap: 0
-          text: c.name with weight: 600
-          text: c.stage with color: muted, size: 13
-        space
-        text: money(c.value) with size: 20
+ [("`for each c in client`", "Each record"), ("`for each c in client where stage is \"Won\" sort name limit 5`", "Only some, in order"), ("`for each n in range(5)`", "From 1 to 5"), ("`for each i in [\"a\", \"b\"]`", "Each item of a list")],
+ """
+client = name | phone | value | stage | since_date
+client: Ana Costa | 555-0110 | 1200 | Talking | @-12
+client: Bruno Dias | 555-0121 | 800 | Lead | @-3
+client: Clara Nunes | 555-0133 | 3500 | Won | @-40
+client: Diego Alves | 555-0148 | 2100 | Lead | @-1
+""", '''app "Clients"
+  currency: USD
+
+memory
+  list client
+    name
+    phone
+    since_date
+    value: money
+    stage: "Lead" "Talking" "Won"
+
+display
+  screen "Best clients"
+    for each c in client sort value down limit 3
+      box
+        row as middle
+          column as close
+            text: c.name as strong
+            text: c.stage as fine
+          space
+          text: money(c.value) as large
+
+design
+  middle
+    align: center
+
+  close
+    gap: 0
+
+  strong
+    weight: 600
+
+  fine
+    color: muted
+    size: 13
+
+  large
+    size: 20
 ''', 260),
-("action", "Logic", "Action", "Steps that change something: records, states, or what is on the screen.",
+("action", "Logic", "Action", "Steps that change something: records, values, or what is on the screen.",
  "Give it a name and what it needs. `stop` ends it with a message, and `show` tells that it worked.",
  [("`action sell(item, quantity)`", "A name and what it gets"), ("`item.stock -= quantity`", "Changes a record"), ("`add sale(product: item)`", "Creates a record"), ("`delete item`", "Deletes a record"), ("`stop \"Only 2 left.\"`", "Ends, and shows why"), ("`every 10 minutes`", "Steps that run by themselves, in the installed rio")],
  """
@@ -994,77 +1186,108 @@ product: Gift mug | 14 | 5
 """, '''app "Shop"
   currency: USD
 
-data product
-  name, price, stock
+memory
+  list product
+    name
+    price
+    stock
 
-action sell(p)
-  if p.stock < 1
-    stop "No more " + p.name + "."
-  p.stock -= 1
-  show "Sold one " + p.name
+display
+  screen "Shop"
+    for each p in product
+      row as middle
+        text: p.name + ", " + money(p.price)
+        text: p.stock + " left" as muted
+        space
+        button: "Sell" do sell(p)
 
-screen "Shop"
-  for p in product
-    row with align: center
-      text: p.name + ", " + money(p.price)
-      text: p.stock + " left" with color: muted
-      space
-      button: "Sell" do sell(p)
+logic
+  action sell(p)
+    if p.stock < 1
+      stop "No more " + p.name + "."
+    p.stock -= 1
+    show "Sold one " + p.name
+
+design
+  middle
+    align: center
+
+  muted
+    color: muted
 ''', 190),
-("style", "Looks", "Style", "A name for a look, to use in many places.",
- "A setting is any CSS property, with `_` in place of `-`. A prefix says when it applies.",
- [("`box as card`", "Uses the style `card`"), ("`box as card, chosen if c == picked`", "A second style, only in some cases"), ("`hover_transform`, `focus_…`, `active_…`", "When the mouse is over, and so on"), ("`dark_background`", "Only in the dark look"), ("`phone_padding`", "Only in narrow windows")],
+("design", "Looks", "Design", "A name for a look, to use in many places.",
+ "The screens say what there is, and `design` says how it looks. A setting is any CSS property, with `_` in place of `-`.",
+ [("`box as card`", "Looks like `card`"), ("`box as card chosen if c is picked`", "A second name, only in some cases"), ("`button`", "In `design`, the name of a part changes all of them"), ("`hover`, `focus`, `active`", "Inside a name: when the mouse is over, and so on"), ("`dark`", "Inside a name: only in the dark look"), ("`phone`", "Inside a name: only in narrow windows")],
  "", '''app "Styles"
 
-style card
-  padding: 22
-  radius: 16
-  background: "linear-gradient(135deg, #3a3f86, #6d74d8)"
-  color: white
-  transition: "opacity .2s"
-  hover_opacity: 0.85
+display
+  screen "Styles"
+    grid: 2
+      box as card
+        text: "New" as badge corner
+        subtitle: "Point here"
+      box as card
+        subtitle: "And here"
 
-style badge
-  background: #f4bd57
-  color: #23265c
-  padding: 2 10
-  radius: 20
-  size: 12
-  weight: 700
+design
+  card
+    space_inside: 22
+    round: 16
+    background: "linear-gradient(135deg, #3a3f86, #6d74d8)"
+    color: white
+    transition: "opacity .2s"
+    hover
+      opacity: 0.85
 
-screen "Styles"
-  grid: 2
-    box as card
-      text: "New" as badge with align: center, width: 52
-      subtitle: "Point here"
-    box as card
-      subtitle: "And here"
+  badge
+    background: #f4bd57
+    color: #23265c
+    space_inside: 2 10
+    round: 20
+    size: 12
+    weight: 700
+
+  corner
+    align: center
+    width: 52
 ''', 190),
-("theme", "Looks", "Theme", "The colors, the font and the shape of the whole app.",
- "Change a few settings and every part follows. The app keeps a light and a dark look unless you allow only one.",
- [("`accent`, `background`, `panel`, `text`, `line`", "Colors"), ("`button`, `button_text`", "The main button"), ("`font`, `size`", "Letters"), ("`radius`", "How round the corners are"), ("`width`", "The most the content can be wide"), ("`mode: dark`", "Only the dark look"), ("`tabs: side`", "Where the tabs go")],
- PEOPLE, '''app "Midnight"
+("colors", "Looks", "Colors and font", "The colors, the font and the shape of the whole app.",
+ "They go in the `app` of `design`. Change a few settings and every part follows. The app keeps a light and a dark look unless you allow only one.",
+ [("`accent`, `background`, `panel`, `text`, `line`", "Colors"), ("`button`, `button_text`", "The main button"), ("`font`, `size`", "Letters"), ("`round`", "How round the corners are"), ("`width`", "The most the content can be wide"), ("`mode: dark`", "Only the dark look"), ("`tabs: side`", "Where the tabs go")],
+ """
+client = name | phone | value | stage | since_date
+client: Ana Costa | 555-0110 | 1200 | Talking | @-12
+client: Bruno Dias | 555-0121 | 800 | Lead | @-3
+client: Clara Nunes | 555-0133 | 3500 | Won | @-40
+client: Diego Alves | 555-0148 | 2100 | Lead | @-1
+""", '''app "Midnight"
   currency: USD
 
-theme
-  mode: dark
-  background: #14162e
-  panel: #1f2247
-  line: #34386b
-  text: #f3efe6
-  accent: #f4bd57
-  button: #f4bd57
-  button_text: #14162e
-  radius: 14
-  font: "Georgia, serif"
+memory
+  list client
+    name
+    phone
+    since_date
+    value: money
+    stage: "Lead" "Talking" "Won"
 
-data client
-  name, phone, since_date
-  value: money
-  stage: Lead, Talking, Won
+display
+  screen "Clients"
+    number: "All together" money(sum(client.value))
+    table: client
+      show: name stage value
 
-screen "Clients"
-  number: "All together", money(sum(client.value))
-  table: client(name, stage, value)
+design
+  app
+    mode: dark
+    background: #14162e
+    panel: #1f2247
+    line: #34386b
+    text: #f3efe6
+    accent: #f4bd57
+    button: #f4bd57
+    button_text: #14162e
+    round: 14
+    font: "Georgia, serif"
 ''', 300),
 ]

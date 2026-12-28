@@ -40,9 +40,9 @@ impl Joiner {
     fn feed(&mut self, text: &str) {
         let c: Vec<char> = text.chars().collect();
         let mut i = 0;
-        let mut short = false;
+        let mut short: Option<char> = None;
         while i < c.len() {
-            if c[i..].starts_with(&['"', '"', '"']) && !short {
+            if c[i..].starts_with(&['"', '"', '"']) && short.is_none() {
                 self.long = !self.long;
                 i += 3;
                 continue;
@@ -52,10 +52,11 @@ impl Joiner {
                 continue;
             }
             match c[i] {
-                '\\' if short => i += 1,
-                '"' => short = !short,
-                '(' | '[' | '{' if !short => self.open += 1,
-                ')' | ']' | '}' if !short => self.open -= 1,
+                '\\' if short.is_some() => i += 1,
+                q @ ('"' | '\'') if short.is_none() => short = Some(q),
+                q if short == Some(q) => short = None,
+                '(' | '[' | '{' if short.is_none() => self.open += 1,
+                ')' | ']' | '}' if short.is_none() => self.open -= 1,
                 _ => {}
             }
             i += 1;
@@ -186,19 +187,19 @@ pub fn tokens(text: &str, line: usize) -> Res<Vec<Tok>> {
             }
             out.push(Tok::Str(dedent(&chars[start..i.min(chars.len())].iter().collect::<String>())));
             i += 3;
-        } else if c == '"' {
+        } else if c == '"' || c == '\'' {
             let mut s = String::new();
             i += 1;
             loop {
                 match chars.get(i) {
                     None | Some('\n') => return fail(line, "This text is missing its closing quote."),
-                    Some('"') => break,
+                    Some(q) if *q == c => break,
                     Some('\\') => {
                         i += 1;
                         match chars.get(i) {
                             Some('n') => s.push('\n'),
                             Some('t') => s.push('\t'),
-                            Some(c @ ('"' | '\\')) => s.push(*c),
+                            Some(c @ ('"' | '\'' | '\\')) => s.push(*c),
                             Some(c) => s.extend(['\\', *c]),
                             None => return fail(line, "This text is missing its closing quote."),
                         }
@@ -318,6 +319,27 @@ impl Parser {
             depth == 0 && matches!(t, Tok::Sym("="))
         })
     }
+    /// Takes `(a, b)` without reading it: the pieces of each value.
+    pub fn pieces(&mut self) -> Res<Vec<Vec<Tok>>> {
+        let mut out = vec![Vec::new()];
+        let mut depth = 0;
+        if !self.eat("(") {
+            return Ok(vec![]);
+        }
+        loop {
+            match self.next() {
+                None => return fail(self.line, "Expected \")\" at the end of the line."),
+                Some(Tok::Sym(")")) if depth == 0 => break,
+                Some(Tok::Sym(",")) if depth == 0 => out.push(Vec::new()),
+                Some(t) => {
+                    depth += matches!(t, Tok::Sym("(" | "[" | "{")) as i32 - matches!(t, Tok::Sym(")" | "]" | "}")) as i32;
+                    out.last_mut().expect("starts with one").push(t);
+                }
+            }
+        }
+        out.retain(|v| !v.is_empty());
+        Ok(out)
+    }
     pub fn done(&self) -> bool {
         self.peek().is_none()
     }
@@ -358,6 +380,15 @@ impl Parser {
     pub fn words(&mut self, what: &str) -> Res<Vec<String>> {
         let mut out = vec![self.word(what)?];
         while self.eat(",") {
+            out.push(self.word(what)?);
+        }
+        Ok(out)
+    }
+
+    /// The same, where a space is enough between them.
+    pub fn names(&mut self, what: &str) -> Res<Vec<String>> {
+        let mut out = vec![self.word(what)?];
+        while self.eat(",") || matches!(self.peek(), Some(Tok::Word(_))) {
             out.push(self.word(what)?);
         }
         Ok(out)
@@ -484,29 +515,43 @@ impl Parser {
     }
     fn compare(&mut self) -> Res<Raw> {
         let left = self.add()?;
-        if self.is_word("in") {
-            self.pos += 1;
-            if self.eat("(") {
-                let mut items = vec![self.add()?];
-                while self.eat(",") {
-                    items.push(self.add()?);
-                }
-                self.expect(")")?;
-                return Ok(Raw::In(Box::new(left), items));
+        if self.eat_word("is") {
+            let not = self.eat_word("not");
+            if self.is_word("in") {
+                let found = self.among(left)?;
+                return Ok(if not { Raw::Not(Box::new(found)) } else { found });
             }
-            return Ok(Raw::Within(Box::new(left), Box::new(self.add()?)));
+            return Ok(Raw::Bin(if not { Op::Ne } else { Op::Eq }, Box::new(left), Box::new(self.add()?)));
+        }
+        if self.is_word("in") {
+            return self.among(left);
         }
         if matches!(self.peek(), Some(Tok::Sym("="))) {
-            return fail(self.line, "Use \"==\" to compare. \"=\" only gives a name to a value.");
+            return fail(self.line, "Use \"is\" to compare. \"=\" only gives a name to a value.");
         }
-        let ops =
-            [("<=", Op::Le), (">=", Op::Ge), ("==", Op::Eq), ("!=", Op::Ne), ("<", Op::Lt), (">", Op::Gt)];
+        if matches!(self.peek(), Some(Tok::Sym("==" | "!="))) {
+            return fail(self.line, "Compare with words: is and is not, like: stage is \"Won\"");
+        }
+        let ops = [("<=", Op::Le), (">=", Op::Ge), ("<", Op::Lt), (">", Op::Gt)];
         for (sym, op) in ops {
             if self.eat(sym) {
                 return Ok(Raw::Bin(op, Box::new(left), Box::new(self.add()?)));
             }
         }
         Ok(left)
+    }
+    /// `x in (a, b)` and `x in list`, from the `in` on.
+    fn among(&mut self, left: Raw) -> Res<Raw> {
+        self.pos += 1;
+        if self.eat("(") {
+            let mut items = vec![self.add()?];
+            while self.eat(",") {
+                items.push(self.add()?);
+            }
+            self.expect(")")?;
+            return Ok(Raw::In(Box::new(left), items));
+        }
+        Ok(Raw::Within(Box::new(left), Box::new(self.add()?)))
     }
     fn add(&mut self) -> Res<Raw> {
         let mut left = self.mul()?;
@@ -647,14 +692,14 @@ impl Parser {
             Some(Tok::Word(w)) => {
                 self.pos += 1;
                 // `add where open` is about something called add. `add where(name: "Ana")` creates one.
-                let joins = |w: &str| ["where", "sort", "limit", "by", "as", "with", "do", "and", "or", "in", "then", "else"].contains(&w);
+                let joins = |w: &str| ["where", "sort", "limit", "by", "as", "with", "do", "and", "or", "in", "is", "then", "else"].contains(&w);
                 let creates = match (self.peek(), self.peek_at(1)) {
                     (Some(Tok::Word(n)), _) if !joins(n) => true,
                     (Some(Tok::Word(_)), Some(Tok::Sym("("))) => matches!(self.peek_at(3), Some(Tok::Sym(":"))),
                     _ => false,
                 };
                 if w == "add" && creates {
-                    let data = self.word("the name of a data")?;
+                    let data = self.word("the name of a list")?;
                     let named = if self.eat("(") {
                         let (plain, named) = self.args()?;
                         if !plain.is_empty() {

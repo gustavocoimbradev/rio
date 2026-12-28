@@ -1,24 +1,37 @@
 app "Job Search"
 
-data application
-  company, role, link, salary, applied_date, contact, details, interviews
-  stage: Interested, Applied, Interview, Offer, Closed
-  next_interview = last(interviews.date)
-  no_answer = stage == Applied and applied_date < today - 14 days
+memory
+  list application
+    company
+    role
+    link
+    salary
+    applied_date
+    contact
+    details
+    interviews
+    stage: "Interested" "Applied" "Interview" "Offer" "Closed"
+    next_interview = last(interviews.date)
+    no_answer = stage is "Applied" and applied_date < today - 14 days
 
-data interview
-  who, date, comments
+  list interview
+    who
+    date
+    comments
 
-total sent = count(application where stage != Interested)
-total in_progress = count(application where stage in (Applied, Interview, Offer))
+  total sent = count(application where stage is not "Interested")
+  total in_progress = count(application where stage in ("Applied", "Interview", "Offer"))
 
-screen "Pipeline"
-  number: sent
-  number: in_progress
-  board: application(company, role, next_interview) by stage
+display
+  screen "Pipeline"
+    number: sent
+    number: in_progress
+    board: application by stage
+      show: company role next_interview
 
-screen "All"
-  table: application(company, role, stage, applied_date, next_interview)
-  search: company, role
-  sort: applied_date down
-  highlight: no_answer
+  screen "All"
+    table: application
+      show: company role stage applied_date next_interview
+      search: company role
+      sort: applied_date down
+      highlight: no_answer

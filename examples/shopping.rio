@@ -1,21 +1,26 @@
 app "Shopping List"
 
-data item
-  name, quantity
-  aisle: Produce, Bakery, Meat, Dairy, Pantry, Frozen, Cleaning, Other
-  bought: no, yes
-  price: number
+memory
+  list item
+    name
+    quantity
+    aisle: "Produce" "Bakery" "Meat" "Dairy" "Pantry" "Frozen" "Cleaning" "Other"
+    bought: yes or no
+    price: number
 
-total to_buy = count(item where not bought)
-total in_the_cart = sum(item.price where bought)
+  total to_buy = count(item where not bought)
+  total in_the_cart = sum(item.price where bought)
 
-screen "To buy"
-  number: to_buy
-  number: in_the_cart
-  table: item(name, bought, quantity, aisle) where not bought
-  sort: aisle
+display
+  screen "To buy"
+    number: to_buy
+    number: in_the_cart
+    table: item where not bought
+      show: name bought quantity aisle
+      sort: aisle
 
-screen "All items"
-  table: item(name, bought, quantity, aisle, price)
-  search: name
-  sort: name
+  screen "All items"
+    table: item
+      show: name bought quantity aisle price
+      search: name
+      sort: name

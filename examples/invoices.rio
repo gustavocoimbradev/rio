@@ -1,29 +1,38 @@
 app "Invoices"
 
-data invoice
-  number, client, date, due_date, lines, details
-  status: Draft, Sent, Paid
-  amount = sum(lines.subtotal)
-  late = status == Sent and due_date < today
+memory
+  list invoice
+    number
+    client
+    date
+    due_date
+    lines
+    details
+    status: "Draft" "Sent" "Paid"
+    amount = sum(lines.subtotal)
+    late = status is "Sent" and due_date < today
 
-data line
-  description: text
-  hours, rate
-  subtotal = hours * rate
+  list line
+    description: text
+    hours
+    rate
+    subtotal = hours * rate
 
-total to_receive = sum(invoice.amount where status == Sent)
-total late_amount = sum(invoice.amount where late)
-total received_this_year = sum(invoice.amount where status == Paid and year(date) == year(today))
+  total to_receive = sum(invoice.amount where status is "Sent")
+  total late_amount = sum(invoice.amount where late)
+  total received_this_year = sum(invoice.amount where status is "Paid" and year(date) is year(today))
 
-screen "Invoices"
-  number: to_receive
-  number: late_amount
-  number: received_this_year
-  table: invoice(number, client, date, due_date, amount, status)
-  search: number, client
-  sort: date down
-  highlight: late
+display
+  screen "Invoices"
+    number: to_receive
+    number: late_amount
+    number: received_this_year
+    table: invoice
+      show: number client date due_date amount status
+      search: number client
+      sort: date down
+      highlight: late
 
-screen "Income"
-  chart: sum(invoice.amount where status == Paid) by month(date)
-  chart: sum(invoice.amount) by client
+  screen "Income"
+    chart: sum(invoice.amount where status is "Paid") by month(date)
+    chart: sum(invoice.amount) by client

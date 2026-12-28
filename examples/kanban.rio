@@ -1,21 +1,27 @@
 app "Kanban"
 
-data task
-  title, details, deadline
-  status: To do, Doing, Done
-  priority: Normal, High, Low
-  late = status != Done and deadline < today
+memory
+  list task
+    title
+    details
+    deadline
+    status: "To do" "Doing" "Done"
+    priority: "Normal" "High" "Low"
+    late = status is not "Done" and deadline < today
 
-total doing = count(task where status == Doing)
-total late_tasks = count(task where late)
+  total doing = count(task where status is "Doing")
+  total late_tasks = count(task where late)
 
-screen "Board"
-  number: doing
-  number: late_tasks
-  board: task(title, deadline, priority) by status
+display
+  screen "Board"
+    number: doing
+    number: late_tasks
+    board: task by status
+      show: title deadline priority
 
-screen "List"
-  table: task(title, status, priority, deadline)
-  search: title, details
-  sort: deadline
-  highlight: late
+  screen "List"
+    table: task
+      show: title status priority deadline
+      search: title details
+      sort: deadline
+      highlight: late

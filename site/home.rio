@@ -4,279 +4,581 @@ app "rio lang: the programming language made for vibe coders"
   picture: "social.png"
   about: "rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data."
 
-function to(page)
-  if language() == "en"
-    return "https://riolang.org/" + page
-  return "https://riolang.org/" + language() + "/" + page
+display
+  screen "Home" as page
+    row as header
+      link: "rio" to to("") as brand
+      row as pages
+        link: "Course" to to("course/") as menu
+        link: "Tutorials" to to("tutorials/") as menu
+        link: "Documentation" to to("docs/") as menu
+        link: "Components" to to("components/") as menu
+        link: "Examples" to to("examples/") as menu
+        link: "Playground" to to("playground/") as menu
+        link: "Under the hood" to to("under-the-hood/") as menu
+      space
+      row as choices
+        dark_switch as tool square
+        languages as tool globe
+        link: "GitHub" to "https://github.com/gustavocoimbradev/rio" as tool code_link
+      link: "Download now" to to("download/") as download_now
 
-theme
-  font: "system-ui, 'Segoe UI', sans-serif"
-  size: 17
-  tabs: hidden
+    column as night opening
+      column as wide opening_text
+        text: "The rio programming language" as over_title
+        title: "Made for vibe coders" as slogan
+        text: "Get your idea off the ground: with a single file you make anything from a simple to-do list to a complex CRM." as pitch
+        row as actions
+          link: "Download now" to to("download/") as go golden
+          link: "Open the playground" to to("playground/") as go second
+        text: "Free and open source. Windows and Linux. Version 0.10.0." as fine centered
+      image: "hero.svg" as beach
 
-style wide
-  width: "min(1180px, 100% - 40px)"
-  margin: 0 auto
-  gap: 0
-  max_width: none
+    column as systems
+      column as systems_text
+        subtitle: "Create for Windows, Linux and the web" as heading large
+        text: "The same file, exported as a site or a desktop app." as lead
+      grid as three
+        column as windows place
+          image: "windows.svg" as logo
+          column as close
+            text: "Windows" as platform
+            text: "One .exe file, ready to run on any Windows device." as says
+        column as linux place
+          image: "linux.svg" as logo
+          column as close
+            text: "Linux" as platform
+            text: "One .AppImage file, ready to run on practically any Linux distribution." as says
+        column as web place
+          image: "web.svg" as logo
+          column as close
+            text: "Web" as platform
+            text: "A site made of HTML, CSS and JavaScript, ready to run on any host." as says
 
-style tool
-  flex: none
-  height: 38
-  padding: 0 12 0 36
-  color: muted
-  size: 15
-  line_height: 38px
-  radius: 8
-  white_space: nowrap
-  overflow: hidden
-  text_decoration: none
-  background_color: transparent
-  background_repeat: no-repeat
-  background_position: 10px 50%
-  background_size: 18px 18px
-  hover_color: ink
-  hover_background_color: page
-  phone_size: 13.5
-  phone_background_position: 5px 50%
+    column as wide examples
+      subtitle: "Start from an example" as heading
+      grid as gallery
+        for each x in [{name: "money", label: "Personal budget", about: "What came in, what went out and where it went, month by month, with a chart for each category."}, {name: "inventory", label: "Inventory control", about: "Products with stock, cost and price. It shows what is running low, what the stock is worth and the profit of each item."}, {name: "appointments", label: "Appointment book", about: "A calendar of appointments for a salon or a studio, with the day's list, prices and who missed."}, {name: "plants", label: "Plant care", about: "Which plants are thirsty today, by how often each one likes water."}, {name: "workouts", label: "Workout log", about: "Workouts of the week with sets, reps and weight, and how the volume grows."}, {name: "calculator", label: "Loan calculator", about: "How much a loan really costs: the payment each month, the total and the interest, updated while you type."}]
+          box as card example do open to("examples/" + x.name + "/")
+            box as preview
+              frame: "https://riolang.org/app/?example=" + x.name + "&only&quiet" as tiny
+            link: x.label to to("examples/" + x.name + "/") as name
+            text: x.about as small
+      row as more
+        link: "See all the examples" to to("examples/") as download_big
 
-style menu
-  flex: none
-  color: muted
-  size: "clamp(13.5px, calc(.71vw + 6.7px), 15.5px)"
-  padding: "7px clamp(6px, calc(1.8vw - 14.5px), 11px)"
-  radius: 7
-  text_decoration: none
-  line_height: 1.6
-  hover_color: ink
-  hover_background: page
-  phone_size: 14.5
-  phone_padding: 7
+    image: "skyline.svg" as skyline
+    image: "skyline-dark.svg" as skyline_dark
+    column as footer
+      grid as wide foot_groups
+        column as group
+          text: "Learn" as head
+          for each x in [{name: "Course", at: "course/"}, {name: "Tutorials", at: "tutorials/"}, {name: "Documentation", at: "docs/"}, {name: "Glossary", at: "glossary/"}, {name: "Playground", at: "playground/"}, {name: "Under the hood", at: "under-the-hood/"}]
+            link: x.name to to(x.at) as foot
+        column as group
+          text: "Documentation" as head
+          for each x in [{name: "Lists", at: "docs/data/"}, {name: "Calculations", at: "docs/calculations/"}, {name: "Logic", at: "docs/logic/"}, {name: "Screens", at: "docs/screens/"}, {name: "Styling", at: "docs/styling/"}, {name: "Online services", at: "docs/services/"}, {name: "Sign in and permissions", at: "docs/accounts/"}, {name: "Firebase", at: "docs/firebase/"}, {name: "API and timers", at: "docs/api/"}]
+            link: x.name to to(x.at) as foot
+        column as group
+          text: "Components" as head
+          for each x in [{name: "Table", at: "components/table/"}, {name: "Board", at: "components/board/"}, {name: "Calendar", at: "components/calendar/"}, {name: "Chart", at: "components/chart/"}, {name: "Form", at: "components/form/"}, {name: "Field", at: "components/field/"}, {name: "Popup", at: "components/popup/"}, {name: "Grid", at: "components/grid/"}, {name: "All components", at: "components/"}]
+            link: x.name to to(x.at) as foot
+        column as group
+          text: "Examples" as head
+          for each x in [{name: "Sales CRM", at: "examples/crm/"}, {name: "Personal budget", at: "examples/money/"}, {name: "Habit tracker", at: "examples/habits/"}, {name: "Kanban board", at: "examples/kanban/"}, {name: "Invoice tracker", at: "examples/invoices/"}, {name: "Appointment book", at: "examples/appointments/"}, {name: "Inventory control", at: "examples/inventory/"}, {name: "Product launch page", at: "examples/launch/"}, {name: "All examples", at: "examples/"}]
+            link: x.name to to(x.at) as foot
+        column as group
+          text: "Get rio" as head
+          link: "Download now" to to("download/") as foot
+          link: "Versions" to to("download/#before") as foot
+          link: "Source code" to "https://github.com/gustavocoimbradev/rio" as foot
+          link: "License" to "https://github.com/gustavocoimbradev/rio/blob/main/LICENSE" as foot
+          link: "Report a problem" to "https://github.com/gustavocoimbradev/rio/issues" as foot
+      row as wide foot_end
+        row as made_with
+          text: "This site was made with" as soft
+          image: "icon.svg" as mark
+        row as tongues
+          link: "English" to "https://riolang.org/" as under
+          link: "Português" to "https://riolang.org/pt/" as under
+          link: "Español" to "https://riolang.org/es/" as under
 
-style night
-  background: "linear-gradient(#15173f, #2f3079)"
-  color: #fbf6ec
-  border: none
-  radius: 0
-  gap: 0
+logic
+  formula to(page)
+    if language() is "en"
+      result "https://riolang.org/" + page
+    result "https://riolang.org/" + language() + "/" + page
 
-style golden
-  background: #f4bd57
-  color: #23265c
+design
+  app
+    font: "system-ui, 'Segoe UI', sans-serif"
+    size: 17
+    tabs: hidden
 
-style second
-  background: "#fbf6ec14"
-  border: "1px solid #fbf6ec55"
-  color: #fbf6ec
+  wide
+    width: "min(1180px, 100% - 40px)"
+    space_outside: 0 auto
+    gap: 0
+    max_width: none
 
-style go
-  padding: 14 23
-  radius: 9
-  weight: 650
-  text_decoration: none
-  white_space: nowrap
-  line_height: 1.6
+  tool
+    flex: none
+    height: 38
+    space_inside: 0 12 0 36
+    color: muted
+    size: 15
+    line_height: 38px
+    round: 8
+    white_space: nowrap
+    overflow: hidden
+    text_decoration: none
+    background_color: transparent
+    background_repeat: no-repeat
+    background_position: 10px 50%
+    background_size: 18px 18px
+    hover
+      color: ink
+      background_color: page
+    phone
+      size: 13.5
+      background_position: 5px 50%
 
-style fine
-  color: "#fbf6ecc4"
-  size: 15
-  max_width: none
+  menu
+    flex: none
+    color: muted
+    size: "clamp(13.5px, calc(.71vw + 6.7px), 15.5px)"
+    space_inside: "7px clamp(6px, calc(1.8vw - 14.5px), 11px)"
+    round: 7
+    text_decoration: none
+    line_height: 1.6
+    hover
+      color: ink
+      background: page
+    phone
+      size: 14.5
+      space_inside: 7
 
-style heading
-  size: "clamp(28px, 4vw, 40px)"
-  weight: 700
-  line_height: 1.15
-  letter_spacing: "-0.02em"
-  max_width: none
+  night
+    background: "linear-gradient(#15173f, #2f3079)"
+    color: #fbf6ec
+    border: none
+    round: 0
+    gap: 0
 
-style card
-  background: panel
-  border: 1px solid line
-  radius: 11
-  padding: 16 18
-  gap: 3
-  hover_border_color: muted
+  golden
+    background: #f4bd57
+    color: #23265c
 
-style name
-  weight: 700
-  color: ink
-  text_decoration: none
-  line_height: 1.6
-  size: 17
+  second
+    background: "#fbf6ec14"
+    border: "1px solid #fbf6ec55"
+    color: #fbf6ec
 
-style place
-  gap: 56
-  padding: 44 36 36
-  radius: 24
-  min_height: 430
-  justify: space-between
-  border: none
-  phone_min_height: 0
-  phone_gap: 36
-  phone_padding: 32 26 28
+  go
+    space_inside: 14 23
+    round: 9
+    weight: 650
+    text_decoration: none
+    white_space: nowrap
+    line_height: 1.6
 
-style windows
-  background: "radial-gradient(circle at 90% 0%, #35a7f5, transparent 60%), linear-gradient(160deg, #0a5fb4, #083a78)"
+  fine
+    color: "#fbf6ecc4"
+    size: 15
+    max_width: none
 
-style linux
-  background: "radial-gradient(circle at 90% 0%, #e0762f, transparent 60%), linear-gradient(160deg, #a83a3f, #511d48)"
+  heading
+    size: "clamp(28px, 4vw, 40px)"
+    weight: 700
+    line_height: 1.15
+    letter_spacing: "-0.02em"
+    max_width: none
 
-style web
-  background: "radial-gradient(circle at 90% 0%, #2fa58b, transparent 60%), linear-gradient(160deg, #12716c, #0b3f4a)"
+  card
+    background: panel
+    border: 1px solid line
+    round: 11
+    space_inside: 16 18
+    gap: 3
+    hover
+      border_color: muted
 
-style logo
-  width: 128
-  height: 128
-  radius: 0
-  margin: 0
-  phone_width: 88
-  phone_height: 88
+  name
+    weight: 700
+    color: ink
+    text_decoration: none
+    line_height: 1.6
+    size: 17
 
-style platform
-  size: 38
-  weight: 800
-  letter_spacing: "-0.02em"
-  line_height: 1.15
-  color: #ffffff
-  margin: 0
+  place
+    gap: 56
+    space_inside: 44 36 36
+    round: 24
+    min_height: 430
+    justify: space-between
+    border: none
+    phone
+      min_height: 0
+      gap: 36
+      space_inside: 32 26 28
 
-style says
-  size: 17
-  color: #ffffff
-  margin: 0
-  min_height: 4.5em
-  phone_min_height: 0
+  windows
+    background: "radial-gradient(circle at 90% 0%, #35a7f5, transparent 60%), linear-gradient(160deg, #0a5fb4, #083a78)"
 
-style small
-  size: 15
-  color: muted
-  line_height: 1.45
-  max_width: none
+  linux
+    background: "radial-gradient(circle at 90% 0%, #e0762f, transparent 60%), linear-gradient(160deg, #a83a3f, #511d48)"
 
-style group
-  gap: 6
-  phone_display: grid
-  phone_columns: "1fr 1fr"
-  phone_gap: 10 20
-  phone_padding: 20 0
-  phone_border_bottom: 1px solid line
+  web
+    background: "radial-gradient(circle at 90% 0%, #2fa58b, transparent 60%), linear-gradient(160deg, #12716c, #0b3f4a)"
 
-style head
-  size: 14
-  weight: 700
-  margin_bottom: 4
-  phone_grid_column: "1 / -1"
+  logo
+    width: 128
+    height: 128
+    round: 0
+    space_outside: 0
+    phone
+      width: 88
+      height: 88
 
-style foot
-  size: 15
-  color: muted
-  text_decoration: none
-  hover_color: ink
-  hover_text_decoration: underline
+  platform
+    size: 38
+    weight: 800
+    letter_spacing: "-0.02em"
+    line_height: 1.15
+    color: #ffffff
+    space_outside: 0
 
-style under
-  size: 14
-  color: muted
-  text_decoration: none
-  hover_color: ink
+  says
+    size: 17
+    color: #ffffff
+    space_outside: 0
+    min_height: 4.5em
+    phone
+      min_height: 0
 
-screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
-  row with position: sticky, top: 0, z_index: 5, background: panel, border: none, border_bottom: 1px solid line, radius: 0, height: 61, padding: 0 20, gap: 8, wrap: no, phone_wrap: yes, phone_height: auto, phone_padding: 10 16 0, phone_gap: 2, overflow_x: clip
-    link: "rio" to to("") with width: 40, height: 40, background_image: "icon.svg", background_size: 40px 40px, text_indent: -99, overflow: hidden, flex: none, margin_right: "clamp(0px, calc(2vw - 8px), 20px)"
-    row with gap: 2, wrap: no, min_width: 0, overflow_x: auto, scrollbar_width: none, phone_order: 9, phone_width: 100%, phone_overflow_x: auto, phone_gap: 0
-      link: "Course" to to("course/") as menu
-      link: "Tutorials" to to("tutorials/") as menu
-      link: "Documentation" to to("docs/") as menu
-      link: "Components" to to("components/") as menu
-      link: "Examples" to to("examples/") as menu
-      link: "Playground" to to("playground/") as menu
-      link: "Under the hood" to to("under-the-hood/") as menu
-    space
-    row with gap: 2, wrap: no, flex: none
-      dark_switch as tool with width: 38, padding: 0
-      languages as tool with border: none, background_image: "globe.svg", dark_background_image: "globe-dark.svg", phone_background_size: "clamp(0px, calc((100vw - 375px) * 99), 18px) 18px", phone_padding: "0 8px 0 clamp(6px, calc((100vw - 375px) * 99), 28px)"
-      link: "GitHub" to "https://github.com/gustavocoimbradev/rio" as tool with phone_display: none, background_image: "github.svg", dark_background_image: "github-dark.svg", max_width: "clamp(38px, calc((100vw - 1420px) * 99), 120px)"
-    link: "Download now" to to("download/") with background: "var(--button)", color: "var(--button-ink)", padding: 8 15, size: 15, phone_padding: "8px 9px", phone_size: 13, white_space: nowrap, margin_left: 6, phone_margin_left: 0, radius: 9, weight: 650, text_decoration: none, height: 38, line_height: 22px
+  small
+    size: 15
+    color: muted
+    line_height: 1.45
+    max_width: none
 
-  column as night with overflow: hidden, padding: 0, gap: 0, background: "#15173f"
-    column as wide with align: center, padding: "clamp(44px, 8vh, 92px) 0 20px"
-      text: "The rio programming language" with color: #f4bd57, weight: 650, margin_bottom: 10, align: center
-      title: "Made for vibe coders" with size: "clamp(44px, 8vw, 84px)", weight: 800, letter_spacing: "-0.035em", line_height: 1.15, margin_bottom: 18, max_width: none, align: center
-      text: "Get your idea off the ground: with a single file you make anything from a simple to-do list to a complex CRM." with size: "clamp(19px, 2.2vw, 22px)", line_height: 1.5, max_width: 660, color: "#fbf6ecdd", margin_bottom: 24, align: center
-      row with gap: 12, margin_bottom: 14, justify: center
-        link: "Download now" to to("download/") as go, golden
-        link: "Open the playground" to to("playground/") as go, second
-      text: "Free and open source. Windows and Linux. Version 0.9.0." as fine with align: center
-    image: "hero.svg" with width: 100%, max_width: none, max_height: none, aspect_ratio: "1600 / 580", object_fit: cover, object_position: "76% 100%", radius: 0, phone_height: 340, phone_aspect_ratio: auto
+  group
+    gap: 6
+    phone
+      display: grid
+      columns: "1fr 1fr"
+      gap: 10 20
+      space_inside: 20 0
+      border_bottom: 1px solid line
 
-  column with width: "min(1360px, 100% - 40px)", margin: 0 auto, padding: 96 0 0, gap: 40, max_width: none
-    column with gap: 12, align: center
-      subtitle: "Create for Windows, Linux and the web" as heading with size: "clamp(32px, 5vw, 56px)", align: center, letter_spacing: "-0.03em"
-      text: "The same file, exported as a site or a desktop app." with size: 19, color: muted, align: center, max_width: 640
-    grid with columns: "repeat(3, minmax(0, 1fr))", gap: 20, phone_columns: "minmax(0, 1fr)", align: stretch
-      column as windows, place
-        image: "windows.svg" as logo
-        column with gap: 8
-          text: "Windows" as platform
-          text: "One .exe file, ready to run on any Windows device." as says
-      column as linux, place
-        image: "linux.svg" as logo
-        column with gap: 8
-          text: "Linux" as platform
-          text: "One .AppImage file, ready to run on practically any Linux distribution." as says
-      column as web, place
-        image: "web.svg" as logo
-        column with gap: 8
-          text: "Web" as platform
-          text: "A site made of HTML, CSS and JavaScript, ready to run on any host." as says
+  head
+    size: 14
+    weight: 700
+    space_outside_bottom: 4
+    phone
+      grid_column: "1 / -1"
 
-  column as wide with padding: 86 0 0, gap: 16
-    subtitle: "Start from an example" as heading
-    grid with columns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: 16
-      for x in [{name: "money", label: "Personal budget", about: "What came in, what went out and where it went, month by month, with a chart for each category."}, {name: "inventory", label: "Inventory control", about: "Products with stock, cost and price. It shows what is running low, what the stock is worth and the profit of each item."}, {name: "appointments", label: "Appointment book", about: "A calendar of appointments for a salon or a studio, with the day's list, prices and who missed."}, {name: "plants", label: "Plant care", about: "Which plants are thirsty today, by how often each one likes water."}, {name: "workouts", label: "Workout log", about: "Workouts of the week with sets, reps and weight, and how the volume grows."}, {name: "calculator", label: "Loan calculator", about: "How much a loan really costs: the payment each month, the total and the interest, updated while you type."}]
-        box as card with padding: 0 18 16, overflow: hidden do open to("examples/" + x.name + "/")
-          box with width: "calc(100% + 36px)", max_width: none, height: 210, margin: 0 -18 14, padding: 0, overflow: hidden, border: none, border_bottom: 1px solid line, background: page, radius: 0
-            frame: "https://riolang.org/app/?example=" + x.name + "&only&quiet" with width: 200%, height: 420, transform: "scale(.5)", transform_origin: "0 0", pointer_events: none, max_width: none
-          link: x.label to to("examples/" + x.name + "/") as name
-          text: x.about as small
-    row with justify: center, margin_top: 20
-      link: "See all the examples" to to("examples/") with background: "var(--button)", color: "var(--button-ink)", padding: 13 24, size: 17, radius: 10, weight: 650, text_decoration: none
+  foot
+    size: 15
+    color: muted
+    text_decoration: none
+    hover
+      color: ink
+      text_decoration: underline
 
-  image: "skyline.svg" with width: 100%, max_width: none, max_height: none, aspect_ratio: "8 / 1", radius: 0, margin_top: 90, dark_display: none
-  image: "skyline-dark.svg" with width: 100%, max_width: none, max_height: none, aspect_ratio: "8 / 1", radius: 0, margin_top: 90, display: none, dark_display: block
-  column with background: panel, border: none, radius: 0, padding: 0, gap: 0
-    grid as wide with columns: "repeat(5, auto)", justify: space-between, gap: 32 28, padding: 52 0 44, phone_columns: "1fr", phone_gap: 0, phone_padding: "12px 0 20px"
-      column as group
-        text: "Learn" as head
-        for x in [{name: "Course", at: "course/"}, {name: "Tutorials", at: "tutorials/"}, {name: "Documentation", at: "docs/"}, {name: "Glossary", at: "glossary/"}, {name: "Playground", at: "playground/"}, {name: "Under the hood", at: "under-the-hood/"}]
-          link: x.name to to(x.at) as foot
-      column as group
-        text: "Documentation" as head
-        for x in [{name: "Data", at: "docs/data/"}, {name: "Calculations", at: "docs/calculations/"}, {name: "Logic", at: "docs/logic/"}, {name: "Screens", at: "docs/screens/"}, {name: "Styling", at: "docs/styling/"}, {name: "Online services", at: "docs/services/"}, {name: "Sign in and permissions", at: "docs/accounts/"}, {name: "Firebase", at: "docs/firebase/"}, {name: "API and timers", at: "docs/api/"}]
-          link: x.name to to(x.at) as foot
-      column as group
-        text: "Components" as head
-        for x in [{name: "Table", at: "components/table/"}, {name: "Board", at: "components/board/"}, {name: "Calendar", at: "components/calendar/"}, {name: "Chart", at: "components/chart/"}, {name: "Form", at: "components/form/"}, {name: "Input and text area", at: "components/input/"}, {name: "Dialog", at: "components/dialog/"}, {name: "Grid", at: "components/grid/"}, {name: "All components", at: "components/"}]
-          link: x.name to to(x.at) as foot
-      column as group
-        text: "Examples" as head
-        for x in [{name: "Sales CRM", at: "examples/crm/"}, {name: "Personal budget", at: "examples/money/"}, {name: "Habit tracker", at: "examples/habits/"}, {name: "Kanban board", at: "examples/kanban/"}, {name: "Invoice tracker", at: "examples/invoices/"}, {name: "Appointment book", at: "examples/appointments/"}, {name: "Inventory control", at: "examples/inventory/"}, {name: "Product launch page", at: "examples/launch/"}, {name: "All examples", at: "examples/"}]
-          link: x.name to to(x.at) as foot
-      column as group
-        text: "Get rio" as head
-        link: "Download now" to to("download/") as foot
-        link: "Versions" to "https://github.com/gustavocoimbradev/rio/releases" as foot
-        link: "Source code" to "https://github.com/gustavocoimbradev/rio" as foot
-        link: "License" to "https://github.com/gustavocoimbradev/rio/blob/main/LICENSE" as foot
-        link: "Report a problem" to "https://github.com/gustavocoimbradev/rio/issues" as foot
-    row as wide with justify: space-between, align: center, gap: 10 28, padding: 16 0 24, border: none, border_top: 1px solid line, radius: 0, phone_border_top: none, phone_gap: 14
-      row with gap: 9, align: center
-        text: "This site was made with" with size: 14, color: muted
-        image: "icon.svg" with width: 30, height: 30, radius: 0
-      row with gap: 18
-        link: "English" to "https://riolang.org/" as under
-        link: "Português" to "https://riolang.org/pt/" as under
-        link: "Español" to "https://riolang.org/es/" as under
+  under
+    size: 14
+    color: muted
+    text_decoration: none
+    hover
+      color: ink
+
+  page
+    space_inside: 0
+    gap: 0
+    max_width: none
+    width: 100%
+
+  header
+    position: sticky
+    top: 0
+    z_index: 5
+    background: panel
+    border: none
+    border_bottom: 1px solid line
+    round: 0
+    height: 61
+    space_inside: 0 20
+    gap: 8
+    wrap: no
+    overflow_x: clip
+    phone
+      wrap: yes
+      height: auto
+      space_inside: 10 16 0
+      gap: 2
+
+  brand
+    width: 40
+    height: 40
+    background_image: "icon.svg"
+    background_size: 40px 40px
+    text_indent: -99
+    overflow: hidden
+    flex: none
+    space_outside_right: "clamp(0px, calc(2vw - 8px), 20px)"
+
+  pages
+    gap: 2
+    wrap: no
+    min_width: 0
+    overflow_x: auto
+    scrollbar_width: none
+    phone
+      order: 9
+      width: 100%
+      overflow_x: auto
+      gap: 0
+
+  choices
+    gap: 2
+    wrap: no
+    flex: none
+
+  square
+    width: 38
+    space_inside: 0
+
+  globe
+    border: none
+    background_image: "globe.svg"
+    phone
+      background_size: "clamp(0px, calc((100vw - 375px) * 99), 18px) 18px"
+      space_inside: "0 8px 0 clamp(6px, calc((100vw - 375px) * 99), 28px)"
+    dark
+      background_image: "globe-dark.svg"
+
+  code_link
+    background_image: "github.svg"
+    max_width: "clamp(38px, calc((100vw - 1420px) * 99), 120px)"
+    size: "clamp(0px, calc((100vw - 1420px) * 99), 15px)"
+    phone
+      display: none
+    dark
+      background_image: "github-dark.svg"
+
+  download_now
+    background: "var(--button)"
+    color: "var(--button-ink)"
+    space_inside: 8 15
+    size: 15
+    white_space: nowrap
+    space_outside_left: 6
+    round: 9
+    weight: 650
+    text_decoration: none
+    height: 38
+    line_height: 22px
+    phone
+      space_inside: "8px 9px"
+      size: 13
+      space_outside_left: 0
+
+  opening
+    overflow: hidden
+    space_inside: 0
+    gap: 0
+    background: "#15173f"
+
+  opening_text
+    align: center
+    space_inside: "clamp(44px, 8vh, 92px) 0 20px"
+
+  over_title
+    color: #f4bd57
+    weight: 650
+    space_outside_bottom: 10
+    align: center
+
+  slogan
+    size: "clamp(44px, 8vw, 84px)"
+    weight: 800
+    letter_spacing: "-0.035em"
+    line_height: 1.15
+    space_outside_bottom: 18
+    max_width: none
+    align: center
+
+  pitch
+    size: "clamp(19px, 2.2vw, 22px)"
+    line_height: 1.5
+    max_width: 660
+    color: "#fbf6ecdd"
+    space_outside_bottom: 24
+    align: center
+
+  actions
+    gap: 12
+    space_outside_bottom: 14
+    justify: center
+
+  centered
+    align: center
+
+  beach
+    width: 100%
+    max_width: none
+    max_height: none
+    aspect_ratio: "1600 / 580"
+    object_fit: cover
+    object_position: "76% 100%"
+    round: 0
+    phone
+      height: 340
+      aspect_ratio: auto
+
+  systems
+    width: "min(1360px, 100% - 40px)"
+    space_outside: 0 auto
+    space_inside: 96 0 0
+    gap: 40
+    max_width: none
+
+  systems_text
+    gap: 12
+    align: center
+
+  large
+    size: "clamp(32px, 5vw, 56px)"
+    align: center
+    letter_spacing: "-0.03em"
+
+  lead
+    size: 19
+    color: muted
+    align: center
+    max_width: 640
+
+  three
+    columns: "repeat(3, minmax(0, 1fr))"
+    gap: 20
+    align: stretch
+    phone
+      columns: "minmax(0, 1fr)"
+
+  close
+    gap: 8
+
+  examples
+    space_inside: 86 0 0
+    gap: 16
+
+  gallery
+    columns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))"
+    gap: 16
+
+  example
+    space_inside: 0 18 16
+    overflow: hidden
+
+  preview
+    width: "calc(100% + 36px)"
+    max_width: none
+    height: 210
+    space_outside: 0 -18 14
+    space_inside: 0
+    overflow: hidden
+    border: none
+    border_bottom: 1px solid line
+    background: page
+    round: 0
+
+  tiny
+    width: 200%
+    height: 420
+    transform: "scale(.5)"
+    transform_origin: "0 0"
+    pointer_events: none
+    max_width: none
+
+  more
+    justify: center
+    space_outside_top: 20
+
+  download_big
+    background: "var(--button)"
+    color: "var(--button-ink)"
+    space_inside: 13 24
+    size: 17
+    round: 10
+    weight: 650
+    text_decoration: none
+
+  skyline
+    width: 100%
+    max_width: none
+    max_height: none
+    aspect_ratio: "8 / 1"
+    round: 0
+    space_outside_top: 90
+    dark
+      display: none
+
+  skyline_dark
+    width: 100%
+    max_width: none
+    max_height: none
+    aspect_ratio: "8 / 1"
+    round: 0
+    space_outside_top: 90
+    display: none
+    dark
+      display: block
+
+  footer
+    background: panel
+    border: none
+    round: 0
+    space_inside: 0
+    gap: 0
+
+  foot_groups
+    columns: "repeat(5, auto)"
+    justify: space-between
+    gap: 32 28
+    space_inside: 52 0 44
+    phone
+      columns: "1fr"
+      gap: 0
+      space_inside: "12px 0 20px"
+
+  foot_end
+    justify: space-between
+    align: center
+    gap: 10 28
+    space_inside: 16 0 24
+    border: none
+    border_top: 1px solid line
+    round: 0
+    phone
+      border_top: none
+      gap: 14
+
+  made_with
+    gap: 9
+    align: center
+
+  soft
+    size: 14
+    color: muted
+
+  mark
+    width: 30
+    height: 30
+    round: 0
+
+  tongues
+    gap: 18
 
 words pt
   "rio lang: the programming language made for vibe coders": "rio lang: a linguagem de programação feita para vibe coders"
@@ -291,13 +593,13 @@ words pt
   "Get your idea off the ground: with a single file you make anything from a simple to-do list to a complex CRM.": "Tire a sua ideia do papel, com um único arquivo você cria desde uma simples lista de tarefas até um CRM complexo."
   "Download now": "Baixar agora"
   "Open the playground": "Abrir playground"
-  "Free and open source. Windows and Linux. Version 0.9.0.": "Grátis e de código aberto. Windows e Linux. Versão 0.9.0."
+  "Free and open source. Windows and Linux. Version 0.10.0.": "Grátis e de código aberto. Windows e Linux. Versão 0.10.0."
   "Table": "Tabela"
   "Board": "Quadro"
   "Calendar": "Calendário"
   "Form": "Formulário"
   "Chart": "Gráfico"
-  "Input and text area": "Campo e área de texto"
+  "Field": "Campo"
   "Create for Windows, Linux and the web": "Crie para Windows, Linux e Web"
   "One .exe file, ready to run on any Windows device.": "Um arquivo .exe pronto para rodar em qualquer dispositivo Windows."
   "One .AppImage file, ready to run on practically any Linux distribution.": "Um arquivo .AppImage pronto para rodar em praticamente qualquer distribuição Linux."
@@ -325,7 +627,7 @@ words pt
   "License": "Licença"
   "Report a problem": "Relatar um problema"
   "This site was made with": "Esse site foi desenvolvido com"
-  "Data": "Dados"
+  "Lists": "Listas"
   "Calculations": "Cálculos"
   "Logic": "Lógica"
   "Screens": "Telas"
@@ -333,7 +635,7 @@ words pt
   "Online services": "Serviços online"
   "Sign in and permissions": "Login e permissões"
   "API and timers": "API e tarefas periódicas"
-  "Dialog": "Janela"
+  "Popup": "Janela"
   "Grid": "Grade"
   "All components": "Todos os componentes"
   "Sales CRM": "CRM de vendas"
@@ -358,13 +660,13 @@ words es
   "Get your idea off the ground: with a single file you make anything from a simple to-do list to a complex CRM.": "Haz realidad tu idea: con un solo archivo creas desde una simple lista de tareas hasta un CRM complejo."
   "Download now": "Descargar ahora"
   "Open the playground": "Abrir playground"
-  "Free and open source. Windows and Linux. Version 0.9.0.": "Gratis y de código abierto. Windows y Linux. Versión 0.9.0."
+  "Free and open source. Windows and Linux. Version 0.10.0.": "Gratis y de código abierto. Windows y Linux. Versión 0.10.0."
   "Table": "Tabla"
   "Board": "Tablero"
   "Calendar": "Calendario"
   "Form": "Formulario"
   "Chart": "Gráfico"
-  "Input and text area": "Campo y área de texto"
+  "Field": "Campo"
   "Create for Windows, Linux and the web": "Crea para Windows, Linux y Web"
   "One .exe file, ready to run on any Windows device.": "Un archivo .exe listo para usar en cualquier dispositivo Windows."
   "One .AppImage file, ready to run on practically any Linux distribution.": "Un archivo .AppImage listo para usar en prácticamente cualquier distribución Linux."
@@ -392,7 +694,7 @@ words es
   "License": "Licencia"
   "Report a problem": "Reportar un problema"
   "This site was made with": "Este sitio fue desarrollado con"
-  "Data": "Datos"
+  "Lists": "Listas"
   "Calculations": "Cálculos"
   "Logic": "Lógica"
   "Screens": "Pantallas"
@@ -400,7 +702,7 @@ words es
   "Online services": "Servicios en línea"
   "Sign in and permissions": "Sesión y permisos"
   "API and timers": "API y tareas periódicas"
-  "Dialog": "Ventana"
+  "Popup": "Ventana"
   "Grid": "Cuadrícula"
   "All components": "Todos los componentes"
   "Sales CRM": "CRM de ventas"

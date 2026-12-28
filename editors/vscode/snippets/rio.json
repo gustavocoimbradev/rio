@@ -4,24 +4,27 @@
     "body": [
       "app \"${1:My App}\"",
       "",
-      "data ${2:item}",
-      "  ${3:name}, ${4:date}",
+      "memory",
+      "  list ${2:item}",
+      "    ${3:name}",
+      "    ${4:date}",
       "",
-      "screen \"${5:Home}\"",
-      "  table: ${2:item}",
+      "display",
+      "  screen \"${5:Home}\"",
+      "    table: ${2:item}",
       "$0"
     ],
-    "description": "A whole app with one kind of record"
+    "description": "A whole app with one list"
   },
-  "Data": {
-    "prefix": "data",
+  "List": {
+    "prefix": "list",
     "body": [
-      "data ${1:item}",
+      "list ${1:item}",
       "  ${2:name}",
-      "  ${3:stage}: ${4:New, Done}",
+      "  ${3:stage}: ${4:\"New\" \"Done\"}",
       "$0"
     ],
-    "description": "A kind of record that is stored"
+    "description": "A list of what is saved. Goes inside memory"
   },
   "Screen": {
     "prefix": "screen",
@@ -29,29 +32,29 @@
       "screen \"${1:Home}\"",
       "  ${0:title: \"Hello\"}"
     ],
-    "description": "A screen of the app"
+    "description": "A screen of the app. Goes inside display"
   },
   "Total": {
     "prefix": "total",
     "body": [
       "total ${1:amount} = ${2:sum}(${3:item.value})"
     ],
-    "description": "A calculation about everything"
+    "description": "A calculation about everything. Goes inside memory"
   },
-  "State": {
-    "prefix": "state",
+  "Temporary": {
+    "prefix": "temporary",
     "body": [
-      "state ${1:search} = ${2:\"\"}"
+      "temporary ${1:search} = ${2:\"\"}"
     ],
-    "description": "A value of the screen"
+    "description": "A value kept while the app is open. Goes inside memory"
   },
-  "Function": {
-    "prefix": "function",
+  "Formula": {
+    "prefix": "formula",
     "body": [
-      "function ${1:double}(${2:x})",
-      "  return ${0:x * 2}"
+      "formula ${1:double}(${2:x})",
+      "  result ${0:x * 2}"
     ],
-    "description": "A calculation with steps"
+    "description": "A calculation with steps. Goes inside logic"
   },
   "Action": {
     "prefix": "action",
@@ -59,34 +62,28 @@
       "action ${1:save}(${2})",
       "  ${0:show \"Saved\"}"
     ],
-    "description": "Steps that change something"
+    "description": "Steps that change something. Goes inside logic"
   },
-  "Style": {
-    "prefix": "style",
+  "Design": {
+    "prefix": "design",
     "body": [
-      "style ${1:card}",
-      "  padding: ${2:16}",
-      "  background: ${3:panel}",
-      "  radius: ${0:12}"
+      "design",
+      "  app",
+      "    accent: ${1:#3a3f86}",
+      "  ${2:card}",
+      "    space_inside: ${3:16}",
+      "    background: ${4:panel}",
+      "    round: ${0:12}"
     ],
-    "description": "A name for settings of the looks"
-  },
-  "Theme": {
-    "prefix": "theme",
-    "body": [
-      "theme",
-      "  accent: ${1:#3a3f86}",
-      "  radius: ${0:12}"
-    ],
-    "description": "The looks of the whole app"
+    "description": "How things look"
   },
   "Route": {
     "prefix": "route",
     "body": [
       "route ${1|GET,POST,PUT,PATCH,DELETE|} /${2:status}",
-      "  return ${0:{ok: yes\\}}"
+      "  result ${0:{ok: yes\\}}"
     ],
-    "description": "An address of the app's own API. Needs `api: 8080` under `app`"
+    "description": "An address of the app's own API. Goes inside logic, and needs `api: 8080` under `app`"
   },
   "Every": {
     "prefix": "every",
@@ -94,21 +91,23 @@
       "every ${1:30} ${2|minutes,seconds,hours,days|}",
       "  ${0:show \"Hi\"}"
     ],
-    "description": "Something done from time to time"
+    "description": "Something done from time to time. Goes inside logic"
   },
   "Table": {
     "prefix": "table",
     "body": [
-      "table: ${1:item}(${2:name})",
-      "search: ${3:name}",
-      "sort: ${0:name}"
+      "table: ${1:item}",
+      "  show: ${2:name}",
+      "  search: ${3:name}",
+      "  sort: ${0:name}"
     ],
     "description": "Records in rows, with a search"
   },
   "Board": {
     "prefix": "board",
     "body": [
-      "board: ${1:item}(${2:name}) by ${0:stage}"
+      "board: ${1:item} by ${2:stage}",
+      "  show: ${0:name}"
     ],
     "description": "Columns of cards to drag between"
   },
@@ -129,10 +128,10 @@
     ],
     "description": "Two cases"
   },
-  "For": {
+  "For each": {
     "prefix": "for",
     "body": [
-      "for ${1:x} in ${2:item}",
+      "for each ${1:x} in ${2:item}",
       "  $0"
     ],
     "description": "Repeat for each item"

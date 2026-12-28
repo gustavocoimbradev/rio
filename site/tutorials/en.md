@@ -36,31 +36,36 @@ The answer should look like this one:
 ```text
 app "My Plants"
 
-data plant
-  name, place
-  every_days: number
-  last_watering: date
-  thirsty = not last_watering or today - last_watering >= every_days
+memory
+  list plant
+    name
+    place
+    every_days: number
+    last_watering: date
+    thirsty = not last_watering or today - last_watering >= every_days
 
-total thirsty = count(plant where thirsty)
+  total thirsty = count(plant where thirsty)
 
-action water(p)
-  p.last_watering = today
-  show p.name + " is happy!"
+display
+  screen "Today"
+    number: thirsty
+    for each p in plant where thirsty sort name
+      row
+        text: p.name + ", " + p.place
+        space
+        button: "Watered" do water(p)
+    if thirsty is 0
+      text: "Nobody is thirsty today."
 
-screen "Today"
-  number: thirsty
-  for p in plant where thirsty sort name
-    row
-      text: p.name + ", " + p.place
-      space
-      button: "Watered" do water(p)
-  if thirsty == 0
-    text: "Nobody is thirsty today."
+  screen "Plants"
+    table: plant
+      show: name place every_days last_watering
+      sort: name
 
-screen "Plants"
-  table: plant(name, place, every_days, last_watering)
-  sort: name
+logic
+  action water(p)
+    p.last_watering = today
+    show p.name + " is happy!"
 ```
 
 In rio, click **New project**, paste the code and click **Save**. The app shows up right away. You can also save the text as `plants.rio` and double-click the file.
@@ -91,30 +96,38 @@ A spreadsheet of clients starts well and turns into a mess. A CRM for companies 
 
 ## 1. Start with the clients
 
-`data` is what the app keeps. List the fields separated by commas. The form to add, edit and delete is made for you.
+`memory` is what the app keeps, and each `list` in it is one kind of thing. Write one field in each line. `display` has the screens. The form to add, edit and delete is made for you.
 
 ```text
 app "My Clients"
   currency: USD
 
-data client
-  name, phone, email, value
-  stage: Contact, Proposal, Won, Lost
+memory
+  list client
+    name
+    phone
+    email
+    value
+    stage: "Contact" "Proposal" "Won" "Lost"
 
-screen "Clients"
-  table: client(name, phone, value, stage)
-  search: name, phone
+display
+  screen "Clients"
+    table: client
+      show: name phone value stage
+      search: name phone
 ```
 
-You never said that `value` is money or that `phone` is a phone. rio understands it from the name. And `stage`, with options after the colon, becomes a choice.
+You never said that `value` is money or that `phone` is a phone. rio understands it from the name. And `stage`, with options in quotes, becomes a choice.
 
 ## 2. Show the pipeline
 
 One line turns the stages into columns. Dragging a card changes the stage of the client:
 
 ```text
-screen "Pipeline"
-  board: client(name, value) by stage
+display
+  screen "Pipeline"
+    board: client by stage
+      show: name value
 ```
 
 ## 3. Work out what may come in
@@ -122,12 +135,16 @@ screen "Pipeline"
 A client is open until they are won or lost. With that, you can add up only what is still in play:
 
 ```text
-data client
-  name, phone, email, value
-  stage: Contact, Proposal, Won, Lost
-  open = stage in (Contact, Proposal)
+memory
+  list client
+    name
+    phone
+    email
+    value
+    stage: "Contact" "Proposal" "Won" "Lost"
+    open = stage in ("Contact", "Proposal")
 
-total forecast = sum(client.value where open)
+  total forecast = sum(client.value where open)
 ```
 
 ## 4. Find out who you forgot
@@ -138,38 +155,46 @@ Keep each conversation with its date. If the client is open and the last one was
 app "My Clients"
   currency: USD
 
-data client
-  name, phone, email, value
-  stage: Contact, Proposal, Won, Lost
-  talks
-  open = stage in (Contact, Proposal)
-  forgotten = open and last(talks.date) < today - 14 days
+memory
+  list client
+    name
+    phone
+    email
+    value
+    stage: "Contact" "Proposal" "Won" "Lost"
+    talks
+    open = stage in ("Contact", "Proposal")
+    forgotten = open and last(talks.date) < today - 14 days
 
-data talk
-  summary, date
+  list talk
+    summary
+    date
 
-total forecast = sum(client.value where open)
-total won = sum(client.value where stage == Won)
-total forgotten = count(client where forgotten)
+  total forecast = sum(client.value where open)
+  total won = sum(client.value where stage is "Won")
+  total forgotten = count(client where forgotten)
 
-screen "Pipeline"
-  number: forecast
-  number: won
-  number: forgotten
-  board: client(name, value) by stage
+display
+  screen "Pipeline"
+    number: forecast
+    number: won
+    number: forgotten
+    board: client by stage
+      show: name value
 
-screen "Clients"
-  table: client(name, phone, value, stage)
-  search: name, phone
-  sort: name
-  highlight: forgotten
+  screen "Clients"
+    table: client
+      show: name phone value stage
+      search: name phone
+      sort: name
+      highlight: forgotten
 ```
 
 To write down a conversation, click the client and add it under **Talks**.
 
 ## Make it fit your business
 
-Change the stages to yours, like `Quote, Approved, In production, Delivered`. Add the fields you miss, like `city` or `birthday`. To open the same list at work and at home, see how to [put the data online](tutorials/put-data-online).
+Change the stages to yours, like `"Quote" "Approved" "In production" "Delivered"`. Add the fields you miss, like `city` or `birthday`. To open the same list at work and at home, see how to [put the data online](tutorials/put-data-online).
 
 ```sample
 client = name | phone | email | value | stage
@@ -197,10 +222,13 @@ Finance apps tend to show ads, charge every month or ask to connect your bank ac
 Each line of your statement becomes an `entry`:
 
 ```text
-data entry
-  description, amount, date
-  type: Expense, Income
-  category: Food, Home, Transport, Health, Fun, Work, Other
+memory
+  list entry
+    description
+    amount
+    date
+    type: "Expense" "Income"
+    category: "Food" "Home" "Transport" "Health" "Fun" "Work" "Other"
 ```
 
 The first option is the one already chosen. Almost everything is an expense, so `Expense` comes first.
@@ -210,7 +238,7 @@ The first option is the one already chosen. Almost everything is an expense, so 
 `month(date)` gives the month of a date. By comparing it with the month of today, the app knows what to show, and turns the month on its own:
 
 ```text
-  this_month = month(date) == month(today)
+    this_month = month(date) is month(today)
 ```
 
 ## 3. Sums and charts
@@ -221,29 +249,35 @@ The first option is the one already chosen. Almost everything is an expense, so 
 app "My Expenses"
   currency: USD
 
-data entry
-  description, amount, date
-  type: Expense, Income
-  category: Food, Home, Transport, Health, Fun, Work, Other
-  this_month = month(date) == month(today)
+memory
+  list entry
+    description
+    amount
+    date
+    type: "Expense" "Income"
+    category: "Food" "Home" "Transport" "Health" "Fun" "Work" "Other"
+    this_month = month(date) is month(today)
 
-total came_in = sum(entry.amount where type == Income and this_month)
-total went_out = sum(entry.amount where type == Expense and this_month)
-total left = came_in - went_out
+  total came_in = sum(entry.amount where type is "Income" and this_month)
+  total went_out = sum(entry.amount where type is "Expense" and this_month)
+  total left = came_in - went_out
 
-screen "This month"
-  number: came_in
-  number: went_out
-  number: left
-  chart: sum(entry.amount where type == Expense and this_month) by category
-  table: entry(description, amount, category, date) where this_month
-  sort: date down
+display
+  screen "This month"
+    number: came_in
+    number: went_out
+    number: left
+    chart: sum(entry.amount where type is "Expense" and this_month) by category
+    table: entry where this_month
+      show: description amount category date
+      sort: date down
 
-screen "Every month"
-  chart: sum(entry.amount where type == Expense) by month(date)
-  table: entry(description, amount, type, category, date)
-  search: description
-  sort: date down
+  screen "Every month"
+    chart: sum(entry.amount where type is "Expense") by month(date)
+    table: entry
+      show: description amount type category date
+      search: description
+      sort: date down
 ```
 
 ## 4. Set a limit
@@ -251,10 +285,16 @@ screen "Every month"
 Want a warning when you go over? Change the screen to this one:
 
 ```text
-screen "This month"
-  number: went_out
-  if went_out > 3000
-    text: "You went over $3,000 this month." with color: danger, weight: 600
+display
+  screen "This month"
+    number: went_out
+    if went_out > 3000
+      text: "You went over $3,000 this month." as warning
+
+design
+  warning
+    color: danger
+    weight: 600
 ```
 
 ## To really use it
@@ -293,24 +333,29 @@ Finding out that something is gone when a customer asks for it is expensive. In 
 Each product has the quantity there is and the minimum you want to have. Comparing the two tells what is running low:
 
 ```text
-data product
-  name, supplier, cost, price
-  quantity: number
-  minimum: number
-  low = quantity <= minimum
+memory
+  list product
+    name
+    supplier
+    cost
+    price
+    quantity: number
+    minimum: number
+    low = quantity <= minimum
 ```
 
 Nobody fills in `low`. It follows the quantity on its own.
 
 ## 2. Record what comes in and goes out
 
-An `action` is a set of steps that change something. This one takes from the stock, but first checks that there is enough:
+`logic` is what the app does. An `action` in it is a set of steps that change something. This one takes from the stock, but first checks that there is enough:
 
 ```text
-action take(p)
-  if p.quantity < 1
-    stop "No more " + p.name + "."
-  p.quantity -= 1
+logic
+  action take(p)
+    if p.quantity < 1
+      stop "No more " + p.name + "."
+    p.quantity -= 1
 ```
 
 `stop` interrupts and shows the warning, so the stock never goes below zero.
@@ -321,48 +366,63 @@ action take(p)
 app "Inventory"
   currency: USD
 
-data product
-  name, supplier, cost, price
-  quantity: number
-  minimum: number
-  low = quantity <= minimum
-  worth = quantity * cost
+memory
+  list product
+    name
+    supplier
+    cost
+    price
+    quantity: number
+    minimum: number
+    low = quantity <= minimum
+    worth = quantity * cost
 
-total products = count(product)
-total to_buy = count(product where low)
-total money_in_stock = sum(product.worth)
+  total products = count(product)
+  total to_buy = count(product where low)
+  total money_in_stock = sum(product.worth)
 
-action restock(p)
-  p.quantity += 1
+display
+  screen "Counter"
+    number: products
+    number: to_buy
+    number: money_in_stock
+    for each p in product sort name
+      row
+        text: p.name as strong
+        if p.low
+          text: "running low" as warning
+        space
+        text: p.quantity
+        button: "Out 1" do take(p)
+        button: "In 1" do restock(p)
 
-action take(p)
-  if p.quantity < 1
-    stop "No more " + p.name + "."
-  p.quantity -= 1
+  screen "To buy"
+    table: product where low
+      show: name supplier quantity minimum
+      sort: supplier
 
-screen "Counter"
-  number: products
-  number: to_buy
-  number: money_in_stock
-  for p in product sort name
-    row
-      text: p.name with weight: 600
-      if p.low
-        text: "running low" with color: danger
-      space
-      text: p.quantity
-      button: "Out 1" do take(p)
-      button: "In 1" do restock(p)
+  screen "Products"
+    table: product
+      show: name quantity minimum cost price supplier
+      search: name supplier
+      sort: name
+      highlight: low
 
-screen "To buy"
-  table: product(name, supplier, quantity, minimum) where low
-  sort: supplier
+logic
+  action restock(p)
+    p.quantity += 1
 
-screen "Products"
-  table: product(name, quantity, minimum, cost, price, supplier)
-  search: name, supplier
-  sort: name
-  highlight: low
+  action take(p)
+    if p.quantity < 1
+      stop "No more " + p.name + "."
+    p.quantity -= 1
+
+design
+  strong
+    weight: 600
+
+  warning
+    color: danger
 ```
 
 ## 4. Send the list to the supplier
@@ -370,16 +430,19 @@ screen "Products"
 A button can copy the shopping list, ready to paste into a message:
 
 ```text
-action copy_list()
-  list = "We need:"
-  for p in product where low
-    list += "\n- " + p.name
-  copy(list)
-  show "List copied"
+display
+  screen "To buy"
+    button: "Copy the list" do copy_list()
+    table: product where low
+      show: name supplier quantity minimum
 
-screen "To buy"
-  button: "Copy the list" do copy_list()
-  table: product(name, supplier, quantity, minimum) where low
+logic
+  action copy_list()
+    list = "We need:"
+    for each p in product where low
+      list += "\n- " + p.name
+    copy(list)
+    show "List copied"
 ```
 
 ## Ideas to go on
@@ -405,27 +468,32 @@ A notebook doesn't tell who still has to confirm, and doesn't add up the month. 
 ## 1. What an appointment is
 
 ```text
-data appointment
-  client, phone, date, time, price
-  service: Haircut, Color, Nails, Massage
-  status: Booked, Confirmed, Done, Missed
+memory
+  list appointment
+    client
+    phone
+    date
+    time
+    price
+    service: "Haircut" "Color" "Nails" "Massage"
+    status: "Booked" "Confirmed" "Done" "Missed"
 ```
 
-`service` and `status` are choices. Change them to yours: `First visit, Follow-up`, `Bath, Grooming` or whatever you offer.
+`service` and `status` are choices. Change them to yours: `"First visit" "Follow-up"`, `"Bath" "Grooming"` or whatever you offer.
 
 ## 2. The day on one screen
 
 The screen of today shows only today, in order of time, with a button that changes with the status:
 
 ```text
-  for a in appointment where date == today sort time
-    row
-      text: a.time + " " + a.client
-      space
-      if a.status == Booked
-        button: "Confirm" do a.status = Confirmed
-      else if a.status == Confirmed
-        button: "Finish" do a.status = Done
+    for each a in appointment where date is today sort time
+      row
+        text: a.time + " " + a.client
+        space
+        if a.status is "Booked"
+          button: "Confirm" do a.status = "Confirmed"
+        else if a.status is "Confirmed"
+          button: "Finish" do a.status = "Done"
 ```
 
 ## 3. The complete appointment book
@@ -434,40 +502,55 @@ The screen of today shows only today, in order of time, with a button that chang
 app "Appointments"
   currency: USD
 
-data appointment
-  client, phone, date, time, price
-  service: Haircut, Color, Nails, Massage
-  status: Booked, Confirmed, Done, Missed
-  is_today = date == today
+memory
+  list appointment
+    client
+    phone
+    date
+    time
+    price
+    service: "Haircut" "Color" "Nails" "Massage"
+    status: "Booked" "Confirmed" "Done" "Missed"
+    is_today = date is today
 
-total today_count = count(appointment where is_today)
-total to_confirm = count(appointment where is_today and status == Booked)
-total earned_this_month = sum(appointment.price where status == Done and month(date) == month(today))
+  total today_count = count(appointment where is_today)
+  total to_confirm = count(appointment where is_today and status is "Booked")
+  total earned_this_month = sum(appointment.price where status is "Done" and month(date) is month(today))
 
-screen "Today"
-  number: today_count
-  number: to_confirm
-  number: earned_this_month
-  for a in appointment where is_today sort time
-    row
-      text: a.time with weight: 700
-      text: a.client + ", " + a.service
-      space
-      text: a.status with color: muted
-      if a.status == Booked
-        button: "Confirm" do a.status = Confirmed
-      else if a.status == Confirmed
-        button: "Finish" do a.status = Done
-  button: "New appointment" do open new appointment(date: today)
+display
+  screen "Today"
+    number: today_count
+    number: to_confirm
+    number: earned_this_month
+    for each a in appointment where is_today sort time
+      row
+        text: a.time as strong
+        text: a.client + ", " + a.service
+        space
+        text: a.status as muted
+        if a.status is "Booked"
+          button: "Confirm" do a.status = "Confirmed"
+        else if a.status is "Confirmed"
+          button: "Finish" do a.status = "Done"
+    button: "New appointment" do open new appointment(date: today)
 
-screen "Calendar"
-  calendar: appointment(time, client) by date
-  sort: time
+  screen "Calendar"
+    calendar: appointment by date
+      show: time client
+      sort: time
 
-screen "All"
-  table: appointment(client, date, time, service, price, status)
-  search: client, phone
-  sort: date down
+  screen "All"
+    table: appointment
+      show: client date time service price status
+      search: client phone
+      sort: date down
+
+design
+  strong
+    weight: 700
+
+  muted
+    color: muted
 ```
 
 Always write the time with four digits, like `09:30`, so the order is right.
@@ -477,9 +560,10 @@ Always write the time with four digits, like `09:30`, so the order is right.
 This button leaves the message ready to paste into the conversation with the client:
 
 ```text
-action remind(a)
-  copy("Hi, " + a.client + "! Your appointment is today at " + a.time + ". Can I confirm it?")
-  show "Message copied"
+logic
+  action remind(a)
+    copy("Hi, " + a.client + "! Your appointment is today at " + a.time + ". Can I confirm it?")
+    show "Message copied"
 ```
 
 Put `button: "Remind" do remind(a)` next to the button to confirm.
@@ -535,18 +619,22 @@ Put `database` right under the name of the app, with your two values:
 app "My Tasks"
   database: firebase "your-project-id", "your-key"
 
-data task
-  title, due_date
-  done: no, yes
-  late = not done and due_date < today
+memory
+  list task
+    title
+    due_date
+    done: yes or no
+    late = not done and due_date < today
 
-total open = count(task where not done)
+  total open = count(task where not done)
 
-screen "Tasks"
-  number: open
-  table: task(title, due_date, done)
-  sort: due_date
-  highlight: late
+display
+  screen "Tasks"
+    number: open
+    table: task
+      show: title due_date done
+      sort: due_date
+      highlight: late
 ```
 
 Save. The app asks to use the internet and shows a sign in, which comes with rio. Create your account and use it. On another computer, open the same file and sign in with the same email.
@@ -586,56 +674,88 @@ To show what you do, one good page is enough. In this tutorial you make **a webs
 
 ## 1. Write the page
 
-A website has no `data`, only screens. This is the whole file. Change the texts and the phone to yours:
+A website has no `memory`, only screens and how they look. In `display` is what the page says, and in `design` its looks. The words after `as` tie one to the other. This is the whole file. Change the texts and the phone to yours:
 
 ```text
 app "Lia's Garden"
   language: en
   about: "Gardening for homes and balconies, with a free first visit."
 
-theme
-  accent: #2f7d4f
-  font: "Georgia, serif"
-  radius: 14
-  tabs: hidden
+display
+  screen "Home" as page
+    box as cover
+      text: "A garden that fits your home." as headline
+      text: "Design, planting and care, from the balcony to the yard." as lead
+      row as lower
+        link: "Write on WhatsApp" to "https://wa.me/15555550110" as call
+    grid as services
+      for each s in [{name: "Design", about: "A garden drawn for the light you have.", price: "from $90"}, {name: "Planting", about: "Soil, pots and plants, all in place.", price: "from $150"}, {name: "Monthly care", about: "Pruning, feeding and one visit a month.", price: "$45 a month"}]
+        box as roomy
+          subtitle: s.name
+          text: s.about
+          text: s.price as cost
+    subtitle: "Questions"
+    text: "Do you work in apartments? Yes, small balconies are our favorite."
+    text: "Is the visit paid? No, the first one is free."
 
-style cover
-  background: "linear-gradient(135deg, #1f5a38, #58a86f)"
-  color: white
-  padding: 64 40
-  radius: 22
-  phone_padding: 36 22
+design
+  app
+    accent: #2f7d4f
+    font: "Georgia, serif"
+    round: 14
+    tabs: hidden
 
-style call
-  background: white
-  color: #1f5a38
-  padding: 12 22
-  radius: 10
-  weight: 700
-  text_decoration: none
+  cover
+    background: "linear-gradient(135deg, #1f5a38, #58a86f)"
+    color: white
+    space_inside: 64 40
+    round: 22
+    phone
+      space_inside: 36 22
 
-screen "Home" with max_width: 980, margin: 0 auto, gap: 28
-  box as cover
-    text: "A garden that fits your home." with size: 42, weight: 700, line_height: 1.1, phone_size: 30
-    text: "Design, planting and care, from the balcony to the yard." with size: 18
-    row with margin_top: 12
-      link: "Write on WhatsApp" to "https://wa.me/15555550110" as call
-  grid with columns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16
-    for s in [{name: "Design", about: "A garden drawn for the light you have.", price: "from $90"}, {name: "Planting", about: "Soil, pots and plants, all in place.", price: "from $150"}, {name: "Monthly care", about: "Pruning, feeding and one visit a month.", price: "$45 a month"}]
-      box with padding: 22
-        subtitle: s.name
-        text: s.about
-        text: s.price with weight: 700, color: accent
-  subtitle: "Questions"
-  text: "Do you work in apartments? Yes, small balconies are our favorite."
-  text: "Is the visit paid? No, the first one is free."
+  call
+    background: white
+    color: #1f5a38
+    space_inside: 12 22
+    round: 10
+    weight: 700
+    text_decoration: none
+
+  page
+    max_width: 980
+    space_outside: 0 auto
+    gap: 28
+
+  headline
+    size: 42
+    weight: 700
+    line_height: 1.1
+    phone
+      size: 30
+
+  lead
+    size: 18
+
+  lower
+    space_outside_top: 12
+
+  services
+    columns: "repeat(auto-fit, minmax(230px, 1fr))"
+    gap: 16
+
+  roomy
+    space_inside: 22
+
+  cost
+    weight: 700
+    color: accent
 ```
 
 `about` is the text that search engines show under the name. In the WhatsApp link, use the country code and the number, digits only.
 
 ## 2. See it on a phone
 
-Make the window of rio narrow. What starts with `phone_`, like `phone_size: 30`, works only on small screens. The grid of services arranges itself.
+Make the window of rio narrow. What is inside `phone`, like `size: 30` in `headline`, works only on small screens. The grid of services arranges itself.
 
 ## 3. Export it for the web
 
@@ -668,41 +788,44 @@ Your app turned out well and someone asked for a copy. They don't need to instal
 
 ## 1. The app
 
-This calculator stores nothing. A `state` is what is on the screen, and the result changes as you type:
+This calculator stores nothing. A `temporary` is what is on the screen for now, a `formula` works something out, and the result changes as you type:
 
 ```text
 app "Right Price"
   currency: USD
 
-state material = "20"
-state hours = "3"
-state hourly_rate = "18"
-state profit = "20"
+memory
+  temporary material = "20"
+  temporary hours = "3"
+  temporary hourly_rate = "18"
+  temporary profit = "20"
 
-function cost()
-  return number(material) + number(hours) * number(hourly_rate)
+display
+  screen "Calculator"
+    title: "How much to charge?"
+    grid: 2
+      column
+        text: "Material"
+        field: material "20"
+      column
+        text: "Hours of work"
+        field: hours "3"
+      column
+        text: "Your hourly rate"
+        field: hourly_rate "18"
+      column
+        text: "Profit in %"
+        field: profit "20"
+    number: "Cost" money(cost())
+    number: "Charge" money(price())
+    button: "Copy the price" do copy(money(price()))
 
-function price()
-  return cost() * (1 + number(profit) / 100)
+logic
+  formula cost()
+    result number(material) + number(hours) * number(hourly_rate)
 
-screen "Calculator"
-  title: "How much to charge?"
-  grid: 2
-    column
-      text: "Material"
-      input: material, "20"
-    column
-      text: "Hours of work"
-      input: hours, "3"
-    column
-      text: "Your hourly rate"
-      input: hourly_rate, "18"
-    column
-      text: "Profit in %"
-      input: profit, "20"
-  number: "Cost", money(cost())
-  number: "Charge", money(price())
-  button: "Copy the price" do copy(money(price()))
+  formula price()
+    result cost() * (1 + number(profit) / 100)
 ```
 
 ## 2. Choose the icon

@@ -1,25 +1,30 @@
 app "To Do"
 
-data task
-  what, details
-  day: date
-  done: no, yes
-  late = not done and day < today
+memory
+  list task
+    what
+    details
+    day: date
+    done: yes or no
+    late = not done and day < today
 
-total left_today = count(task where not done and day <= today)
-total done_so_far = count(task where done)
+  total left_today = count(task where not done and day <= today)
+  total done_so_far = count(task where done)
 
-screen "Today"
-  number: left_today
-  number: done_so_far
-  table: task(what, done, day) where not done and day <= today
-  sort: day
-  highlight: late
+display
+  screen "Today"
+    number: left_today
+    number: done_so_far
+    table: task where not done and day <= today
+      show: what done day
+      sort: day
+      highlight: late
 
-screen "All"
-  table: task(what, done, day)
-  search: what, details
-  sort: day
+  screen "All"
+    table: task
+      show: what done day
+      search: what details
+      sort: day
 
-screen "Calendar"
-  calendar: task by day
+  screen "Calendar"
+    calendar: task by day

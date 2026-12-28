@@ -115,7 +115,7 @@ expr     = "if" expr "then" expr [ "else" expr ] | or
 or       = and { "or" and }
 and      = not { "and" not }
 not      = [ "not" ] compare
-compare  = add [ ( "<" | ">" | "<=" | ">=" | "==" | "!=" ) add
+compare  = add [ ( "<" | ">" | "<=" | ">=" | "is" [ "not" ] ) add
                | "in" ( "(" add { "," add } ")" | add ) ]
 add      = mul { ( "+" | "-" ) mul }
 mul      = postfix { ( "*" | "/" | "%" ) postfix }
@@ -124,13 +124,14 @@ full     = expr [ "where" expr ] [ "sort" name [ "down" ] ] [ "limit" add ]
 """
 
 BEFORE = '''
-data project
-  name
-  tasks
+memory
+  list project
+    name
+    tasks
 
-data task
-  title
-  done: no, yes
+  list task
+    title
+    done: yes or no
 '''
 TABLES = '''
 CREATE TABLE "project" (id INTEGER PRIMARY KEY AUTOINCREMENT, "name")
@@ -140,7 +141,7 @@ CREATE TABLE "task" (id INTEGER PRIMARY KEY AUTOINCREMENT, "title", "done", "_pr
 ALTER TABLE "task" ADD COLUMN "due_date"
 '''
 BUTTON = '''
-for t in task where not done
+for each t in task where not done
   row
     text: t.title
     button: "Done" do finish(t)

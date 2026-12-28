@@ -1,29 +1,40 @@
 app "Orders"
 
-data order
-  client, phone, pickup_date, details, items
-  status: New, Making, Ready, Delivered
-  paid: no, yes
-  value = sum(items.subtotal)
-  late = status != Delivered and pickup_date < today
+memory
+  list order
+    client
+    phone
+    pickup_date
+    details
+    items
+    status: "New" "Making" "Ready" "Delivered"
+    paid: yes or no
+    value = sum(items.subtotal)
+    late = status is not "Delivered" and pickup_date < today
 
-data item
-  product, quantity, price
-  subtotal = quantity * price
+  list item
+    product
+    quantity
+    price
+    subtotal = quantity * price
 
-total open_orders = count(order where status != Delivered)
-total to_receive = sum(order.value where not paid)
+  total open_orders = count(order where status is not "Delivered")
+  total to_receive = sum(order.value where not paid)
 
-screen "Orders"
-  number: open_orders
-  number: to_receive
-  board: order(client, pickup_date, value) by status
+display
+  screen "Orders"
+    number: open_orders
+    number: to_receive
+    board: order by status
+      show: client pickup_date value
 
-screen "Calendar"
-  calendar: order(client, value) by pickup_date
+  screen "Calendar"
+    calendar: order by pickup_date
+      show: client value
 
-screen "All"
-  table: order(client, paid, pickup_date, value, status)
-  search: client, phone
-  sort: pickup_date down
-  highlight: late
+  screen "All"
+    table: order
+      show: client paid pickup_date value status
+      search: client phone
+      sort: pickup_date down
+      highlight: late

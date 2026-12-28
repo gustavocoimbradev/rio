@@ -2,7 +2,7 @@
   "name": "rio",
   "displayName": "rio",
   "description": "Colors, snippets and indentation for rio, the small language for personal apps.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "gustavocoimbradev",
   "license": "MIT",
   "icon": "images/icon.png",

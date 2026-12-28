@@ -248,9 +248,77 @@ async function use(act, button) {
 /** Whether the app itself says the room between the parts. */
 const gapped = css => css?.some(([n]) => /^(gap|row_gap|display|direction|flex_direction)$/.test(n));
 
+/** Texts in Markdown: headings, lists, tables, code, links, bold and italic. Everything in them is only text, never HTML. */
+const markdown = (() => {
+  const INLINE = /`([^`]+)`|\[((?:[^\]`]|`[^`]*`)+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\*([^*\s](?:[^*]*[^*\s])?)\*/;
+  function link(text, to) {
+    const at = S.screens?.findIndex(s => s.name === to) ?? -1, inside = to.startsWith("#");
+    if (at < 0 && !inside && !/^(https?|mailto|tel):/.test(to)) return el("span", {}, ...inline(text));
+    const out = window.web?.away?.(to);
+    return el("a", { href: inside ? to : (at < 0 ? out : window.web?.at?.(at)) ?? "#", onclick: e => {
+      e.stopPropagation();
+      if (e.ctrlKey || e.metaKey || e.shiftKey || out) return;
+      if (inside && window.rioSite) return;
+      e.preventDefault();
+      if (inside) document.getElementById(to.slice(1))?.scrollIntoView({ behavior: "smooth" });
+      else if (at < 0) call("/api/visit", { url: to });
+      else goTo(at);
+    } }, ...inline(text));
+  }
+  function inline(text) {
+    const out = [];
+    for (let m; (m = text.match(INLINE)); text = text.slice(m.index + m[0].length)) {
+      if (m.index) out.push(text.slice(0, m.index));
+      out.push(m[1] != null ? el("code", {}, m[1]) : m[2] != null ? link(m[2], m[3]) : m[4] != null ? el("strong", {}, ...inline(m[4])) : el("em", {}, ...inline(m[5])));
+    }
+    return text ? [...out, text] : out;
+  }
+  const name = text => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  const cells = l => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim().replaceAll("\\|", "|"));
+  return text => {
+    const out = [], lines = text.split("\n"), used = new Set();
+    const START = /^\s*(```|#{1,4} |\||- |\d+\. |> |---+\s*$)/;
+    for (let i = 0; i < lines.length;) {
+      const l = lines[i].trim(), take = rule => { const all = []; while (i < lines.length && rule.test(lines[i])) all.push(lines[i++]); return all; };
+      if (!l) i++;
+      else if (l.startsWith("```")) {
+        const code = [];
+        for (i++; i < lines.length && !lines[i].trim().startsWith("```"); i++) code.push(lines[i]);
+        i++;
+        const painted = l === "```rio" ? paintCode(code.join("\n")).flatMap((p, k) => k ? ["\n", ...p] : p) : [code.join("\n")];
+        out.push(el("pre", {}, el("code", {}, ...painted)));
+      } else if (/^#{1,4} /.test(l)) {
+        const [, marks, said] = l.match(/^(#+) (.+)/), kids = inline(said), e = el(`h${marks.length}`, {}, ...kids);
+        const id = name(e.textContent);
+        if (id && !used.has(id)) { used.add(id); e.id = id; }
+        out.push(e);
+        i++;
+      } else if (l.startsWith("|")) {
+        const rows = take(/^\s*\|/).map(cells), ruled = rows[1]?.every(c => /^:?-+:?$/.test(c));
+        const head = ruled && rows[0].some(Boolean) ? [el("thead", {}, el("tr", {}, ...rows[0].map(c => el("th", {}, ...inline(c)))))] : [];
+        out.push(el("div", { class: "p-lines" }, el("table", {}, ...head, el("tbody", {}, ...rows.slice(ruled ? 2 : 0).map(r => el("tr", {}, ...r.map(c => el("td", {}, ...inline(c)))))))));
+      } else if (/^- /.test(l)) out.push(el("ul", {}, ...take(/^\s*- /).map(x => el("li", {}, ...inline(x.replace(/^\s*- /, ""))))));
+      else if (/^\d+\. /.test(l)) out.push(el("ol", {}, ...take(/^\s*\d+\. /).map(x => el("li", {}, ...inline(x.replace(/^\s*\d+\. /, ""))))));
+      else if (l.startsWith("> ")) out.push(el("blockquote", {}, ...inline(take(/^\s*> /).map(x => x.trim().slice(2)).join(" "))));
+      else if (/^---+$/.test(l)) { out.push(el("hr", {})); i++; }
+      else {
+        const all = [lines[i++].trim()];
+        while (i < lines.length && lines[i].trim() && !START.test(lines[i])) all.push(lines[i++].trim());
+        out.push(el("p", {}, ...inline(all.join(" "))));
+      }
+    }
+    return out;
+  };
+})();
+
 const parts = {
   text(n) {
     if (n.tag === "code") return el("pre", { class: "p-code" }, n.text);
+    if (n.tag === "markdown") {
+      const e = el("div", { class: "p-markdown" }, ...markdown(n.text));
+      e._sig = `markdown${n.text}`;
+      return e;
+    }
     return el({ title: "h1", subtitle: "h2" }[n.tag] ?? "p", { class: `p-${n.tag}` }, n.text);
   },
   media(n) {

@@ -165,7 +165,7 @@ mod tests {
 
     #[test]
     fn the_app_and_the_disk_image_are_after_the_program() {
-        let app = Bundle { id: "a-1".into(), source: "app \"My \\ App\"\n\nscreen \"A\"\n  text: \"a\"\n".into(), assets: Default::default(), icon: Some(vec![7; 300_000]) };
+        let app = Bundle { id: "a-1".into(), source: "app \"My \\ App\"\n\ndisplay\n  screen \"A\"\n    text: \"a\"\n".into(), assets: Default::default(), icon: Some(vec![7; 300_000]) };
         let made = build(program(), &app).unwrap();
         assert_eq!((&made[8..11], &made[192..196]), (MARK, &b"hsqs"[..]));
         assert_eq!(end_of(&made), Some(192));

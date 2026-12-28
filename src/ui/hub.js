@@ -6,7 +6,7 @@ const when = date => {
   return days < 1 ? t("today") : days < 2 ? t("yesterday") : days < 30 ? t("{} days ago", days) : new Date(date).toLocaleDateString(tongue.locale);
 };
 /** Leaving the app that is open, unless there is code that would be lost. */
-const leaving = async () => !editor.dirty() || await ask(t("The code has changes that aren't saved. Leave without saving?"), t("Leave"));
+const leaving = () => saved(t("The code has changes that aren't saved."), t("Save and leave"), t("Leave without saving"));
 async function move(path, body) {
   try {
     await send(path, body);
@@ -46,20 +46,79 @@ function hub() {
   main.className = "hub";
   document.body.classList.toggle("installing", !!S.install);
   if (S.install) return setup(main);
-  const recent = p => el("div", { class: "hub-row" },
-    el("button", { class: "hub-item", disabled: p.missing, onclick: () => move("/api/hub/open", { file: p.file }) },
-      el("b", {}, p.name), el("span", {}, p.missing ? t("This file isn't there anymore") : p.file), el("small", {}, when(p.used))),
-    el("button", { class: "hub-forget", "aria-label": t("Remove {} from this list", p.name), title: t("Remove from this list"),
+  main.classList.toggle("empty", !S.recent.length);
+  const actions = small => el("div", { class: small ? "hub-tools" : "hub-actions" },
+    el("button", { class: "first", onclick: newProject }, el("b", {}, t("New project")), !small && el("span", {}, t("Start with an empty app"))),
+    native && el("button", { onclick: openProject }, el("b", {}, t("Open a project")), !small && el("span", {}, t("Choose a .rio file on this computer"))));
+  const foot = el("p", { class: "hub-foot" }, `rio ${S.version}`, S.folder && ` · ${t("New projects are kept in {}", S.folder)}`);
+  if (!S.recent.length) {
+    return main.replaceChildren(el("div", { class: "hub-box" },
+      el("div", { class: "hub-head" }, el("h1", {}, LOGO("rio")), SLOGAN(),
+        el("p", {}, t("Make your own apps. They run on your computer, and your data stays here."))),
+      actions(false), foot));
+  }
+  const grid = el("div", { class: "hub-grid" });
+  const none = el("p", { class: "hub-none", role: "status" });
+  const draw = () => {
+    const asked = shelf.search.trim().toLowerCase();
+    const list = S.recent.filter(p => `${p.name} ${p.file}`.toLowerCase().includes(asked));
+    if (shelf.order === "name") list.sort((a, b) => a.name.localeCompare(b.name));
+    grid.replaceChildren(...list.map(project));
+    none.textContent = list.length ? "" : t("No project with this name.");
+  };
+  const order = el("select", { "aria-label": t("Order"), onchange: () => { shelf.order = order.value; draw(); } },
+    el("option", { value: "used" }, t("Last opened")), el("option", { value: "name" }, t("Name")));
+  order.value = shelf.order;
+  main.replaceChildren(el("div", { class: "hub-shelf" },
+    el("div", { class: "hub-top" }, LOGO(), el("div", {}, el("h1", {}, t("Your projects")),
+      el("p", {}, S.recent.length === 1 ? t("1 project on this computer") : t("{} projects on this computer", S.recent.length))), actions(true)),
+    S.recent.length > 1 && el("div", { class: "hub-find" },
+      el("input", { type: "search", value: shelf.search, placeholder: t("Search projects"), "aria-label": t("Search projects"), oninput: e => { shelf.search = e.target.value; draw(); } }), order),
+    grid, none, foot));
+  draw();
+}
+/** What was searched and the order, kept while the page is drawn again. */
+const shelf = { search: "", order: "used" };
+
+function project(p) {
+  const s = p.sketch;
+  // The end of the path says more than its start, which is the same for every project.
+  const folders = p.file.split(/[\\/]/).slice(0, -1);
+  const folder = folders.slice(-2).join(p.file.includes("\\") ? "\\" : "/");
+  return el("div", { class: `hub-card${p.missing ? " missing" : ""}` },
+    el("button", { class: "hub-open", disabled: p.missing, title: p.file, onclick: () => move("/api/hub/open", { file: p.file }) },
+      sketch(p),
+      el("b", {}, p.name),
+      el("span", {}, p.missing ? t("This file isn't there anymore") : folder),
+      el("small", {}, [s && (s.screens === 1 ? t("1 screen") : t("{} screens", s.screens)), when(p.used)].filter(Boolean).join(" · "))),
+    el("button", { class: "hub-forget", "aria-label": t("Remove {} from this list", p.name), title: t("Remove from this list. The file stays where it is."),
       onclick: async () => { try { await send("/api/hub/forget", { file: p.file }); call("/api/state"); } catch (e) { complain(trouble(e)); } } }, "×"));
-  main.replaceChildren(el("div", { class: "hub-box" },
-    el("div", { class: "hub-head" }, el("h1", {}, LOGO("rio")), SLOGAN(),
-      el("p", {}, t("Make your own apps. They run on your computer, and your data stays here."))),
-    el("div", { class: "hub-actions" },
-      el("button", { class: "first", onclick: newProject }, el("b", {}, t("New project")), el("span", {}, t("Start with an empty app"))),
-      native && el("button", { onclick: openProject }, el("b", {}, t("Open a project")), el("span", {}, t("Choose a .rio file on this computer")))),
-    S.recent.length > 0 && el("h2", {}, t("Recent")),
-    ...S.recent.map(recent),
-    el("p", { class: "hub-foot" }, `rio ${S.version}`, S.folder && ` · ${t("New projects are kept in {}", S.folder)}`)));
+}
+/** The first screen of an app, drawn small with its own colors. */
+function sketch({ name, sketch: s }) {
+  const box = el("div", { class: "sketch", "aria-hidden": "true" });
+  if (s?.accent) box.style.setProperty("--tint", s.accent);
+  if (s?.background) {
+    box.style.setProperty("--paper", s.background);
+    const [r, g, b] = (s.background.length < 7 ? [1, 2, 3].map(i => s.background[i] + s.background[i]) : [1, 3, 5].map(i => s.background.slice(i, i + 2))).map(x => parseInt(x, 16));
+    box.style.setProperty("--pencil", r * .3 + g * .59 + b * .11 < 128 ? "#fff" : "#1b1a18");
+  }
+  if (!s?.parts.length) {
+    box.classList.add("letter");
+    box.append([...name.trim()][0]?.toUpperCase() ?? "?");
+    return box;
+  }
+  const bits = n => Array.from({ length: n }, () => el("i"));
+  const inside = { table: 9, cards: 3, board: 3, calendar: 14, chart: 4 };
+  // Numbers, buttons and images in a row share it, as in the app.
+  let row = null;
+  for (const [i, kind] of s.parts.entries()) {
+    const part = el("div", { class: `s-${kind}` }, ...bits(inside[kind] ?? 0));
+    if (!/number|button|image|chart/.test(kind)) { box.append(part); row = null; continue; }
+    if (!row || s.parts[i - 1] !== kind || row.children.length === 3) box.append(row = el("div", { class: "s-row" }));
+    row.append(part);
+  }
+  return box;
 }
 
 const SVG = (tag, props, ...kids) => {

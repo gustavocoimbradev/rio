@@ -1,12 +1,13 @@
 //! What rio shows when it opens without an app: the projects on this computer and how to start one.
 //! It is also where rio installs itself.
 
-use crate::words::t;
 use crate::home;
+use crate::lang::{App, Expr, Node, Setting, Shape, Style, What};
+use crate::words::t;
 use serde_json::{json, Value as Json};
 use std::path::{Path, PathBuf};
 
-const KEPT: usize = 12;
+const KEPT: usize = 300;
 
 fn list() -> Result<PathBuf, String> {
     Ok(home::folder()?.join("recent.json"))
@@ -36,15 +37,90 @@ fn write(all: &[Json]) {
     }
 }
 
-/// The apps opened lately, the newest first.
-pub fn recent() -> Vec<Json> {
-    read()
-        .into_iter()
-        .map(|mut p| {
-            p["missing"] = json!(!Path::new(p["file"].as_str().unwrap_or("")).is_file());
-            p
-        })
-        .collect()
+/// The projects on this computer: the ones opened before, the newest first, and the others in the folder of projects.
+fn all() -> Vec<Json> {
+    let mut all = read();
+    let folder = projects().ok().and_then(|d| std::fs::read_dir(d).ok());
+    for f in folder.into_iter().flatten().flatten().take(1000) {
+        let path = f.path();
+        if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("rio")) || !path.is_file() {
+            continue;
+        }
+        let file = plain(&path);
+        if all.iter().any(|p| same(p["file"].as_str().unwrap_or(""), &file)) {
+            continue;
+        }
+        let changed = f.metadata().and_then(|m| m.modified()).map(chrono::DateTime::<chrono::Utc>::from).unwrap_or_default();
+        let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        all.push(json!({ "file": file, "name": name, "used": changed.to_rfc3339() }));
+    }
+    all.retain(|p| p["hidden"] != true);
+    let used = |p: &Json| p["used"].as_str().and_then(|d| chrono::DateTime::parse_from_rfc3339(d).ok());
+    all.sort_by_key(|p| std::cmp::Reverse(used(p)));
+    all
+}
+
+/// What the first page shows of each project.
+fn recent() -> Vec<Json> {
+    let mut all = all();
+    for (i, p) in all.iter_mut().enumerate() {
+        let file = PathBuf::from(p["file"].as_str().unwrap_or(""));
+        let size = std::fs::metadata(&file).ok().filter(|m| m.is_file()).map(|m| m.len());
+        p["missing"] = json!(size.is_none());
+        // Reading is quick, but the page can't wait for hundreds of them.
+        if i >= 80 || size.is_none_or(|s| s > 1_000_000) {
+            continue;
+        }
+        if let Some(app) = std::fs::read_to_string(&file).ok().and_then(|source| crate::lang::parse(&source).ok()) {
+            p["name"] = json!(app.name);
+            p["sketch"] = sketch(&app);
+        }
+    }
+    all
+}
+
+/// Enough of an app to draw it small: its colors and what its first screen has.
+fn sketch(app: &App) -> Json {
+    fn walk(nodes: &[Node], styles: &[(String, Vec<Setting>)], out: &mut Vec<&'static str>) {
+        for n in nodes {
+            match &n.what {
+                What::Text(kind, _) => {
+                    let large = |s: &Setting| matches!(s, Setting::Is(n, Expr::Num(x)) if n == "size" && *x >= 26.0);
+                    let large = n.look.0.iter().any(|(style, _)| match style {
+                        Style::Named(n) => styles.iter().find(|s| s.0 == *n).is_some_and(|s| s.1.iter().any(large)),
+                        Style::Made(inside) => inside.iter().any(large),
+                    });
+                    out.push(if large || matches!(*kind, "title" | "subtitle") { "title" } else { "text" });
+                }
+                What::Media(..) => out.push("image"),
+                What::Button(_) => out.push("button"),
+                What::Input { .. } | What::FormNew(_) | What::FormOf(_) => out.push("field"),
+                What::Number(..) => out.push("number"),
+                What::Chart { .. } => out.push("chart"),
+                What::Records(v) => out.push(match v.shape {
+                    Shape::Table => "table",
+                    Shape::Cards => "cards",
+                    Shape::Board { .. } => "board",
+                    Shape::Calendar { .. } => "calendar",
+                }),
+                What::Rows { cards, .. } => out.push(if *cards { "cards" } else { "table" }),
+                What::If(branches, _) => branches.iter().take(1).for_each(|b| walk(&b.1, styles, out)),
+                What::Dialog(..) => {}
+                _ => walk(&n.under, styles, out),
+            }
+        }
+    }
+    let mut parts = Vec::new();
+    let shown = || app.screens.iter().filter(|s| !s.hidden);
+    if let Some(first) = shown().next() {
+        walk(&first.nodes, &app.styles, &mut parts);
+    }
+    parts.truncate(12);
+    let color = |name: &str| app.theme.iter().find(|(n, _)| n == name).and_then(|(_, e)| match e {
+        Expr::Text(t) if t.starts_with('#') => Some(t.clone()),
+        _ => None,
+    });
+    json!({ "screens": shown().count(), "parts": parts, "accent": color("accent"), "background": color("background") })
 }
 
 pub fn remember(file: &Path, name: &str) {
@@ -56,13 +132,18 @@ pub fn remember(file: &Path, name: &str) {
 }
 
 pub fn forget(file: &str) {
-    let all: Vec<Json> = read().into_iter().filter(|p| !same(p["file"].as_str().unwrap_or(""), file)).collect();
+    let mut all: Vec<Json> = read().into_iter().filter(|p| !same(p["file"].as_str().unwrap_or(""), file)).collect();
+    // One in the folder of projects would come back by itself.
+    let inside = projects().is_ok_and(|d| Path::new(file).parent().is_some_and(|p| same(&plain(p), &plain(&d))));
+    if inside && Path::new(file).is_file() {
+        all.push(json!({ "file": file, "name": "", "hidden": true }));
+    }
     write(&all);
 }
 
 /// Only what rio itself listed can be opened by its name: the page never chooses a file freely.
 pub fn known(file: &str) -> Option<PathBuf> {
-    read().iter().find(|p| same(p["file"].as_str().unwrap_or(""), file)).map(|_| PathBuf::from(file))
+    all().iter().find(|p| same(p["file"].as_str().unwrap_or(""), file)).map(|_| PathBuf::from(file))
 }
 
 #[cfg(windows)]
@@ -111,7 +192,7 @@ fn file_name(name: &str) -> String {
 /// The code a new project starts with.
 pub fn template(name: &str) -> String {
     let name = name.replace(['"', '\\'], "'");
-    format!("app \"{name}\"\n\nscreen \"{}\"\n  title: \"{}\"\n", t("Home"), t("rio, lovely as ever"))
+    format!("app \"{name}\"\n\ndisplay\n  screen \"{}\"\n    title: \"{}\"\n", t("Home"), t("rio, lovely as ever"))
 }
 
 /// Creates the file of a new project, never over one that exists.

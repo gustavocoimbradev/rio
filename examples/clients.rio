@@ -1,21 +1,28 @@
 app "My Clients"
 
-data client
-  name, phone, value, notes
-  stage: Lead, Talking, Won, Lost
-  open = stage in (Lead, Talking)
-  forgotten = last(notes.date) < today - 14 days
+memory
+  list client
+    name
+    phone
+    value
+    notes
+    stage: "Lead" "Talking" "Won" "Lost"
+    open = stage in ("Lead", "Talking")
+    forgotten = last(notes.date) < today - 14 days
 
-data note
-  text, date
+  list note
+    text
+    date
 
-total forecast = sum(client.value where open)
+  total forecast = sum(client.value where open)
 
-screen "Pipeline"
-  number: forecast
-  board: client by stage
+display
+  screen "Pipeline"
+    number: forecast
+    board: client by stage
 
-screen "Clients"
-  table: client(name, phone, stage)
-  search: name
-  highlight: forgotten
+  screen "Clients"
+    table: client
+      show: name phone stage
+      search: name
+      highlight: forgotten

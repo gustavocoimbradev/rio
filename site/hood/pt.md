@@ -4,7 +4,7 @@ rio é uma linguagem interpretada e declarativa. Esta página é o README técni
 
 | | |
 |---|---|
-| Paradigma | Declarativo, com blocos imperativos em `action` e `function` |
+| Paradigma | Declarativo, com blocos imperativos em `action` e `formula` |
 | Execução | Interpretada, percorrendo a árvore. Sem compilação e sem bytecode |
 | Tipos | Inferidos pelos nomes na leitura do arquivo, conferidos durante a execução |
 | Escrita em | Rust. A interface é JavaScript e CSS puros |
@@ -33,7 +33,7 @@ Daí em diante, um interpretador percorre essa árvore cada vez que precisa da r
 | Quando | O que aparece | Onde |
 |---|---|---|
 | O arquivo abre | A árvore do app | Só na memória |
-| Ele roda pela primeira vez | Um banco de dados, com uma tabela para cada `data`, e a chave dele | Na pasta de dados do seu usuário |
+| Ele roda pela primeira vez | Um banco de dados, com uma tabela para cada `list`, e a chave dele | Na pasta de dados do seu usuário |
 | Uma tela é desenhada | Um JSON que descreve a tela e vira HTML e CSS | Na janela |
 | Você exporta para Windows | Um `.exe`: rio com o seu código no final | Onde você escolher |
 | Você exporta para Linux | Um `.AppImage`, feito do mesmo jeito | Onde você escolher |
@@ -85,7 +85,7 @@ Comparações não se encadeiam, então `a < b < c` é um erro, e não uma surpr
 
 Uma segunda passada dá um tipo a cada campo. O tipo explícito vence. Sem ele, quem decide é a última palavra do nome, em inglês ou português: `due_date` e `data_vencimento` são datas.
 
-Um nome que é o plural de outro `data` vira uma relação. `tasks` em um projeto é uma lista de `task`, inclusive com plurais irregulares.
+Um nome que é o plural de outra `list` vira uma relação. `tasks` em um projeto é uma lista de `task`, inclusive com plurais irregulares.
 
 @source src/lang.rs fn kind_from_name(
 @source src/lang.rs fn is_plural(
@@ -115,7 +115,7 @@ Não há virtual DOM. A tela nova é montada e comparada com a que está na jane
 
 ## O banco de dados
 
-Cada app tem um arquivo SQLite. Os blocos `data` são comparados com as tabelas que existem, e só o que falta é criado. Antes de alterar uma tabela, rio copia o arquivo.
+Cada app tem um arquivo SQLite. As listas são comparadas com as tabelas que existem, e só o que falta é criado. Antes de alterar uma tabela, rio copia o arquivo.
 
 As colunas não têm tipo, porque o tipo pertence ao código e pode mudar. Um campo retirado do código deixa a coluna intacta. Uma relação é uma coluna com o nome do dono, como `_project`.
 

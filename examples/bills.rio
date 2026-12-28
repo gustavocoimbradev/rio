@@ -1,30 +1,38 @@
 app "Bills"
 
-data bill
-  name, amount, due_date, notes
-  category: Home, Subscription, Card, Tax, Other
-  paid: no, yes
-  late = not paid and due_date < today
-  soon = not paid and due_date >= today and due_date <= today + 7 days
+memory
+  list bill
+    name
+    amount
+    due_date
+    notes
+    category: "Home" "Subscription" "Card" "Tax" "Other"
+    paid: yes or no
+    late = not paid and due_date < today
+    soon = not paid and due_date >= today and due_date <= today + 7 days
 
-total to_pay = sum(bill.amount where not paid)
-total late_bills = count(bill where late)
-total next_7_days = sum(bill.amount where soon)
+  total to_pay = sum(bill.amount where not paid)
+  total late_bills = count(bill where late)
+  total next_7_days = sum(bill.amount where soon)
 
-screen "To pay"
-  number: to_pay
-  number: next_7_days
-  number: late_bills
-  table: bill(name, paid, amount, due_date) where not paid
-  sort: due_date
-  highlight: late, soon
+display
+  screen "To pay"
+    number: to_pay
+    number: next_7_days
+    number: late_bills
+    table: bill where not paid
+      show: name paid amount due_date
+      sort: due_date
+      highlight: late soon
 
-screen "Calendar"
-  calendar: bill(name, amount) by due_date
+  screen "Calendar"
+    calendar: bill by due_date
+      show: name amount
 
-screen "All"
-  chart: sum(bill.amount) by category
-  chart: sum(bill.amount) by month(due_date)
-  table: bill(name, paid, amount, category, due_date)
-  search: name
-  sort: due_date down
+  screen "All"
+    chart: sum(bill.amount) by category
+    chart: sum(bill.amount) by month(due_date)
+    table: bill
+      show: name paid amount category due_date
+      search: name
+      sort: due_date down

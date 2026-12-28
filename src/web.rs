@@ -8,7 +8,7 @@ use crate::lang::{App, Expr, Node, What};
 use base64::Engine;
 use serde_json::{json, Value as Json};
 
-pub const DATA: &str = "An app for the web can't keep records with \"data\": each visitor would only see their own, and lose them. Keep them online with Firebase, in a line under app: database: firebase \"my-project\", \"AIza...\"";
+pub const DATA: &str = "An app for the web can't keep records with \"list\": each visitor would only see their own, and lose them. Keep them online with Firebase, in a line under app: database: firebase \"my-project\", \"AIza...\"";
 pub const SECRETS: &str = "An app for the web can't have \"secrets\": anyone who opens the page could read them. Firebase works with a public key, which can stay in the code.";
 pub const ROUTES: &str = "An app for the web can't have an API of its own, because there is no program running to answer. Take out \"api\" and the routes.";
 
@@ -35,6 +35,7 @@ fn safe(text: &str) -> String {
 fn words(nodes: &[Node], out: &mut Vec<(&'static str, String)>) {
     for n in nodes {
         match &n.what {
+            What::Text("markdown", Expr::Text(t)) => out.extend(plain(t)),
             What::Text(tag, Expr::Text(t)) if !t.trim().is_empty() => {
                 out.push((match *tag { "title" => "h1", "subtitle" => "h2", _ => "p" }, t.clone()));
             }
@@ -46,6 +47,33 @@ fn words(nodes: &[Node], out: &mut Vec<(&'static str, String)>) {
         }
         words(&n.under, out);
     }
+}
+
+/// A text in Markdown without its marks: the headings, and each line of the rest. Code stays out.
+fn plain(text: &str) -> Vec<(&'static str, String)> {
+    let mut code = false;
+    let mut out = Vec::new();
+    for l in text.lines().map(str::trim) {
+        if l.starts_with("```") {
+            code = !code;
+            continue;
+        }
+        let words = l.trim_start_matches(['#', '|', '-', ' ']);
+        if code || words.is_empty() {
+            continue;
+        }
+        let mut said = String::new();
+        let mut rest = words;
+        // A link leaves only its text.
+        while let Some((before, after)) = rest.split_once("](") {
+            said.push_str(&before.replacen('[', "", 1));
+            rest = after.split_once(')').map_or("", |x| x.1);
+        }
+        said.push_str(rest);
+        let tag = match l.len() - l.trim_start_matches('#').len() { 1 => "h1", 0 => "p", _ => "h2" };
+        out.push((tag, said.replace("**", "").replace('`', "")));
+    }
+    out
 }
 
 /// The name of a screen as an address.
@@ -309,7 +337,7 @@ mod tests {
 
     #[test]
     fn a_page_has_everything_and_nothing_escapes_from_its_place() {
-        let code = "app \"A & B %APP%\"\n\nscreen \"Home\"\n  title: \"</script><b>\"\n  box\n    text: \"This is long enough to say what it is about.\"\n";
+        let code = "app \"A & B %APP%\"\n\ndisplay\n  screen \"Home\"\n    title: \"</script><b>\"\n    box\n      text: \"This is long enough to say what it is about.\"\n";
         let page = build(PAGE, &parse(code).unwrap(), code, &json!({ "a.png": "data:x" }), "data:image/png;base64,AA", "en").unwrap();
         assert!(page.contains("<title>A &amp; B %APP%</title>") && page.contains("content=\"This is long enough to say what it is about.\""));
         assert!(page.contains("<h1>&lt;/script&gt;&lt;b&gt;</h1><p>This is"));
@@ -319,9 +347,15 @@ mod tests {
     }
 
     #[test]
+    fn markdown_is_read_without_its_marks() {
+        let said = plain("# Hello\n\nSee [the **docs**](https://a.b/c) and `code`.\n\n```\nhidden\n```\n- one\n");
+        assert_eq!(said, [("h1", "Hello".to_string()), ("p", "See the docs and code.".into()), ("p", "one".into())]);
+    }
+
+    #[test]
     fn each_screen_is_a_page_with_its_address() {
         let page = "<html lang=\"%LANGUAGE%\"><meta content=\"script-src 'unsafe-inline'; style-src 'x'\">%HEAD%<style>a{}</style><main>%BODY%</main><script type=\"application/json\" id=\"rio-app\">%APP%</script><script type=\"text/plain\" id=\"rio-engine\">ENGINE</script><script>go()</script></html>";
-        let code = "app \"Shop\"\n\nstate on = no\n\nscreen \"Início\"\n  title: \"Hi %BODY%\"\n\nscreen \"Preços & Planos\"\n  title: \"</main>\"\n\nscreen \"precos planos\"\n  title: \"b\"\n\nscreen \"Mine\" when on\n  title: \"private words\"\n";
+        let code = "app \"Shop\"\n\nmemory\n  temporary on = no\n\ndisplay\n  screen \"Início\"\n    title: \"Hi %BODY%\"\n\n  screen \"Preços & Planos\"\n    title: \"</main>\"\n\n  screen \"precos planos\"\n    title: \"b\"\n\n  screen \"Mine\" when on\n    title: \"private words\"\n";
         let files = files(page, &parse(code).unwrap(), code, &[("a.png".into(), "image/png".into(), vec![1])], ("image/png", b"i"), "pt").unwrap();
         let names: Vec<&str> = files.iter().map(|f| f.0.as_str()).collect();
         assert_eq!(names, ["index.html", "precos-planos/index.html", "precos-planos-2/index.html", "mine/index.html", "rio.js", "rio.css", "icon.png", "pictures/a.png"]);
@@ -339,7 +373,7 @@ mod tests {
     #[test]
     fn each_language_has_its_pages_and_they_know_each_other() {
         let page = "<html lang=\"%LANGUAGE%\"><meta content=\"script-src 'unsafe-inline'\">%HEAD%<style></style><main>%BODY%</main><script type=\"application/json\" id=\"rio-app\">%APP%</script><script type=\"text/plain\" id=\"rio-engine\">E</script><script>go()</script></html>";
-        let code = "app \"Shop\"\n  language: en\n  site: \"https://a.co/shop\"\n  picture: \"card.png\"\n\nwords pt\n  \"Prices\": \"Preços\"\n  \"Fair\": \"Justo\"\n\nscreen \"Home\"\n  about: \"Things to buy\"\n  link: \"Prices\"\n\nscreen \"Prices\"\n  title: \"Fair\"\n";
+        let code = "app \"Shop\"\n  language: en\n  site: \"https://a.co/shop\"\n  picture: \"card.png\"\n\ndisplay\n  screen \"Home\"\n    about: \"Things to buy\"\n    link: \"Prices\"\n\n  screen \"Prices\"\n    title: \"Fair\"\n\nwords pt\n  \"Prices\": \"Preços\"\n  \"Fair\": \"Justo\"\n";
         let app = parse(code).unwrap();
         assert!(app.assets.contains("card.png"));
         let files = files(page, &app, code, &[], ("image/png", b"i"), "es").unwrap();
@@ -354,9 +388,9 @@ mod tests {
     #[test]
     fn what_only_works_in_a_computer_is_refused_with_the_reason() {
         let no = |code: &str| build(PAGE, &parse(code).unwrap(), code, &json!({}), "", "en").unwrap_err();
-        assert_eq!(no("app \"A\"\n\ndata note\n  title\n\nscreen \"Home\"\n  table: note\n"), DATA);
-        assert_eq!(no("app \"A\"\n  secrets: my_key\n\nscreen \"Home\"\n  title: \"A\"\n"), SECRETS);
-        assert_eq!(no("app \"A\"\n  api: 8080\n\nroute GET /a\n  return 1\n\nscreen \"Home\"\n  title: \"A\"\n"), ROUTES);
-        assert!(build("nothing", &parse("app \"A\"\n\nscreen \"Home\"\n  title: \"A\"\n").unwrap(), "", &json!({}), "", "en").is_err());
+        assert_eq!(no("app \"A\"\n\nmemory\n  list note\n    title\n\ndisplay\n  screen \"Home\"\n    table: note\n"), DATA);
+        assert_eq!(no("app \"A\"\n  secrets: my_key\n\ndisplay\n  screen \"Home\"\n    title: \"A\"\n"), SECRETS);
+        assert_eq!(no("app \"A\"\n  api: 8080\n\ndisplay\n  screen \"Home\"\n    title: \"A\"\n\nlogic\n  route GET /a\n    result 1\n"), ROUTES);
+        assert!(build("nothing", &parse("app \"A\"\n\ndisplay\n  screen \"Home\"\n    title: \"A\"\n").unwrap(), "", &json!({}), "", "en").is_err());
     }
 }

@@ -97,16 +97,26 @@ function present(d) {
   d.scrollTop = 0;
   (d.querySelector("input, select, textarea") ?? d.querySelector(".main-button") ?? d).focus({ preventScroll: true });
 }
-function ask(text, yes, no = t("Cancel")) {
+function ask(text, yes, no = t("Cancel"), other) {
   return new Promise(done => {
     const d = $("ask");
     let answer = false;
     d.replaceChildren(cross(() => d.close()), el("p", {}, text), el("div", { class: "actions" },
       el("button", { class: "plain", onclick: () => d.close() }, no),
+      other && el("button", { class: "plain", onclick: () => { answer = "other"; d.close(); } }, other),
       el("button", { class: "main-button", onclick: () => { answer = true; d.close(); } }, yes)));
     d.onclose = () => done(answer);
     present(d);
   });
+}
+/** Whether to go on when the code has changes that aren't saved: they can be saved first, left behind, or the person stays. */
+async function saved(text, save, leave) {
+  if (!editor.dirty()) return true;
+  const go = await ask(text, save, t("Cancel"), leave);
+  if (go !== true) return go === "other";
+  await editor.save();
+  // What couldn't be saved keeps the person here, with the reason on the screen.
+  return !editor.dirty();
 }
 /** Asks for texts. `run` gets them and says whether it worked, so a mistake can be fixed. */
 function askFor(title, note, fields, yes, run, extra) {
@@ -452,7 +462,7 @@ async function share() {
 }
 // The window asks before closing when there is code to save.
 async function closing() {
-  if (!editor.dirty() || await ask(t("The code has changes that aren't saved. Close anyway?"), t("Close without saving"))) tell("quit");
+  if (await saved(t("The code has changes that aren't saved."), t("Save and close"), t("Close without saving"))) tell("quit");
 }
 function about() {
   const d = $("dialog");
@@ -510,7 +520,7 @@ const MENUS = {
 /** Changes the language of the window, which is drawn again. */
 async function speak(id) {
   if (id === tongue.chosen()) return;
-  if (editor.dirty() && !await ask(t("Changing the language reloads the window, and the code has changes that aren't saved."), t("Change without saving"))) return;
+  if (!await saved(t("Changing the language reloads the window, and the code has changes that aren't saved."), t("Save and change"), t("Change without saving"))) return;
   tongue.set(id);
   if (native) tell("saved");
   location.reload();

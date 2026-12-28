@@ -71,10 +71,10 @@ fn t(x: &str) -> Value {
 
 /// An app with nothing but functions, to try the language itself.
 fn language(name: &str, code: &str) -> Arc<Session> {
-    open(name, &format!("app \"Try\"\n{code}\nscreen \"s\"\n  text: \"x\"\n"))
+    open(name, &format!("app \"Try\"\n{code}\ndisplay\n  screen \"s\"\n    text: \"x\"\n"))
 }
 fn trouble(code: &str) -> String {
-    match parse(&format!("app \"Try\"\n{code}\nscreen \"s\"\n  text: \"x\"\n")) {
+    match parse(&format!("app \"Try\"\n{code}\ndisplay\n  screen \"s\"\n    text: \"x\"\n")) {
         Ok(_) => panic!("this should not be accepted: {code}"),
         Err(e) => e.message,
     }
@@ -119,12 +119,12 @@ fn reads_numbers_as_people_type_them() {
 
 #[test]
 fn explains_mistakes() {
-    assert_eq!(error(|s| s.replace("client by stage", "client by stagee")), "16: I don't know \"stagee\". Did you mean \"stage\"? It is not part of \"client\".");
-    assert_eq!(error(|s| s.replace("(Lead, Talking)\n", "(Lead, Talkin)\n")), "6: I don't know \"Talkin\". Did you mean \"Talking\"?");
-    assert_eq!(error(|s| s.replace("sum(", "summ(")), "12: I don't know \"summ\". Did you mean \"sum\"?");
-    assert_eq!(error(|s| s.replace("text, date", "text, date # hi")), "10: rio has no comments. Remove everything from \"#\" on.");
-    assert_eq!(error(|s| s.replace("text, date", "text, id")), "10: \"id\" is a rio word. Choose another name.");
-    assert_eq!(error(|s| s.replace("  open = ", "  open = open or ")), "6: \"open\" depends on itself.");
+    assert_eq!(error(|s| s.replace("client by stage", "client by stagee")), "22: I don't know \"stagee\". Did you mean \"stage\"? It is not part of \"client\".");
+    assert_eq!(error(|s| s.replace("(\"Lead\", \"Talking\")\n", "(\"Lead\", talkin)\n")), "10: I don't know \"talkin\".");
+    assert_eq!(error(|s| s.replace("sum(", "summ(")), "17: I don't know \"summ\". Did you mean \"sum\"?");
+    assert_eq!(error(|s| s.replace("  text\n", "  text # hi\n")), "14: rio has no comments. Remove everything from \"#\" on.");
+    assert_eq!(error(|s| s.replace("  text\n", "  id\n")), "14: \"id\" is a rio word. Choose another name.");
+    assert_eq!(error(|s| s.replace("  open = ", "  open = open or ")), "10: \"open\" depends on itself.");
     assert!(error(|s| s.replace("last(notes.date)", "notes")).contains("is a list"));
     assert!(error(|s| s.replace("app \"My Clients\"", "")).contains("app name"));
 }
@@ -132,16 +132,16 @@ fn explains_mistakes() {
 #[test]
 fn a_rio_word_can_be_a_name() {
     let words = [
-        "table", "text", "date", "number", "form", "list", "screen", "app", "data", "state", "action", "function", "total", "count", "sum",
+        "table", "text", "date", "number", "form", "list", "screen", "app", "data", "state", "action", "function", "formula", "temporary", "memory", "display", "logic", "design", "is", "result", "each", "field", "choice", "popup", "total", "count", "sum",
         "first", "last", "day", "days", "month", "year", "today", "now", "where", "by", "with", "as", "for", "while", "return", "sort",
         "limit", "find", "get", "copy", "me", "language", "add", "open", "show", "delete", "do", "words", "theme", "link", "new", "one", "many",
     ];
     for w in words {
         let code = format!(
-            "app \"x\"\n\ndata {w}\n  label, {w}\n\ndata other\n  {w}: number\n\ntotal all_{w} = count({w})\n\nstate chosen = 1\n\naction go_on()\n  add {w}(label: \"a\", {w}: \"b\")\n  for {w} in {w}\n    {w}.label = \"c\"\n\nscreen \"s\"\n  table: {w}(label, {w})\n  text: count({w} where {w} == \"b\")\n  number: \"n\", sum(other.{w})\n  for x in {w} sort {w}\n    text: x.{w}\n"
+            "app \"x\"\n\nmemory\n  list {w}\n    label\n    {w}\n\n  list other\n    {w}: number\n\n  total all_{w} = count({w})\n\n  temporary chosen = 1\n\ndisplay\n  screen \"s\"\n    table: {w}\n      show: label {w}\n    text: count({w} where {w} is \"b\")\n    number: \"n\" sum(other.{w})\n    for each x in {w} sort {w}\n      text: x.{w}\n\nlogic\n  action go_on()\n    add {w}(label: \"a\", {w}: \"b\")\n    for each {w} in {w}\n      {w}.label = \"c\"\n"
         );
         assert!(parse(&code).is_ok(), "data {w}: {:?}", parse(&code).err());
-        let code = format!("app \"x\"\n\nstate {w} = 1\n\naction change()\n  {w} = {w} + 1\n\nscreen \"s\"\n  text: {w}\n  input: {w}\n  text: if {w} > 1 then {w} else 2\n  button: \"b\" do {w} = {w} + 2\n");
+        let code = format!("app \"x\"\n\nmemory\n  temporary {w} = 1\n\ndisplay\n  screen \"s\"\n    text: {w}\n    field: {w}\n    text: if {w} > 1 then {w} else 2\n    button: \"b\" do {w} = {w} + 2\n\nlogic\n  action change()\n    {w} = {w} + 1\n");
         assert!(parse(&code).is_ok(), "state {w}: {:?}", parse(&code).err());
     }
 }
@@ -153,24 +153,36 @@ fn never_panics_on_broken_files() {
         let _ = parse(&CRM[cut..]);
         let _ = parse(&format!("{}({}", &CRM[..cut], &CRM[cut..]));
     }
-    let _ = parse(&format!("app \"x\"\ntotal t = {}1", "(".repeat(5000)));
+    let _ = parse(&format!("app \"x\"\n\nmemory\n  total t = {}1", "(".repeat(5000)));
 }
 
 #[test]
 fn kinds_spread_through_calculations() {
     let app = parse(
         r#"app "x"
-data product
-  name, quantity, minimum, cost, price, bought, warranty, sales
-  worth = quantity * cost
-  low = quantity <= minimum
-  profit = price - cost
-  covered = warranty > last(sales.date)
-  same = name == bought
-data sale
-  date
-screen "s"
-  table: product
+
+memory
+  list product
+    name
+    quantity
+    minimum
+    cost
+    price
+    bought
+    warranty
+    sales
+    worth = quantity * cost
+    low = quantity <= minimum
+    profit = price - cost
+    covered = warranty > last(sales.date)
+    same = name is bought
+
+  list sale
+    date
+
+display
+  screen "s"
+    table: product
 "#,
     )
     .unwrap();
@@ -194,18 +206,18 @@ fn every_example_works() {
 
 #[test]
 fn a_field_can_be_described_after_it_is_listed() {
-    let source = "app \"x\"\ndata a\n  name, amount, stage\n  amount: number\n  stage: One, Two\nscreen \"s\"\n  table: a\n";
+    let source = "app \"x\"\n\nmemory\n  list a\n    name\n    amount\n    stage\n    amount: number\n    stage: \"One\" \"Two\"\n\ndisplay\n  screen \"s\"\n    table: a\n";
     let app = parse(source).unwrap();
     let fields: Vec<_> = app.data[0].fields.iter().map(|f| (f.name.as_str(), f.kind.name())).collect();
     assert_eq!(fields, [("name", "text"), ("amount", "number"), ("stage", "choice")]);
-    assert!(parse(&source.replace("  stage: One", "  amount: text\n  stage: One")).is_err());
+    assert!(parse(&source.replace("    stage: \"One\"", "    amount: text\n    stage: \"One\"")).is_err());
 }
 
 // ---------------------------------------------------------------- the language
 
 #[test]
 fn hello_world_needs_nothing_else() {
-    let s = open("hello", "app \"Hi\"\nscreen \"Home\"\n  text: \"Hello World\"\n");
+    let s = open("hello", "app \"Hi\"\n\ndisplay\n  screen \"Home\"\n    text: \"Hello World\"\n");
     assert_eq!(seen(&s)["screen"]["nodes"][0]["text"], "Hello World");
 }
 
@@ -214,39 +226,44 @@ fn functions_loops_and_conditions() {
     let s = language(
         "functions",
         r#"
-function factorial(n)
-  if n <= 1
-    return 1
-  return n * factorial(n - 1)
-function grade(n)
-  if n >= 9
-    return "A"
-  elif n >= 7
-    return "B"
-  else if n >= 5
-    return "C"
-  else
-    return "D"
-function odd_sum(limit)
-  total = 0
-  for i in range(1, limit)
-    if i % 2 == 0
-      continue
-    if i > 7
-      break
-    total += i
-  return total
-function countdown(n)
-  steps = []
-  while n > 0
-    steps = append(steps, n)
-    n -= 1
-  return join(steps, "-")
-function safe(x)
-  try
-    return parse_json(x).a
-  otherwise problem
-    return "bad"
+logic
+  formula factorial(n)
+    if n <= 1
+      result 1
+    result n * factorial(n - 1)
+
+  formula grade(n)
+    if n >= 9
+      result "A"
+    elif n >= 7
+      result "B"
+    else if n >= 5
+      result "C"
+    else
+      result "D"
+
+  formula odd_sum(limit)
+    total = 0
+    for each i in range(1, limit)
+      if i % 2 is 0
+        continue
+      if i > 7
+        break
+      total += i
+    result total
+
+  formula countdown(n)
+    steps = []
+    while n > 0
+      steps = append(steps, n)
+      n -= 1
+    result join(steps, "-")
+
+  formula safe(x)
+    try
+      result parse_json(x).a
+    otherwise problem
+      result "bad"
 "#,
     );
     assert_eq!(calc(&s, "factorial(10)"), n(3628800.0));
@@ -293,7 +310,7 @@ fn values_and_texts() {
 
 #[test]
 fn a_program_that_never_ends_is_stopped() {
-    let s = language("endless", "function forever()\n  x = 1\n  while x > 0\n    x = x + 1\n  return x\nfunction deep(n)\n  return deep(n + 1)\n");
+    let s = language("endless", "logic\n  formula forever()\n    x = 1\n    while x > 0\n      x = x + 1\n    result x\n\n  formula deep(n)\n    result deep(n + 1)\n");
     for text in ["forever()", "deep(1)"] {
         let e = expression(&s.app, text).unwrap();
         let halted = crate::session::deep(|| {
@@ -307,10 +324,10 @@ fn a_program_that_never_ends_is_stopped() {
 
 #[test]
 fn only_actions_change_things() {
-    assert!(trouble("data a\n  name\nfunction f()\n  add a(name: \"x\")\n").contains("changes something"));
+    assert!(trouble("memory\n  list a\n    name\n\nlogic\n  formula f()\n    add a(name: \"x\")\n").contains("changes something"));
     assert!(trouble("secrets: k").contains("secrets"));
-    assert!(trouble("action f()\n  return get(\"https://x.com\")\n").contains("connects"));
-    assert!(trouble("function f(id)\n  return id\n").contains("rio word"));
+    assert!(trouble("logic\n  action f()\n    result get(\"https://x.com\")\n").contains("connects"));
+    assert!(trouble("logic\n  formula f(id)\n    result id\n").contains("rio word"));
 }
 
 #[test]
@@ -318,25 +335,33 @@ fn actions_change_states_and_records() {
     let s = open(
         "actions",
         r#"app "Shop"
-data product
-  name
-  price: money
-  stock: number
-data sale
-  item: one product
-  amount: number
-  worth = item.price * amount
-state message = "none"
-action sell(p, amount)
-  if p.stock < amount
-    stop "Only " + p.stock + " left"
-  p.stock -= amount
-  add sale(item: p, amount: amount)
-  message = "Sold " + p.name
-screen "s"
-  for p in product
-    button: p.name do sell(p, 2)
-  text: message
+
+memory
+  list product
+    name
+    price: money
+    stock: number
+
+  list sale
+    item: one product
+    amount: number
+    worth = item.price * amount
+
+  temporary message = "none"
+
+display
+  screen "s"
+    for each p in product
+      button: p.name do sell(p, 2)
+    text: message
+
+logic
+  action sell(p, amount)
+    if p.stock < amount
+      stop "Only " + p.stock + " left"
+    p.stock -= amount
+    add sale(item: p, amount: amount)
+    message = "Sold " + p.name
 "#,
     );
     add(&s, "product", &[("name", "Tea"), ("price", "10"), ("stock", "3")]);
@@ -360,17 +385,113 @@ screen "s"
 fn any_css_reaches_the_page() {
     let s = open(
         "css",
-        "app \"x\"\nstyle big\n  padding: 30\n  grid_area: 1 / 2 / 3 / 4\nscreen \"s\"\n  box as big with phone_padding: 44 24 70, position: absolute, top: 50%, transform: \"rotate(3deg)\", color: if 1 > 0 then red else blue\n    text: \"x\"\n",
+        "app \"x\"\n\ndisplay\n  screen \"s\"\n    box as big own\n      text: \"x\"\n\ndesign\n  big\n    space_inside: 30\n    grid_area: 1 / 2 / 3 / 4\n\n  own\n    position: absolute\n    top: 50%\n    transform: \"rotate(3deg)\"\n    color: if 1 > 0 then red else blue\n    phone\n      space_inside: 44 24 70\n",
     );
     let css = seen(&s)["screen"]["nodes"][0]["css"].clone();
     let get = |n: &str| css.as_array().unwrap().iter().find(|p| p[0] == n).map(|p| p[1].clone()).unwrap();
     assert_eq!(get("phone_padding"), json!("44px 24px 70px"));
     assert_eq!((get("padding"), get("position"), get("top"), get("color")), (json!(30.0), json!("absolute"), json!("50%"), json!("red")));
     assert_eq!(get("transform"), "rotate(3deg)");
-    let s = open("css2", "app \"x\"\nscreen \"s\"\n  box with phone_grid_column: 1 / -1, margin: 0 -18 14, padding: 20 - 4\n    text: \"x\"\n");
+    let s = open("css2", "app \"x\"\n\ndisplay\n  screen \"s\"\n    box as own\n      text: \"x\"\n\ndesign\n  own\n    space_outside: 0 -18 14\n    space_inside: 20 - 4\n    phone\n      grid_column: 1 / -1\n");
     let more = seen(&s)["screen"]["nodes"][0]["css"].clone();
-    assert_eq!(more, json!([["phone_grid_column", "1 / -1"], ["margin", "0 -18px 14px"], ["padding", 16.0]]));
+    assert_eq!(more, json!([["margin", "0 -18px 14px"], ["padding", 16.0], ["phone_grid_column", "1 / -1"]]));
     assert_eq!(get("grid_area").as_str().unwrap().replace(' ', ""), "1/2/3/4");
+}
+
+#[test]
+fn design_says_how_things_look() {
+    let s = open(
+        "design",
+        r#"
+app "x"
+
+memory
+  list bar
+    name
+    done: number
+  temporary on = yes
+
+display
+  screen "s"
+    box as big, loud if on else calm
+      text: 'It is "in"'
+    button: "Turn" as big wide do turn()
+    for each b in bar
+      box as level(b.done * 2, "red")
+
+logic
+  action turn()
+    on = not on
+
+design
+  app
+    accent: #ff0000
+    round: 4
+  screen
+    max_width: 900
+  button
+    round: 9
+  big
+    space_inside: 10 20
+    transition: "color .1s", "top .2s"
+    hover
+      color: accent
+    phone
+      space_inside: 4
+    if on
+      opacity: 1
+      dark
+        opacity: 0.5
+    else
+      opacity: 0
+  loud
+    background: red
+  calm
+    background: panel
+  wide
+    width: 100%
+  level(size, paint)
+    width: size + "%"
+    background: paint
+"#,
+    );
+    add(&s, "bar", &[("name", "a"), ("done", "20")]);
+    let all = seen(&s);
+    assert_eq!(all["screen"]["css"], json!([["max_width", 900.0]]));
+    assert_eq!((&all["theme"]["accent"], &all["theme"]["radius"]), (&json!("#ff0000"), &json!(4.0)));
+    let css = |n: usize| seen(&s)["screen"]["nodes"][n]["css"].clone();
+    let big = [json!(["padding", "10px 20px"]), json!(["transition", "color .1s, top .2s"]), json!(["hover_color", "accent"]), json!(["phone_padding", 4.0])];
+    assert_eq!(css(0), json!([big[0], big[1], big[2], big[3], ["opacity", 1.0], ["dark_opacity", 0.5], ["background", "red"]]));
+    assert_eq!(all["screen"]["nodes"][0]["kids"][0]["text"], "It is \"in\"");
+    assert_eq!(css(1), json!([["radius", 9.0], big[0], big[1], big[2], big[3], ["opacity", 1.0], ["dark_opacity", 0.5], ["width", "100%"]]));
+    assert_eq!(css(2), json!([["width", "40%"], ["background", "red"]]));
+    s.act(|run| {
+        run.act(&run.app.acts[0]);
+    });
+    assert_eq!(css(0), json!([big[0], big[1], big[2], big[3], ["opacity", 0.0], ["background", "panel"]]));
+
+    let wrong = |line: &str, design: &str| parse(&format!("app \"x\"\ndisplay\n  screen \"s\"\n    {line}\ndesign\n  a\n    color: red\n{design}")).err().unwrap().message;
+    assert!(wrong("text: \"a\" with color: red", "").contains("goes in design"));
+    assert!(wrong("text: \"a\" as b", "").contains("I don't know \"b\""));
+    assert!(wrong("text: \"a\" as c(1)", "  c(x, y)\n    width: x\n").contains("takes 2 values, not 1"));
+    assert!(wrong("text: \"a\"", "  c\n    hover\n      phone\n        color: red\n").contains("can't be inside"));
+    assert!(wrong("text: \"a\"\n      text: \"b\"", "").contains("can't hold other parts"));
+}
+
+#[test]
+fn each_thing_has_its_block() {
+    let wrong = |code: &str| parse(&format!("app \"x\"\n{code}\n")).err().unwrap().message;
+    assert!(wrong("data a\n  name").contains("rio 0.9 and before"));
+    assert!(wrong("screen \"s\"\n  text: \"a\"").contains("goes inside \"display\""));
+    assert!(wrong("logic\n  list a\n    name").contains("goes inside \"memory\", not \"logic\""));
+    assert!(wrong("memry\n  list a\n    name").contains("Did you mean \"memory\""));
+    assert!(wrong("memory: a\n  list a\n    name").contains("Nothing goes after"));
+    let list = |line: &str| wrong(&format!("memory\n  list a\n    name\n    {line}\ndisplay\n  screen \"s\"\n    table: a"));
+    assert!(list("stage: New, Old").contains("in quotes, like: stage: \"New\" \"Old\""));
+    let screen = |line: &str| wrong(&format!("memory\n  list a\n    name\n    stage: \"New\" \"Old\"\ndisplay\n  screen \"s\"\n    {line}"));
+    assert!(screen("text: count(a where stage is New)").contains("is an option, so it goes in quotes"));
+    assert!(screen("text: count(a where stage == \"New\")").contains("is and is not"));
+    assert!(screen("table: a(name)").contains("show: name phone"));
 }
 
 // ---------------------------------------------------------------- calculations over data
@@ -393,7 +514,7 @@ fn calculates_the_crm() {
     let got = seen(&s)["records"]["client"].as_array().unwrap().iter().map(|r| r["calcs"]["forgotten"] == true).collect::<Vec<_>>();
     assert_eq!(got, [false, true, false, false]);
     assert_eq!(calc(&s, "forecast * 2"), n(7001.0));
-    assert_eq!(calc(&s, "count(client where stage == Won)"), n(1.0));
+    assert_eq!(calc(&s, "count(client where stage is \"Won\")"), n(1.0));
     assert_eq!(expression(&s.app, "forcast").unwrap_err().message, "I don't know \"forcast\". Did you mean \"forecast\"?");
     assert!(expression(&s.app, "").is_err());
 }
@@ -403,21 +524,29 @@ fn views_filter_order_and_group() {
     let s = open(
         "views",
         r#"app "Money"
-data entry
-  what, amount, due
-  type: Food, Home
-  paid: no, yes
-  late = not paid and due < today
-total open = sum(entry.amount where paid == no)
-total this_month = count(entry where month(due) == month(today))
-screen "All"
-  chart: sum(entry.amount) by type
-  chart: count(entry) by month(due)
-  table: entry(what, paid) where not paid
-  sort: amount down
-  calendar: entry by due where late
-  cards: entry
-  search: what
+
+memory
+  list entry
+    what
+    amount
+    due
+    type: "Food" "Home"
+    paid: yes or no
+    late = not paid and due < today
+
+  total open = sum(entry.amount where paid is no)
+  total this_month = count(entry where month(due) is month(today))
+
+display
+  screen "All"
+    chart: sum(entry.amount) by type
+    chart: count(entry) by month(due)
+    table: entry where not paid
+      show: what paid
+      sort: amount down
+    calendar: entry by due where late
+    cards: entry
+      search: what
 "#,
     );
     let today = chrono::Local::now().date_naive().to_string();
@@ -434,17 +563,17 @@ screen "All"
     assert_eq!(node(3)["ids"], json!([1]));
     assert_eq!(node(4)["ids"], json!([1, 2, 3, 4]));
     assert_eq!((calc(&s, "open"), calc(&s, "this_month")), (n(19.0), n(1.0)));
-    let wrong = |line: &str| parse(&format!("app \"x\"\ndata a\n  name, tags\ndata tag\n  name\nscreen \"s\"\n  {line}\n")).unwrap_err().message;
+    let wrong = |line: &str| parse(&format!("app \"x\"\n\nmemory\n  list a\n    name\n    tags\n\n  list tag\n    name\n\ndisplay\n  screen \"s\"\n    {line}\n")).unwrap_err().message;
     assert!(wrong("chart: count(a)").contains("chart:"));
-    assert!(wrong("table: a(tags)").contains("is a list"));
+    assert!(wrong("table: a\n      show: tags").contains("is a list"));
     assert!(wrong("board: a by name").contains("options"));
-    assert!(wrong("sort: name").contains("right after"));
+    assert!(wrong("sort: name").contains("inside a table"));
     assert!(wrong("tabel: a").contains("\"table\""));
 }
 
 #[test]
 fn an_empty_number_adds_nothing() {
-    let s = open("empty", "app \"x\"\ndata a\n  name, price, discount, day\n  day: date\n  final_price = price - discount\n  double = discount * 2\n  left = day - today\ntotal t = sum(a.price)\nscreen \"s\"\n  table: a\n");
+    let s = open("empty", "app \"x\"\n\nmemory\n  list a\n    name\n    price\n    discount\n    day\n    day: date\n    final_price = price - discount\n    double = discount * 2\n    left = day - today\n\n  total t = sum(a.price)\n\ndisplay\n  screen \"s\"\n    table: a\n");
     add(&s, "a", &[("name", "x"), ("price", "50")]);
     add(&s, "a", &[("name", "y")]);
     let all = seen(&s);
@@ -491,7 +620,7 @@ fn changing_the_app_keeps_the_data() {
     let (path, key) = key_of(&s);
     drop(s);
     let app = |source: &str| -> App { parse(source).unwrap() };
-    let changed = app(&CRM.replace("name, phone, value", "name, email, value").replace("(name, phone, stage)", "(name, email, stage)"));
+    let changed = app(&CRM.replace("    phone\n", "    email\n").replace("name phone stage", "name email stage"));
     let mut store = Store::open(&path, &key, &changed).unwrap();
     assert!(store.backup.as_ref().unwrap().exists());
     assert_eq!(store.records(&changed).unwrap()["client"][0].values["name"], "Ana");
@@ -531,7 +660,7 @@ fn has(all: &[u8], text: &str) -> bool {
     all.windows(text.len()).any(|w| w == text.as_bytes())
 }
 
-const SAFE: &str = "app \"Safe\"\n  connects: api.example.com\n  secrets: token\ndata a\n  name, photo\n  photo: image\nscreen \"s\"\n  table: a\n";
+const SAFE: &str = "app \"Safe\"\n  connects: api.example.com\n  secrets: token\n\nmemory\n  list a\n    name\n    photo\n    photo: image\n\ndisplay\n  screen \"s\"\n    table: a\n";
 
 #[test]
 fn nothing_readable_reaches_the_disk() {
@@ -711,7 +840,7 @@ fn files_outside_the_app_are_never_served() {
     std::fs::write(root.join("private.png"), "x").unwrap();
     std::fs::write(root.join("logo.svg"), "<svg/>").unwrap();
     let file = root.join("assets.rio");
-    std::fs::write(&file, "app \"Assets\"\nscreen \"s\"\n  image: \"logo.svg\"\n").unwrap();
+    std::fs::write(&file, "app \"Assets\"\n\ndisplay\n  screen \"s\"\n    image: \"logo.svg\"\n").unwrap();
     let opened = Mutex::new(Opened::new(file).unwrap());
     let get = |path: &str, range: &str| {
         respond(&opened, &Ask { get: true, path: path.into(), headers: vec![("Range".into(), range.into())], body: vec![] })
@@ -759,7 +888,7 @@ fn a_moved_file_keeps_its_data() {
     add(&open_in(&root, "crm.rio", CRM), "client", &[("name", "Ana")]);
     std::fs::remove_file(root.join("crm.rio")).unwrap();
     // A different program with the same name still has to ask.
-    assert!(asks(&open_in(&root, "new.rio", &CRM.replace("phone, ", "").replace("phone, stage", "stage"))));
+    assert!(asks(&open_in(&root, "new.rio", &CRM.replace("    phone\n", "").replace("name phone stage", "name stage"))));
     let s = open_in(&root, "other.rio", CRM);
     assert_eq!(calc(&s, "count(client)"), n(1.0));
     assert!(matches!(s.data(), Some((_, Some(_)))));
@@ -788,15 +917,15 @@ fn a_program_carries_the_app() {
 
 #[test]
 fn a_part_of_a_screen_inside_an_action_says_where_it_goes() {
-    let e = crate::lang::parse("app \"A\"\n\naction go_on()\n  text: \"x\"\n\nscreen \"B\"\n  text: \"y\"\n").unwrap_err();
-    assert_eq!(e.line, 4);
+    let e = crate::lang::parse("app \"A\"\n\ndisplay\n  screen \"B\"\n    text: \"y\"\n\nlogic\n  action go_on()\n    text: \"x\"\n").unwrap_err();
+    assert_eq!(e.line, 9);
     assert!(e.message.contains("Put it under a screen"), "{}", e.message);
 }
 
 #[test]
 fn a_total_without_a_name_says_so() {
-    let e = crate::lang::parse("app \"A\"\n\ntotal = 1 + 1\n\nscreen \"B\"\n  text: \"y\"\n").unwrap_err();
-    assert!(e.line == 3 && e.message.contains("needs a name"), "{}", e.message);
+    let e = crate::lang::parse("app \"A\"\n\nmemory\n  total = 1 + 1\n\ndisplay\n  screen \"B\"\n    text: \"y\"\n").unwrap_err();
+    assert!(e.line == 4 && e.message.contains("needs a name"), "{}", e.message);
 }
 
 // ---------------------------------------------------------------- who can do what
@@ -869,9 +998,9 @@ fn acts_with(s: &Session, line: &str) -> Vec<Json> {
 
 #[test]
 fn rules_are_explained() {
-    assert!(trouble("data a\n  x\n  allow fly: yes").contains("fly"));
-    assert!(trouble("action go_in()\n  sign_in(\"a\", \"b\")").contains("firebase:"));
-    let bad = parse("app \"A\"\n  firebase: \"a\", \"-----BEGIN PRIVATE KEY-----\"\nscreen \"s\"\n  text: \"x\"\n").unwrap_err();
+    assert!(trouble("memory\n  list a\n    x\n    allow fly: yes").contains("fly"));
+    assert!(trouble("logic\n  action go_in()\n    sign_in(\"a\", \"b\")").contains("firebase:"));
+    let bad = parse("app \"A\"\n  firebase: \"a\", \"-----BEGIN PRIVATE KEY-----\"\n\ndisplay\n  screen \"s\"\n    text: \"x\"\n").unwrap_err();
     assert_eq!(bad.line, 2);
     assert!(bad.message.contains("web API key"));
 }
@@ -917,7 +1046,7 @@ fn firebase() -> (u16, Arc<Mutex<Vec<String>>>) {
 #[test]
 fn accounts_and_data_in_firebase() {
     let (port, log) = firebase();
-    let code = format!("app \"Cloud\"\n  firebase: \"localhost:{port}/my-app\", \"k1\"\nscreen \"In\" when not me()\n  text: \"x\"\nscreen \"Admin\" when me().role == \"admin\"\n  text: me().email\n");
+    let code = format!("app \"Cloud\"\n  firebase: \"localhost:{port}/my-app\", \"k1\"\n\ndisplay\n  screen \"In\" when not me()\n    text: \"x\"\n\n  screen \"Admin\" when me().role is \"admin\"\n    text: me().email\n");
     let root = temp("cloud");
     let s = open_in(&root, "app.rio", &code);
     let say = |s: &Session, line: &str| acts_with(s, line).first().map(|e| e["text"].as_str().unwrap_or("").to_string());
@@ -963,9 +1092,9 @@ fn a_database_is_one_line() {
     assert!(crate::web::problem(&parse(CRM).unwrap()).is_some());
     assert!(crate::web::problem(&with("database: firebase \"my-app\", \"k\"").unwrap()).is_none());
     // An app with its own sign in goes on with it, and signing in with a record isn't one.
-    let own = |steps: &str| parse(&format!("app \"A\"\n  database: firebase \"a\", \"k\"\ndata member\n  name\naction enter()\n  {steps}\nscreen \"s\"\n  table: member\n")).unwrap().options.asks;
+    let own = |steps: &str| parse(&format!("app \"A\"\n  database: firebase \"a\", \"k\"\n\nmemory\n  list member\n    name\n\ndisplay\n  screen \"s\"\n    table: member\n\nlogic\n  action enter()\n    {steps}\n")).unwrap().options.asks;
     assert!(!own("sign_in(\"a\", \"b\")") && !own("sign_up(\"a\", \"b\")"));
-    assert!(own("sign_in(first(member where name == trim(\"a, b\")))"));
+    assert!(own("sign_in(first(member where name is trim(\"a, b\")))"));
 }
 
 /// Needs the emulators of Firebase, with the rules of `online::RULES`, behind one address that looks like the
@@ -977,7 +1106,7 @@ fn records_live_in_firebase() {
     let place = std::env::var("RIO_FIREBASE").unwrap();
     let key = std::env::var("RIO_FIREBASE_KEY").unwrap_or("k".into());
     let line = format!("\n  database: firebase \"{place}\", \"{key}\"");
-    let code = "app \"Shop\"\ndata client\n  name, photo, notes, orders\ndata note\n  text\ndata order\n  value: number\n  client: one client\ntotal sold = sum(order.value)\naction many()\n  for i in range(30)\n    add client(name: \"c\" + i)\naction half()\n  add client(name: \"half\")\n  stop \"enough\"\nscreen \"s\"\n  number: sold\n";
+    let code = "app \"Shop\"\n\nmemory\n  list client\n    name\n    photo\n    notes\n    orders\n\n  list note\n    text\n\n  list order\n    value: number\n    client: one client\n\n  total sold = sum(order.value)\n\ndisplay\n  screen \"s\"\n    number: sold\n\nlogic\n  action many()\n    for each i in range(30)\n      add client(name: \"c\" + i)\n\n  action half()\n    add client(name: \"half\")\n    stop \"enough\"\n";
     let online = code.replacen('\n', &format!("{line}\n"), 1);
     let email = format!("{}@example.com", uuid::Uuid::new_v4());
     println!("account: {email}");

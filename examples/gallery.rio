@@ -1,69 +1,108 @@
 app "Media Library"
 
-data photo
-  caption
-  picture: image
-  taken: date
-  album: Family, Trips, Work
+memory
+  list photo
+    caption
+    picture: image
+    taken: date
+    album: "Family" "Trips" "Work"
 
-data clip
-  name
-  film: video
-  notes
+  list clip
+    name
+    film: video
+    notes
 
-data song
-  name, artist
-  sound: audio
+  list song
+    name
+    artist
+    sound: audio
 
-state album = "All"
-state showing = empty
+  temporary album = "All"
+  temporary showing = empty
 
-function chosen()
-  if album == "All"
-    return photo sort taken down
-  return photo where album == album sort taken down
-
-action see(p)
-  showing = p
-
-style tile
-  aspect_ratio: 1
-  width: 100%
-  object_fit: cover
-  radius: 10
-  cursor: pointer
-  transition: "transform .15s"
-  hover_transform: "scale(1.03)"
-
-screen "Photos"
-  row
-    select: album from ["All", "Family", "Trips", "Work"]
-    space
-    button: "Add photo" do open new photo
-  grid with columns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12
-    for p in chosen()
-      image: p.picture as tile do see(p)
-  dialog: showing, showing.caption
-    image: showing.picture with max_height: 70vh, margin: 0 auto
+display
+  screen "Photos"
     row
-      text: showing.album + ", " + showing.taken with color: muted
+      choice: album from ["All", "Family", "Trips", "Work"]
       space
-      button: "Edit" do open showing
+      button: "Add photo" do open new photo
+    grid as album
+      for each p in chosen()
+        image: p.picture as tile do see(p)
+    popup: showing, showing.caption
+      image: showing.picture as large
+      row
+        text: showing.album + ", " + showing.taken as muted
+        space
+        button: "Edit" do open showing
 
-screen "Videos"
-  button: "Add video" do open new clip
-  grid with columns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16
-    for c in clip
-      box
-        video: c.film
-        text: c.name with weight: 600
-        text: c.notes with color: muted
+  screen "Videos"
+    button: "Add video" do open new clip
+    grid as films
+      for each c in clip
+        box
+          video: c.film
+          text: c.name as strong
+          text: c.notes as muted
 
-screen "Music"
-  button: "Add song" do open new song
-  for s in song sort name
-    row with padding: 8 0, border_bottom: 1px solid line
-      column with width: 240, gap: 0
-        text: s.name with weight: 600
-        text: s.artist with color: muted, size: 13
-      audio: s.sound with grow: 1
+  screen "Music"
+    button: "Add song" do open new song
+    for each s in song sort name
+      row as song
+        column as names
+          text: s.name as strong
+          text: s.artist as fine
+        audio: s.sound as wide_field
+
+logic
+  formula chosen()
+    if album is "All"
+      result photo sort taken down
+    result photo where album is album sort taken down
+
+  action see(p)
+    showing = p
+
+design
+  tile
+    aspect_ratio: 1
+    width: 100%
+    object_fit: cover
+    round: 10
+    cursor: pointer
+    transition: "transform .15s"
+    hover
+      transform: "scale(1.03)"
+
+  album
+    columns: "repeat(auto-fill, minmax(170px, 1fr))"
+    gap: 12
+
+  large
+    max_height: 70vh
+    space_outside: 0 auto
+
+  muted
+    color: muted
+
+  films
+    columns: "repeat(auto-fill, minmax(320px, 1fr))"
+    gap: 16
+
+  strong
+    weight: 600
+
+  song
+    space_inside: 8 0
+    border_bottom: 1px solid line
+
+  names
+    width: 240
+    gap: 0
+
+  fine
+    color: muted
+    size: 13
+
+  wide_field
+    grow: 1

@@ -32,6 +32,13 @@
       "notIn": [
         "string"
       ]
+    },
+    {
+      "open": "'",
+      "close": "'",
+      "notIn": [
+        "string"
+      ]
     }
   ],
   "surroundingPairs": [
@@ -50,13 +57,17 @@
     [
       "\"",
       "\""
+    ],
+    [
+      "'",
+      "'"
     ]
   ],
   "folding": {
     "offSide": true
   },
   "indentationRules": {
-    "increaseIndentPattern": "^(app|data|screen|function|action|every|start|route|theme|style)\\b.*$|^\\s+(if|else|for|while|try|otherwise|row|column|box|grid|dialog)\\b(?!\\s*[-+*/]?=(?!=)).*$",
+    "increaseIndentPattern": "^(app|memory|display|logic|design|words)\\b.*$|^\\s+(list|screen|formula|action|every|start|route|if|else|for|while|try|otherwise|row|column|box|grid|popup|hover|focus|active|phone|dark)\\b(?!\\s*[-+*/:]?=(?!=)).*$",
     "decreaseIndentPattern": "^\\s+(else|otherwise)\\b.*$"
   }
 }

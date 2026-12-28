@@ -138,7 +138,7 @@ const web = (() => {
     }));
     return out;
   }
-  const EMPTY = `app "${t("My app")}"\n\nscreen "${t("Home")}"\n  title: "${t("rio, lovely as ever")}"\n`;
+  const EMPTY = `app "${t("My app")}"\n\ndisplay\n  screen "${t("Home")}"\n    title: "${t("rio, lovely as ever")}"\n`;
   async function app() {
     if (page_) return { source: page_.source, seed: [] };
     const name = (asked.get("example") ?? asked.get("part") ?? "").replace(/[^a-z_-]/g, "");

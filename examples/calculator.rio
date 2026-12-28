@@ -1,51 +1,62 @@
 app "Loan Calculator"
   currency: USD
 
-state amount = 20000
-state yearly_rate = 9.5
-state months = 48
+memory
+  temporary amount = 20000
+  temporary yearly_rate = 9.5
+  temporary months = 48
 
-function payment(amount, yearly_rate, months)
-  if months <= 0
-    return 0
-  rate = yearly_rate / 100 / 12
-  if rate == 0
-    return amount / months
-  return amount * rate / (1 - power(1 + rate, -months))
+display
+  screen "Calculator" as narrow
+    title: "How much will it cost?"
+    grid: 3
+      column
+        text: "Amount" as label
+        field: amount
+      column
+        text: "Interest a year, in %" as label
+        field: yearly_rate
+      column
+        text: "Months" as label
+        field: months
+    row as results
+      number: "Each month" money(payment(amount, yearly_rate, months))
+      number: "In total" money(payment(amount, yearly_rate, months) * months)
+      number: "Interest" money(payment(amount, yearly_rate, months) * months - amount)
+    text: verdict(payment(amount, yearly_rate, months) * months - amount, amount) as note
 
-function verdict(interest, amount)
-  if amount <= 0
-    return "Fill in the amount."
-  share = interest / amount * 100
-  if share < 10
-    return "Cheap: the interest is " + round(share) + "% of what you borrow."
-  else if share < 30
-    return "Fair: the interest is " + round(share) + "% of what you borrow."
-  return "Expensive: the interest is " + round(share) + "% of what you borrow."
+logic
+  formula payment(amount, yearly_rate, months)
+    if months <= 0
+      result 0
+    rate = yearly_rate / 100 / 12
+    if rate is 0
+      result amount / months
+    result amount * rate / (1 - power(1 + rate, -months))
 
-screen "Calculator" with max_width: 720
-  title: "How much will it cost?"
-  grid: 3
-    column
-      text: "Amount" as label
-      input: amount
-    column
-      text: "Interest a year, in %" as label
-      input: yearly_rate
-    column
-      text: "Months" as label
-      input: months
-  row with gap: 40, margin_top: 10
-    number: "Each month", money(payment(amount, yearly_rate, months))
-    number: "In total", money(payment(amount, yearly_rate, months) * months)
-    number: "Interest", money(payment(amount, yearly_rate, months) * months - amount)
-  text: verdict(payment(amount, yearly_rate, months) * months - amount, amount) as note
+  formula verdict(interest, amount)
+    if amount <= 0
+      result "Fill in the amount."
+    share = interest / amount * 100
+    if share < 10
+      result "Cheap: the interest is " + round(share) + "% of what you borrow."
+    else if share < 30
+      result "Fair: the interest is " + round(share) + "% of what you borrow."
+    result "Expensive: the interest is " + round(share) + "% of what you borrow."
 
-style label
-  color: muted
-  size: 13
+design
+  label
+    color: muted
+    size: 13
 
-style note
-  background: highlight
-  padding: 12 16
-  radius: 8
+  note
+    background: highlight
+    space_inside: 12 16
+    round: 8
+
+  narrow
+    max_width: 720
+
+  results
+    gap: 40
+    space_outside_top: 10

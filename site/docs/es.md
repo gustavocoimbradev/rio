@@ -34,26 +34,42 @@ En rio, haz clic en **Nuevo proyecto**, pega el código y haz clic en **Guardar*
 
 @code
 
-[`data`](data) es lo que se guarda. [`total`](calculations) calcula. [`screen`](screens) es lo que se ve. Los formularios y el cifrado vienen solos.
+[`list`](data) es lo que se guarda. [`total`](calculations) calcula. [`screen`](screens) es lo que se ve. Los formularios y el cifrado vienen solos.
 
 ## structure | Estructura del archivo | Sintaxis de rio: la estructura de un archivo .rio
 
-Un archivo es una lista de bloques. Solo `app` y una `screen` son obligatorios.
+Un archivo está hecho de bloques. Solo `app` y una `screen` son obligatorios.
 
 @code
 
 ### Bloques
 
-| Bloque | Qué es |
+Una app tiene hasta cuatro bloques, y cada cosa tiene su lugar:
+
+| Bloque | Qué va en él |
 |---|---|
 | `app "Nombre"` | El nombre y los ajustes de la app |
-| `data client` | Registros que se guardan. Mira [Datos](data) |
+| `memory` | Lo que la app guarda |
+| `display` | Las pantallas |
+| `logic` | Lo que la app hace |
+| `design` | La apariencia. Mira [Apariencia](styling) |
+
+Dentro de `memory`:
+
+| Escribe | Qué es |
+|---|---|
+| `list client` | Registros que quedan guardados. Mira [Listas y campos](data) |
 | `total sold = ...` | Un cálculo sobre todo. Mira [Cálculos](calculations) |
-| `screen "Nombre"` | Lo que se ve. Mira [Pantallas](screens) |
-| `state search = ""` | Un valor que dura mientras la app está abierta. Mira [Lógica](logic) |
-| `function name(a)` | Pasos que dan un valor |
+| `temporary search = ""` | Un valor que dura solo mientras la app está abierta. Mira [Lógica](logic) |
+
+Dentro de `display`, cada `screen "Nombre"` es una pestaña. Mira [Pantallas](screens).
+
+Dentro de `logic`:
+
+| Escribe | Qué es |
+|---|---|
 | `action name(a)` | Pasos que cambian algo |
-| `style name`, `theme` | La apariencia. Mira [Apariencia](styling) |
+| `formula name(a)` | Pasos que dan un valor |
 | `every 10 minutes`, `start` | Pasos que se ejecutan solos. Mira [Tareas automáticas](timers) |
 | `route GET /path` | Una dirección de la API de la propia app. Mira [API](api) |
 
@@ -61,8 +77,9 @@ Un archivo es una lista de bloques. Solo `app` y una `screen` son obligatorios.
 
 - La sangría es de dos espacios. No hay tabulaciones ni comentarios.
 - El orden de los bloques no importa.
+- Una cosa en cada línea. Lo que pertenece a una línea va debajo de ella, con dos espacios más.
 - Los nombres usan letras minúsculas, números y `_`. `next_visit` aparece como "Next visit".
-- Los textos van entre comillas: `"Hola"`. Usa `\n` para una línea nueva, y `"""` alrededor de un texto de varias líneas.
+- Los textos van entre comillas, dobles o simples: `"Hola"`, `'Hola'`. Usa `\n` para una línea nueva, y `"""` alrededor de un texto de varias líneas.
 - Dentro de paréntesis o corchetes, una línea larga puede cortarse después de una coma.
 - Estos no pueden ser nombres: `id in and or not empty yes no true false if then else this`.
 
@@ -73,15 +90,15 @@ Un archivo es una lista de bloques. Solo `app` y una `screen` son obligatorios.
 | `currency: MXN` | Muestra el dinero en esta moneda |
 | `connects: api.example.com` | Direcciones con las que la app puede hablar. Mira [Servicios en línea](services) |
 | `secrets: service_key` | Claves que rio pide a la persona |
-| `database: firebase` | Guarda los registros de `data` en Firebase. Mira [Base de datos](database) |
+| `database: firebase` | Guarda los registros de `list` en Firebase. Mira [Base de datos](database) |
 | `firebase:` | Cuentas y datos en internet. Mira [Firebase](firebase) |
 | `api: 8080` | Activa la [API](api) de la propia app |
 
 # Datos
 
-## data | Datos y campos | Datos en rio: registros y campos
+## data | Listas y campos | Listas en rio: registros y campos
 
-Un `data` es un tipo de registro. Haz la lista de sus campos, y rio crea los formularios para añadir, editar y eliminar.
+Una `list` guarda registros de un tipo. Escribe un campo en cada línea, y rio crea los formularios para añadir, editar y eliminar.
 
 @code
 
@@ -98,21 +115,21 @@ No hay nada que declarar. rio descubre el tipo por el uso y por el nombre, en in
 | Número | Se suma, multiplica, divide o compara con un número |
 | Dinero | Un número llamado `price`, `value`, `amount`, `cost`, `salary`, `budget`, `fee` o `balance`, con `currency` en la app |
 | Fecha | Termina en `date`, `birthday` o `deadline`, o se compara con una fecha. `date` solo empieza con hoy |
-| Opción | Tiene opciones: `stage: Lead, Won`. La primera es la inicial |
-| Casilla | Sus opciones son `no, yes` |
+| Opción | Tiene opciones, entre comillas: `stage: "Lead" "Won"`. La primera es la inicial |
+| Casilla | Sus opciones son `yes or no` |
 | Teléfono, email | Termina en `phone`, `mobile`, `whatsapp` o `email` |
 | Imagen, video, sonido, archivo | Termina en `photo`, `image`, `picture`, `logo`, `video`, `audio`, `file`, `attachment` o `document` |
-| Otro registro | Tiene el nombre de otro `data`. Mira [Enlaces](links) |
+| Otro registro | Tiene el nombre de otra lista. Mira [Enlaces](links) |
 
 ### Elige el tipo tú
 
-Escríbelo en su propia línea: `weight: number`.
+Escríbelo después del nombre: `weight: number`.
 
 Los tipos son `text`, `long_text`, `number`, `money`, `date`, `phone`, `email`, `password`, `image`, `video`, `audio` y `file`.
 
 ## links | Enlaces entre registros | Enlaces entre registros en rio
 
-Un campo con el nombre de otro `data` apunta a uno de sus registros. En plural, es una lista.
+Un campo con el nombre de otra lista apunta a uno de sus registros. En plural, es una lista.
 
 @code
 
@@ -132,7 +149,7 @@ Una lista también funciona sola, sin un campo que apunte de vuelta. Se llena de
 
 ## calculations | Cálculos | Cálculos en rio: fórmulas, totales y filtros
 
-Usa `=` dentro de un `data` para cada registro, y `total` para todos ellos.
+Usa `=` dentro de una lista para cada registro, y `total` para todos ellos.
 
 @code
 
@@ -141,15 +158,15 @@ Usa `=` dentro de un `data` para cada registro, y `total` para todos ellos.
 | Para | Escribe |
 |---|---|
 | Cuentas | `+ - * / %` y paréntesis |
-| Comparar | `== != < > <= >=` |
+| Comparar | `is`, `is not`, `< > <= >=` |
 | Combinar | `and`, `or`, `not` |
-| Uno entre varios | `stage in (Lead, Won)` |
+| Uno entre varios | `stage in ("Lead", "Won")` |
 | Elegir | `if late then "Tarde" else "A tiempo"` |
 | Unir textos | `"Hola " + name` |
 | Fechas | `today`, `now`, `today - 14 days`. Una fecha menos otra da días |
 | Nada | `empty`. `not phone` pregunta si está vacío |
 
-Las opciones se escriben tal cual: `stage == Won`. Con espacio, usa comillas: `stage == "In progress"`.
+Las opciones siempre van entre comillas: `stage is "In progress"`.
 
 ### Sumar varios registros
 
@@ -160,13 +177,13 @@ Las opciones se escriben tal cual: `stage == Won`. Con espacio, usa comillas: `s
 | `average`, `min`, `max` | El promedio, el menor y el mayor |
 | `first(note.date)`, `last(note.date)` | La más antigua y la más nueva |
 
-Dentro de `data client`, `count(notes)` cuenta solo las notas de ese cliente.
+Dentro de `list client`, `count(notes)` cuenta solo las notas de ese cliente.
 
 ### Filtrar y ordenar
 
 | Escribe | Qué hace |
 |---|---|
-| `client where stage == Won` | Solo algunos registros |
+| `client where stage is "Won"` | Solo algunos registros |
 | `client sort name` | En orden. `sort value down` empieza por el mayor |
 | `client limit 10` | Solo los primeros |
 
@@ -209,7 +226,7 @@ Todas las funciones de rio, listas para usar en cualquier cálculo o acción.
 
 | Función | Qué da |
 |---|---|
-| `day(x)`, `month(x)`, `year(x)` | `month` es como `2027-01`, así que `month(date) == month(today)` es este mes |
+| `day(x)`, `month(x)`, `year(x)` | `month` es como `2027-01`, así que `month(date) is month(today)` es este mes |
 | `weekday(x)` | Como `monday` |
 | `minutes_between(a, b)` | Los minutos de una a la otra |
 | `format(now, "DD/MM/YYYY HH:mm")` | Escrita a tu manera |
@@ -241,7 +258,7 @@ Todas las funciones de rio, listas para usar en cualquier cálculo o acción.
 
 ## screens | Pantallas y partes | Pantallas en rio: textos, diseño y condiciones
 
-Cada `screen` es una pestaña de la app. Lo que escribes en ella aparece de arriba abajo.
+Cada `screen`, dentro de `display`, es una pestaña de la app. Lo que escribes en ella aparece de arriba abajo.
 
 @code
 
@@ -252,8 +269,9 @@ Cada `screen` es una pestaña de la app. Lo que escribes en ella aparece de arri
 | Parte | Qué muestra |
 |---|---|
 | `title:`, `subtitle:`, `text:` | Un texto o un cálculo |
-| `number: "Abiertas", count(task)` | Un valor en letras grandes |
+| `number: "Abiertas" count(task)` | Un valor en letras grandes |
 | `image: "logo.png"`, `video:`, `audio:` | Un archivo junto al `.rio`, un campo o una dirección `https` |
+| `markdown: value` | Un texto más largo con títulos, listas, tablas, **negrita** y enlaces |
 | `code: value` | Un texto tal como es |
 | `link: "Sitio" to "https://..."` | Un enlace a una dirección o a una pantalla |
 | `button: "Guardar" do save()` | Ejecuta una [acción](logic) |
@@ -275,7 +293,7 @@ Lo que va dentro lleva sangría debajo.
 
 | Parte | Qué hace |
 |---|---|
-| `for c in client` | Repite para cada registro |
+| `for each c in client` | Repite para cada registro |
 | `if`, `else if`, `else` | Muestra solo en algunos casos |
 
 En cualquier parte se puede hacer clic: `box do choose(c)`.
@@ -290,58 +308,65 @@ Cada una ya tiene el botón para añadir, y abre el registro con un clic.
 
 | Parte | Qué muestra |
 |---|---|
-| `table: client(name, stage)` | Filas |
-| `cards: note(title, text)` | Tarjetas |
-| `board: deal(title) by stage` | Columnas para arrastrar, una para cada opción |
-| `calendar: bill(name) by due_date` | Un mes |
+| `table: client` | Filas |
+| `cards: note` | Tarjetas |
+| `board: deal by stage` | Columnas para arrastrar, una para cada opción |
+| `calendar: bill by due_date` | Un mes |
 | `chart: sum(bill.amount) by category` | Una barra para cada grupo. Puede ser `by month(date)` |
 
-Los campos van entre paréntesis, y el primero es el título. `where` filtra.
+`where` filtra: `table: bill where not paid`.
 
-### Líneas que van debajo
+### Líneas que van dentro
 
 | Línea | Qué hace |
 |---|---|
+| `show: name phone` | Los campos que aparecen. El primero es el título |
 | `sort: due_date` | Ordena. `sort: amount down` empieza por el mayor |
-| `search: name, phone` | Un buscador. Para `table` y `cards` |
+| `search: name phone` | Un buscador. Para `table` y `cards` |
 | `highlight: late` | Marca algunos registros. Para `table` y `cards` |
 | `click: choose` | Ejecuta una acción en vez de abrir el registro |
 
-`table` y `cards` también muestran la respuesta de un servicio: `table: answer.items(name, price)`.
+`table` y `cards` también muestran la respuesta de un servicio: `table: answer.items`.
 
 ## inputs | Formularios y campos | Formularios, campos y ventanas en rio
 
-`form` añade o edita un registro. Los demás campos llenan un [`state`](logic) de la pantalla.
+`form` añade o edita un registro. Los demás campos llenan un valor [`temporary`](logic).
 
 @code
 
 | Parte | Qué hace |
 |---|---|
 | `form: client` | Añade un registro. `form: chosen` edita uno |
-| `input: search, "Buscar"` | Una línea. El texto es la pista |
-| `area: draft, "Mensaje"` | Varias líneas |
-| `check: only_open, "Solo abiertas"` | `yes` o `no` |
-| `select: city from ["Rio", "Lisboa"]` | Uno de una lista. O de los registros: `from client` |
+| `field: search "Buscar"` | Una línea. El texto es la pista |
+| `long field: draft "Mensaje"` | Varias líneas |
+| `checkbox: only_open "Solo abiertas"` | `yes` o `no` |
+| `choice: city from ["Rio", "Lisboa"]` | Uno de una lista. O de los registros: `from client` |
 | `upload: document` | Un archivo. `read_file(document)` da su texto |
-| `dialog: adding, "Nuevo"` | Una ventana sobre la pantalla, abierta mientras el estado es `yes` |
+| `popup: adding "Nuevo"` | Una ventana sobre la pantalla, abierta mientras el valor es `yes` |
 
 ### Hacer algo cuando cambia
 
-Añade `do`: `input: question do ask()` se ejecuta con Enter. Los demás se ejecutan cuando cambian.
+Añade `do`: `field: question do ask()` se ejecuta con Enter. Los demás se ejecutan cuando cambian.
 
-## styling | Apariencia | Apariencia en rio: estilos y cualquier CSS
+## styling | Apariencia | Apariencia en rio: design y cualquier CSS
 
-Toda app ya se ve bien, en claro y en oscuro. Cambia solo lo que quieras, con `with` o con un `style`.
+Toda app ya se ve bien, en claro y en oscuro. Para cambiar algo, escríbelo en `design`. Las pantallas solo dicen qué hay.
 
 @code
 
-| Escribe | Qué hace |
+| En `design` | Qué cambia |
 |---|---|
-| `text: "Hola" with color: red` | Cambia una parte |
-| `box as card` | Usa un `style` |
-| `box as card, big if chosen` | Usa otro solo en algunos casos |
+| `app` | Los colores y las letras de toda la app. Mira [Temas](themes) |
+| El nombre de una parte, como `button` o `title` | Todas las partes de ese tipo |
+| Un nombre tuyo, como `card` | Solo las partes que lo piden, con `as` |
 
-Van en este orden: `as`, `with`, `do`.
+| En la pantalla | Qué hace |
+|---|---|
+| `box as card` | Se ve como `card` |
+| `box as card big` | Usa los dos |
+| `box as card if chosen` | Solo en algunos casos. Puede tener un `else`: `as card if chosen else plain` |
+
+Cuando hay un `do`, va al final: `box as card do choose(c)`.
 
 ### Ajustes
 
@@ -352,26 +377,36 @@ Van en este orden: `as`, `with`, `do`.
 | `size`, `weight`, `bold`, `italic` | Las letras |
 | `align`, `justify`, `direction`, `wrap`, `grow` | La posición |
 | `columns`, `rows`, `gap` | La cuadrícula |
-| `radius`, `shadow`, `scroll` | Esquinas redondas, sombra, desplazamiento |
+| `space_inside`, `space_outside` | El espacio alrededor de lo que hay en la parte, y alrededor de la parte |
+| `round`, `shadow`, `scroll` | Esquinas redondas, sombra, desplazamiento |
 
 ### Valores
 
-- Los números son píxeles: `padding: 10 20`. Otras unidades también funcionan: `width: 50%`.
+- Los números son píxeles: `space_inside: 10 20`. Otras unidades también funcionan: `width: 50%`.
 - Con paréntesis o comas, usa comillas: `"linear-gradient(120deg, #5b4bdb, #ff8a5c)"`.
 - Los valores se pueden calcular: `color: if late then danger else ink`.
 - Estos colores siguen el claro y el oscuro: `accent`, `panel`, `page`, `ink`, `muted`, `line`, `danger`, `highlight`.
 
 ### Solo a veces
 
-| Antes del nombre | Cuándo |
+Dentro de un nombre, estos tienen los ajustes que solo valen a veces:
+
+| Escribe | Cuándo |
 |---|---|
-| `hover_`, `focus_`, `active_` | Con el ratón encima, elegido, pulsado |
-| `dark_` | En la apariencia oscura |
-| `phone_` | En ventanas estrechas |
+| `hover`, `focus`, `active` | Con el ratón encima, elegido, pulsado |
+| `dark` | En el aspecto oscuro |
+| `phone` | En ventanas estrechas |
+| `if`, `else` | Cuando algo es verdadero |
+
+### Con valores
+
+Un nombre puede recibir valores, para verse distinto en cada lugar:
+
+@code
 
 ## themes | Temas | Temas en rio: colores, fuentes y pestañas de una app
 
-`theme` cambia toda la app. Un color basta: rio hace que los demás combinen.
+El `app` dentro de `design` cambia toda la app. Un color basta: rio hace que los demás combinen.
 
 @code
 
@@ -382,7 +417,7 @@ Van en este orden: `as`, `with`, `do`.
 | `danger`, `highlight` | Problemas y registros marcados |
 | `button`, `button_text` | El botón principal |
 | `font`, `size` | Las letras |
-| `radius` | Esquinas redondas |
+| `round` | Esquinas redondas |
 | `width` | El ancho máximo del contenido |
 | `mode` | `light` o `dark`, para permitir solo uno |
 | `tabs` | `top`, `side` o `hidden` |
@@ -391,19 +426,19 @@ Una fuente puede ser un archivo junto al `.rio`: `font: "Inter.woff2"`.
 
 # Lógica
 
-## logic | Estado y acciones | Lógica en rio: estado, funciones y acciones
+## logic | Acciones y fórmulas | Lógica en rio: acciones, fórmulas y valores temporales
 
-Un `state` recuerda, una `function` calcula y una `action` cambia cosas.
+Un `temporary` recuerda, una `formula` calcula y una `action` cambia cosas.
 
 @code
 
-Un `state` no se guarda: empieza de nuevo cuando la app se abre.
+Un `temporary` no se guarda: empieza de nuevo cuando la app se abre.
 
 ### Cambiar
 
 | Paso | Qué hace |
 |---|---|
-| `message = "Hola"` | Cambia un estado, o da nombre a un valor. `+= -= *= /=` también funcionan |
+| `message = "Hola"` | Cambia un valor temporal, o da nombre a uno nuevo. `+= -= *= /=` también funcionan |
 | `item.stock = 5` | Cambia un campo de un registro |
 | `add sale(quantity: 2)` | Crea un registro |
 | `delete item` | Elimina un registro, o todos los de una lista |
@@ -413,10 +448,10 @@ Un `state` no se guarda: empieza de nuevo cuando la app se abre.
 | Paso | Qué hace |
 |---|---|
 | `if`, `else if`, `else` | Solo en algunos casos |
-| `for item in list` | Para cada elemento |
+| `for each item in list` | Para cada elemento |
 | `while x > 0` | Mientras sea verdadero |
 | `break`, `continue` | Sale de la repetición, o pasa a la siguiente vuelta |
-| `return value` | Termina, y da el valor |
+| `result value` | Termina, y da el valor |
 
 ### Avisar a la persona
 
@@ -591,7 +626,7 @@ Otros programas pueden leer y cambiar los datos de la app mientras está abierta
 | `route GET /products` | También `POST`, `PUT`, `PATCH` y `DELETE` |
 | `/products/:id` | `id` es lo que vino en este lugar, como texto |
 | `request.body`, `request.query`, `request.headers` | Lo que se envió. También `method`, `path`, `text` e `ip` |
-| `return value` | Responde con JSON |
+| `result value` | Responde con JSON |
 | `reply(404, value)` | Responde con otro estado |
 | `stop "Envía un nombre."` | Responde 400 con el mensaje |
 
@@ -626,7 +661,7 @@ Cada pantalla tiene su dirección, como `/plans/`, y los buscadores las encuentr
 
 | No funciona | Por qué, y qué usar |
 |---|---|
-| `data` | Vive en una computadora. Añade [`database: firebase`](database) |
+| `list` | Vive en una computadora. Añade [`database: firebase`](database) |
 | `secrets` | Cualquiera podría leerlas en la página |
 | `api`, `route` | No hay un programa en marcha para responder |
 

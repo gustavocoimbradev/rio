@@ -1,4 +1,5 @@
 app "Hello"
 
-screen "Home"
-  text: "Hello World"
+display
+  screen "Home"
+    text: "Hello World"

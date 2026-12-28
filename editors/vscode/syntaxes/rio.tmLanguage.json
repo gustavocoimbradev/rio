@@ -7,25 +7,19 @@
       "include": "#app"
     },
     {
-      "include": "#data"
+      "include": "#memory"
     },
     {
-      "include": "#look"
+      "include": "#display"
     },
     {
-      "include": "#screen"
+      "include": "#logic"
     },
     {
-      "include": "#route"
+      "include": "#design"
     },
     {
-      "include": "#callable"
-    },
-    {
-      "include": "#value"
-    },
-    {
-      "include": "#timed"
+      "include": "#words_of"
     },
     {
       "include": "#expression"
@@ -53,7 +47,7 @@
           }
         },
         {
-          "match": "\\b(open|to|network)\\b",
+          "match": "\\b(open|to|network|firebase|local)\\b(?!\\s*:)",
           "name": "keyword.control.rio"
         },
         {
@@ -61,143 +55,9 @@
         }
       ]
     },
-    "data": {
-      "begin": "^(data)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
-      "end": "^(?=\\S)",
-      "beginCaptures": {
-        "1": {
-          "name": "keyword.control.block.rio"
-        },
-        "2": {
-          "name": "entity.name.type.rio"
-        }
-      },
-      "patterns": [
-        {
-          "begin": "^\\s+(allow)\\b([^:]*)(:)",
-          "end": "$",
-          "beginCaptures": {
-            "1": {
-              "name": "keyword.control.rio"
-            },
-            "2": {
-              "name": "keyword.control.rio"
-            },
-            "3": {
-              "name": "punctuation.separator.rio"
-            }
-          },
-          "patterns": [
-            {
-              "include": "#expression"
-            }
-          ]
-        },
-        {
-          "begin": "^\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(=)(?!=)",
-          "end": "$",
-          "beginCaptures": {
-            "1": {
-              "name": "variable.other.property.rio"
-            },
-            "2": {
-              "name": "keyword.operator.assignment.rio"
-            }
-          },
-          "patterns": [
-            {
-              "include": "#expression"
-            }
-          ]
-        },
-        {
-          "begin": "^\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(:)",
-          "end": "$",
-          "beginCaptures": {
-            "1": {
-              "name": "variable.other.property.rio"
-            },
-            "2": {
-              "name": "punctuation.separator.rio"
-            }
-          },
-          "patterns": [
-            {
-              "match": "\\b(one|many)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
-              "captures": {
-                "1": {
-                  "name": "storage.type.rio"
-                },
-                "2": {
-                  "name": "entity.name.type.rio"
-                }
-              }
-            },
-            {
-              "match": "(?<=:)\\s*(text|long_text|number|money|date|phone|email|password|image|video|audio|file)\\s*$",
-              "name": "storage.type.rio"
-            },
-            {
-              "match": "\\b(yes|no)\\b",
-              "name": "constant.language.rio"
-            },
-            {
-              "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?:[ \\-]+[\\p{L}\\p{N}_]+)*",
-              "name": "constant.other.option.rio"
-            },
-            {
-              "include": "#string"
-            },
-            {
-              "include": "#number"
-            },
-            {
-              "match": ",",
-              "name": "punctuation.separator.rio"
-            }
-          ]
-        },
-        {
-          "match": "[\\p{L}_][\\p{L}\\p{N}_]*",
-          "name": "variable.other.property.rio"
-        },
-        {
-          "match": ",",
-          "name": "punctuation.separator.rio"
-        }
-      ]
-    },
-    "look": {
-      "begin": "^(theme|style)\\b(?:\\s+([\\p{L}_][\\p{L}\\p{N}_]*))?",
-      "end": "^(?=\\S)",
-      "beginCaptures": {
-        "1": {
-          "name": "keyword.control.block.rio"
-        },
-        "2": {
-          "name": "entity.name.tag.rio"
-        }
-      },
-      "patterns": [
-        {
-          "match": "^\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(:)",
-          "captures": {
-            "1": {
-              "name": "support.type.property-name.rio"
-            },
-            "2": {
-              "name": "punctuation.separator.rio"
-            }
-          }
-        },
-        {
-          "include": "#expression"
-        }
-      ]
-    },
     "screen": {
-      "begin": "^(screen)\\b",
-      "end": "^(?=\\S)",
+      "begin": "^ {2}(screen)\\b",
+      "end": "^(?= {0,2}\\S)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.block.rio"
@@ -209,7 +69,7 @@
           "name": "keyword.control.rio"
         },
         {
-          "match": "^\\s+(text|title|subtitle|code|image|video|audio|link|button|input|area|check|select|upload|row|column|box|grid|divider|space|dialog|form|number|chart|table|cards|board|calendar|search|highlight|sort|click)\\b(?!\\s*(?:[-+*/]?=(?!=)|[.(\\[]))",
+          "match": "^\\s+(long field|text|title|subtitle|code|markdown|image|video|audio|link|button|field|checkbox|choice|upload|row|column|box|grid|divider|space|popup|form|number|chart|table|cards|board|calendar|show|search|highlight|sort|click|languages|dark_switch|frame)\\b(?!\\s*(?:[-+*/]?=(?!=)|[.(\\[]))",
           "captures": {
             "1": {
               "name": "support.class.part.rio"
@@ -222,8 +82,8 @@
       ]
     },
     "route": {
-      "begin": "^(route)\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(\\S+)(?:\\s+(public)\\b)?",
-      "end": "^(?=\\S)",
+      "begin": "^ {2}(route)\\s+(GET|POST|PUT|PATCH|DELETE)\\s+(\\S+)(?:\\s+(public)\\b)?",
+      "end": "^(?= {0,2}\\S)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.block.rio"
@@ -245,8 +105,8 @@
       ]
     },
     "callable": {
-      "begin": "^(function|action)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
-      "end": "^(?=\\S)",
+      "begin": "^ {2}(formula|action)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "end": "^(?= {0,2}\\S)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.block.rio"
@@ -262,8 +122,8 @@
       ]
     },
     "value": {
-      "begin": "^(total|state)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
-      "end": "^(?=\\S)",
+      "begin": "^ {2}(total|temporary)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "end": "^(?= {0,2}\\S)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.block.rio"
@@ -279,8 +139,8 @@
       ]
     },
     "timed": {
-      "begin": "^(every|start)\\b",
-      "end": "^(?=\\S)",
+      "begin": "^ {2}(every|start)\\b",
+      "end": "^(?= {0,2}\\S)",
       "beginCaptures": {
         "1": {
           "name": "keyword.control.block.rio"
@@ -419,6 +279,27 @@
             }
           },
           "name": "string.quoted.double.rio"
+        },
+        {
+          "begin": "'",
+          "end": "'|$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.rio"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.rio"
+            }
+          ],
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.rio"
+            }
+          },
+          "name": "string.quoted.single.rio"
         }
       ]
     },
@@ -444,7 +325,7 @@
           "name": "variable.other.property.rio"
         },
         {
-          "match": "(?<=[(\\[{,]|\\bwith)\\s*([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(:)",
+          "match": "(?<=[(\\[{,])\\s*([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(:)",
           "captures": {
             "1": {
               "name": "variable.parameter.rio"
@@ -455,11 +336,11 @@
           }
         },
         {
-          "match": "\\b(if|then|else|for|while|break|continue|return|try|otherwise|when|do)\\b",
+          "match": "\\b(if|then|else|for each|for|while|break|continue|result|try|otherwise|when|do)\\b",
           "name": "keyword.control.rio"
         },
         {
-          "match": "\\b(and|or|not|in)\\b",
+          "match": "\\b(is not in|is not|is in|is|and|or|not|in)\\b",
           "name": "keyword.operator.word.rio"
         },
         {
@@ -475,7 +356,7 @@
           "name": "keyword.control.rio"
         },
         {
-          "match": "\\b(sort|down|add|delete|show|log|stop|go|new|as|with|from|to|days?|hours?|minutes?|seconds?)\\b(?!\\s*[.(\\[])",
+          "match": "\\b(sort|down|add|delete|show|log|stop|go|new|as|from|to|days?|hours?|minutes?|seconds?)\\b(?!\\s*[.(\\[])",
           "name": "keyword.control.rio"
         }
       ]
@@ -495,10 +376,6 @@
     "names": {
       "patterns": [
         {
-          "match": "(?<![\\p{L}\\p{N}_.])\\p{Lu}[\\p{L}\\p{N}_]*",
-          "name": "constant.other.option.rio"
-        },
-        {
           "match": "[\\p{L}_][\\p{L}\\p{N}_]*",
           "name": "variable.other.rio"
         }
@@ -507,7 +384,7 @@
     "operators": {
       "patterns": [
         {
-          "match": "==|!=|<=|>=|<|>",
+          "match": "<=|>=|<|>",
           "name": "keyword.operator.comparison.rio"
         },
         {
@@ -520,6 +397,221 @@
         },
         {
           "match": "[,:.]",
+          "name": "punctuation.separator.rio"
+        }
+      ]
+    },
+    "list": {
+      "begin": "^ {2}(list)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "end": "^(?= {0,2}\\S)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.rio"
+        },
+        "2": {
+          "name": "entity.name.type.rio"
+        }
+      },
+      "patterns": [
+        {
+          "begin": "^\\s+(allow)\\b([^:]*)(:)",
+          "end": "$",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.control.rio"
+            },
+            "2": {
+              "name": "keyword.control.rio"
+            },
+            "3": {
+              "name": "punctuation.separator.rio"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#expression"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(=)(?!=)",
+          "end": "$",
+          "beginCaptures": {
+            "1": {
+              "name": "variable.other.property.rio"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.rio"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#expression"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s+([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(:)",
+          "end": "$",
+          "beginCaptures": {
+            "1": {
+              "name": "variable.other.property.rio"
+            },
+            "2": {
+              "name": "punctuation.separator.rio"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\b(one|many)\\s+([\\p{L}_][\\p{L}\\p{N}_]*)",
+              "captures": {
+                "1": {
+                  "name": "storage.type.rio"
+                },
+                "2": {
+                  "name": "entity.name.type.rio"
+                }
+              }
+            },
+            {
+              "match": "(?<=:)\\s*(text|long_text|number|money|date|phone|email|password|image|video|audio|file)\\b",
+              "name": "storage.type.rio"
+            },
+            {
+              "match": "\\b(yes\\s+or\\s+no|yes|no)\\b",
+              "name": "constant.language.rio"
+            },
+            {
+              "include": "#string"
+            },
+            {
+              "include": "#number"
+            },
+            {
+              "match": ",",
+              "name": "punctuation.separator.rio"
+            }
+          ]
+        },
+        {
+          "match": "[\\p{L}_][\\p{L}\\p{N}_]*",
+          "name": "variable.other.property.rio"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.rio"
+        }
+      ]
+    },
+    "design": {
+      "begin": "^(design)\\b",
+      "end": "^(?=\\S)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.rio"
+        }
+      },
+      "patterns": [
+        {
+          "match": "^ {4,}(hover|focus|active|phone|dark)\\s*$",
+          "captures": {
+            "1": {
+              "name": "keyword.control.rio"
+            }
+          }
+        },
+        {
+          "match": "^ {4,}([\\p{L}_][\\p{L}\\p{N}_]*)\\s*(:)",
+          "captures": {
+            "1": {
+              "name": "support.type.property-name.rio"
+            },
+            "2": {
+              "name": "punctuation.separator.rio"
+            }
+          }
+        },
+        {
+          "match": "^ {2}([\\p{L}_][\\p{L}\\p{N}_]*)",
+          "captures": {
+            "1": {
+              "name": "entity.name.tag.rio"
+            }
+          }
+        },
+        {
+          "include": "#expression"
+        }
+      ]
+    },
+    "memory": {
+      "begin": "^(memory)\\b",
+      "end": "^(?=\\S)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.rio"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#list"
+        },
+        {
+          "include": "#value"
+        }
+      ]
+    },
+    "display": {
+      "begin": "^(display)\\b",
+      "end": "^(?=\\S)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.rio"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#screen"
+        }
+      ]
+    },
+    "logic": {
+      "begin": "^(logic)\\b",
+      "end": "^(?=\\S)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.rio"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#callable"
+        },
+        {
+          "include": "#timed"
+        },
+        {
+          "include": "#route"
+        }
+      ]
+    },
+    "words_of": {
+      "begin": "^(words)\\s+(\\w+)",
+      "end": "^(?=\\S)",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.block.rio"
+        },
+        "2": {
+          "name": "constant.language.rio"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#string"
+        },
+        {
+          "match": ":",
           "name": "punctuation.separator.rio"
         }
       ]

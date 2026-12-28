@@ -1,36 +1,51 @@
 app "Health Log"
 
-data symptom
-  what, date, time, possible_cause, details
-  how_strong: number
-  severe = how_strong >= 7
+memory
+  list symptom
+    what
+    date
+    time
+    possible_cause
+    details
+    how_strong: number
+    severe = how_strong >= 7
 
-data medicine
-  name, dose, schedule, end_date
-  active = not (end_date < today)
+  list medicine
+    name
+    dose
+    schedule
+    end_date
+    active = not (end_date < today)
 
-data visit
-  doctor, date, reason, comments
+  list visit
+    doctor
+    date
+    reason
+    comments
 
-total last_30_days = count(symptom where date > today - 30 days)
-total average_strength = average(symptom.how_strong where date > today - 30 days)
+  total last_30_days = count(symptom where date > today - 30 days)
+  total average_strength = average(symptom.how_strong where date > today - 30 days)
 
-screen "Symptoms"
-  number: last_30_days
-  number: average_strength
-  table: symptom(what, date, time, how_strong, possible_cause)
-  search: what, possible_cause
-  sort: date down
-  highlight: severe
+display
+  screen "Symptoms"
+    number: last_30_days
+    number: average_strength
+    table: symptom
+      show: what date time how_strong possible_cause
+      search: what possible_cause
+      sort: date down
+      highlight: severe
 
-screen "Patterns"
-  chart: count(symptom) by what
-  chart: count(symptom) by possible_cause
+  screen "Patterns"
+    chart: count(symptom) by what
+    chart: count(symptom) by possible_cause
 
-screen "Medicines"
-  table: medicine(name, dose, schedule, end_date) where active
-  sort: name
+  screen "Medicines"
+    table: medicine where active
+      show: name dose schedule end_date
+      sort: name
 
-screen "Doctor visits"
-  table: visit(doctor, date, reason)
-  sort: date down
+  screen "Doctor visits"
+    table: visit
+      show: doctor date reason
+      sort: date down

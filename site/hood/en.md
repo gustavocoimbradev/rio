@@ -4,7 +4,7 @@ rio is an interpreted, declarative language. This page is its technical README: 
 
 | | |
 |---|---|
-| Paradigm | Declarative, with imperative blocks in `action` and `function` |
+| Paradigm | Declarative, with imperative blocks in `action` and `formula` |
 | Execution | Interpreted, walking the tree. No compilation and no bytecode |
 | Types | Inferred from names when the file is read, checked while it runs |
 | Written in | Rust. The interface is plain JavaScript and CSS |
@@ -33,7 +33,7 @@ From then on, an interpreter walks that tree each time it needs the answer. It i
 | When | What appears | Where |
 |---|---|---|
 | The file opens | The tree of the app | Memory only |
-| It first runs | A database, with a table for each `data`, and its key | The data folder of your user |
+| It first runs | A database, with a table for each `list`, and its key | The data folder of your user |
 | A screen is drawn | JSON describing the screen, which becomes HTML and CSS | The window |
 | You export for Windows | An `.exe`: rio with your code at the end | Where you choose |
 | You export for Linux | An `.AppImage`, made the same way | Where you choose |
@@ -85,7 +85,7 @@ Comparisons don't chain, so `a < b < c` is an error instead of a surprise. A lon
 
 A second pass gives a kind to each field. An explicit kind wins. Without one, the last word of the name decides, in English or Portuguese: `due_date` and `data_vencimento` are dates.
 
-A name that is the plural of another `data` becomes a relation. `tasks` in a project is a list of `task`, irregular plurals included.
+A name that is the plural of another `list` becomes a relation. `tasks` in a project is a list of `task`, irregular plurals included.
 
 @source src/lang.rs fn kind_from_name(
 @source src/lang.rs fn is_plural(
@@ -115,7 +115,7 @@ There is no virtual DOM. The new screen is built and compared with the one on di
 
 ## The database
 
-Each app has a SQLite file. The `data` blocks are compared with the tables that exist, and only what is missing is created. Before changing a table, rio copies the file.
+Each app has a SQLite file. The lists are compared with the tables that exist, and only what is missing is created. Before changing a table, rio copies the file.
 
 Columns have no type, because the kind belongs to the code and may change. A field taken out of the code leaves its column alone. A relation is a column with the name of the owner, like `_project`.
 

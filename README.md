@@ -21,17 +21,23 @@ Describe what you need to an AI, save one file, and it runs.
 app "My Clients"
   currency: USD
 
-data client
-  name, phone, value
-  stage: Lead, Talking, Won
+memory
+  list client
+    name
+    phone
+    value
+    stage: "Lead" "Talking" "Won"
 
-screen "Pipeline"
-  number: "Won", sum(client.value where stage == Won)
-  board: client(name, value) by stage
+display
+  screen "Pipeline"
+    number: "Won" sum(client.value where stage is "Won")
+    board: client by stage
+      show: name value
 
-screen "Clients"
-  table: client(name, phone, stage)
-  search: name
+  screen "Clients"
+    table: client
+      show: name phone stage
+      search: name
 ```
 
 - **One file.** No project, no server and no setup.

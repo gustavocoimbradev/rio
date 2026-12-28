@@ -242,7 +242,7 @@ const editor = (() => {
     } else if (e.key === "Enter" && !e.ctrlKey) {
       e.preventDefault();
       const line = text.value.slice(text.value.lastIndexOf("\n", text.selectionStart - 1) + 1, text.selectionStart);
-      type("\n" + (/^(app|data|function|action|every|route|theme|style|screen|\s+(if|else|for|while|try|otherwise|row|column|box|grid|dialog))\b/.test(line) && !/^app "[^"]*"$/.test(line) ? line.match(/^ */)[0] + "  " : line.match(/^ */)[0]));
+      type("\n" + (/^(memory|display|logic|design|words|  (list|screen|formula|action|every|start|route)|\s+(if|else|for|while|try|otherwise|row|column|box|grid|popup|table|cards|board|calendar|hover|focus|active|phone|dark))\b(?!\s*[-+*/]?=)/.test(line) ? line.match(/^ */)[0] + "  " : line.match(/^ */)[0]));
     }
     leave = false;
   });

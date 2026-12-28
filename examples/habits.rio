@@ -1,26 +1,32 @@
 app "Habits"
 
-data habit
-  name, reason, check_ins
-  times_a_week: number
-  done_today = last(check_ins.date) == today
-  last_7_days = count(check_ins where date > today - 7 days)
-  on_track = last_7_days >= times_a_week
-  behind = last_7_days < times_a_week
+memory
+  list habit
+    name
+    reason
+    check_ins
+    times_a_week: number
+    done_today = last(check_ins.date) is today
+    last_7_days = count(check_ins where date > today - 7 days)
+    on_track = last_7_days >= times_a_week
+    behind = last_7_days < times_a_week
 
-data check_in
-  date, comments
+  list check_in
+    date
+    comments
 
-total done_today = count(habit where done_today)
-total habits = count(habit)
+  total done_today = count(habit where done_today)
+  total habits = count(habit)
 
-screen "Habits"
-  number: done_today
-  number: habits
-  table: habit(name, last_7_days, times_a_week, done_today)
-  sort: name
-  highlight: on_track, behind
+display
+  screen "Habits"
+    number: done_today
+    number: habits
+    table: habit
+      show: name last_7_days times_a_week done_today
+      sort: name
+      highlight: on_track behind
 
-screen "History"
-  chart: count(check_in) by month(date)
-  calendar: check_in by date
+  screen "History"
+    chart: count(check_in) by month(date)
+    calendar: check_in by date

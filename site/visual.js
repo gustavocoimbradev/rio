@@ -7,11 +7,11 @@
   const at = { en: 0, pt: 1, es: 2 }[tongue.id];
   const WORDS = {
     title: ["Title", "Título", "Título"], subtitle: ["Subtitle", "Subtítulo", "Subtítulo"], text: ["Text", "Texto", "Texto"], button: ["Button", "Botão", "Botón"],
-    link: ["Link", "Link", "Enlace"], image: ["Picture", "Imagem", "Imagen"], input: ["Field", "Campo", "Campo"], area: ["Long text", "Texto longo", "Texto largo"],
-    check: ["Checkbox", "Caixinha", "Casilla"], select: ["Choice", "Escolha", "Opción"], form: ["Form", "Formulário", "Formulario"], table: ["Table", "Tabela", "Tabla"],
+    link: ["Link", "Link", "Enlace"], image: ["Picture", "Imagem", "Imagen"], field: ["Field", "Campo", "Campo"], "long field": ["Long text", "Texto longo", "Texto largo"],
+    checkbox: ["Checkbox", "Caixinha", "Casilla"], choice: ["Choice", "Escolha", "Opción"], form: ["Form", "Formulário", "Formulario"], table: ["Table", "Tabela", "Tabla"],
     cards: ["Cards", "Cartões", "Tarjetas"], board: ["Board", "Quadro", "Tablero"], calendar: ["Calendar", "Calendário", "Calendario"], number: ["Number", "Número", "Número"],
     chart: ["Chart", "Gráfico", "Gráfico"], box: ["Box", "Caixa", "Caja"], row: ["Row", "Linha", "Fila"], column: ["Column", "Coluna", "Columna"], grid: ["Grid", "Grade", "Cuadrícula"],
-    divider: ["Line", "Divisória", "Línea"], space: ["Space", "Espaço", "Espacio"], dialog: ["Window", "Janela", "Ventana"], screen: ["Screen", "Tela", "Pantalla"],
+    divider: ["Line", "Divisória", "Línea"], space: ["Space", "Espaço", "Espacio"], popup: ["Window", "Janela", "Ventana"], screen: ["Screen", "Tela", "Pantalla"],
     code: ["Code", "Código", "Código"], video: ["Video", "Vídeo", "Video"], audio: ["Sound", "Som", "Sonido"], upload: ["File", "Arquivo", "Archivo"], if: ["Condition", "Condição", "Condición"], for: ["Repetition", "Repetição", "Repetición"],
     parts: ["Parts to add", "Partes para adicionar", "Partes para agregar"], use: ["Use", "Usar", "Usar"], edit: ["Edit", "Editar", "Editar"],
     useTip: ["Clicks work the app", "Os cliques usam o app", "Los clics usan la app"], editTip: ["Clicks choose a part, and dragging moves it", "Os cliques escolhem uma parte, e arrastar muda de lugar", "Los clics eligen una parte, y arrastrar la mueve"],
@@ -37,9 +37,9 @@
 
   const lines = () => text.value.split("\n");
   const depth = l => l.match(/^ */)[0].length;
-  const word = l => l?.trim().match(/^[a-z_]+/)?.[0] ?? "";
-  const VIEWS = /^(table|cards|board|calendar)$/, HOLDS = /^(row|column|box|grid|dialog|for|if|screen)$/, EXTRA = /^(search|highlight|sort|click)$/;
-  const PART = /^(text|title|subtitle|code|image|video|audio|link|button|input|area|check|select|upload|row|column|box|grid|divider|space|dialog|form|number|chart|table|cards|board|calendar|for|if)$/;
+  const word = l => l?.trim().match(/^(long field\b|[a-z_]+)/)?.[0] ?? "";
+  const VIEWS = /^(table|cards|board|calendar)$/;
+  const PART = /^(text|title|subtitle|code|markdown|image|video|audio|link|button|field|long field|checkbox|choice|upload|row|column|box|grid|divider|space|popup|form|number|chart|table|cards|board|calendar|for|if)$/;
   /** The line after the last one that belongs to the part on a line. */
   function endOf(all, i) {
     const d = depth(all[i]);
@@ -49,8 +49,7 @@
       if ((l.split('"""').length - 1) % 2) open = !open;
       if (long) { end = j + 1; continue; }
       if (!l.trim()) continue;
-      const mine = depth(l) > d || (depth(l) === d && ((VIEWS.test(word(all[i])) && EXTRA.test(word(l))) || (word(all[i]) === "if" && word(l) === "else")));
-      if (!mine) break;
+      if (depth(l) < d || (depth(l) === d && !(word(all[i]) === "if" && word(l) === "else"))) break;
       end = j + 1;
     }
     return end;
@@ -58,7 +57,7 @@
   /** The part a line belongs to, or -1. */
   function partAt(all, i) {
     let top = i;
-    while (top >= 0 && (!all[top]?.trim() || depth(all[top]) > 0)) top--;
+    while (top >= 0 && (!all[top]?.trim() || depth(all[top]) > 2)) top--;
     if (top < 0 || word(all[top]) !== "screen") return -1;
     for (let j = i; j > top; j--) if (all[j].trim() && PART.test(word(all[j])) && j <= i && endOf(all, j) > i && !inSteps(all, j)) return j;
     return -1;
@@ -72,17 +71,17 @@
     }
     return false;
   }
-  const screens = all => all.flatMap((l, i) => /^screen\b/.test(l) ? [i] : []);
+  const screens = all => all.flatMap((l, i) => /^  screen\b/.test(l) ? [i] : []);
   function screenHere(all) {
     const name = S?.screens?.[screen]?.name, list = screens(all);
-    return list.find(i => all[i].startsWith(`screen "${name}"`)) ?? list[0] ?? -1;
+    return list.find(i => all[i].startsWith(`  screen "${name}"`)) ?? list[0] ?? -1;
   }
   /** Where things stop being inside of texts, parentheses and lists. Calls back for each place outside of them. */
   function outside(l, see) {
-    let deep = 0, quote = false;
+    let deep = 0, quote = "";
     for (let i = 0; i < l.length; i++) {
       if (l[i] === "\\" && quote) { i++; continue; }
-      if (l[i] === '"') quote = !quote;
+      if (quote ? l[i] === quote : l[i] === '"' || l[i] === "'") quote = quote ? "" : l[i];
       else if (!quote && "([{".includes(l[i])) deep++;
       else if (!quote && ")]}".includes(l[i])) deep--;
       if (!deep && !quote && see(i)) return i;
@@ -95,20 +94,24 @@
     outside(l, i => { if (l[i] === ",") { out.push(l.slice(from, i)); from = i + 1; } });
     return [...out, l.slice(from)].map(x => x.trim()).filter(Boolean);
   };
-  /** The pieces of a part: `word: what as styles with settings do steps`. */
+  /** The pieces of a part: `word: what as names do steps`. */
   function read(l) {
     const cut = (s, re) => { const i = outside(s, i => re.test(s.slice(i))); return i < 0 ? [s, ""] : [s.slice(0, i), s.slice(i)]; };
-    let rest = l.trim(), act, look, as;
+    let rest = l.trim(), act, as;
     [rest, act] = cut(rest, /^ do\s/);
-    [rest, look] = cut(rest, /^ with\s/);
     [rest, as] = cut(rest, /^ as\s/);
-    const [, kind, what] = rest.match(/^([a-z_]+)\s*:?\s*([^]*)$/) ?? [, "", rest];
-    const props = split(look.replace(/^ with\s/, "")).map(p => [p.slice(0, p.indexOf(":")).trim(), p.slice(p.indexOf(":") + 1).trim()]);
-    return { space: " ".repeat(depth(l)), kind, what: what.trim(), as, props, act };
+    const [, kind, what] = rest.match(/^(long field|[a-z_]+)\s*:?\s*([^]*)$/) ?? [, "", rest];
+    return { space: " ".repeat(depth(l)), kind, what: what.trim(), as, act };
   }
-  const write = p => `${p.space}${p.kind}${p.what ? `: ${p.what}` : ""}${p.as}${p.props.length ? ` with ${p.props.map(([n, v]) => `${n}: ${v}`).join(", ")}` : ""}${p.act}`;
+  const write = p => `${p.space}${p.kind}${p.what ? `: ${p.what}` : ""}${p.as}${p.act}`;
+  const TEXT = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/.source;
+  /** What a part says and shows, one by one: `number: "Name" value`, `field: name "Hint"`. */
+  function said(p) {
+    const m = p.kind === "number" ? p.what.match(new RegExp(`^(${TEXT})\\s*,?\\s+([^]+)$`)) : /^(field|long field|checkbox|popup)$/.test(p.kind) ? p.what.match(new RegExp(`^([\\p{L}\\p{N}_.]+)\\s*,?\\s+(${TEXT})$`, "u")) : null;
+    return m ? [m[1], m[2]] : [p.what];
+  }
   const quoted = t => `"${t.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, " ")}"`;
-  const plain = v => /^"(?:[^"\\]|\\.)*"$/.test(v ?? "") && !v.startsWith('"""') ? v.slice(1, -1).replace(/\\(.)/g, (_, c) => c === "n" ? "\n" : c) : null;
+  const plain = v => new RegExp(`^(${TEXT})$`).test(v ?? "") && !v.startsWith('"""') ? v.slice(1, -1).replace(/\\(.)/g, (_, c) => c === "n" ? "\n" : c) : null;
 
   // ---- changing it
 
@@ -145,11 +148,82 @@
     touched = Date.now();
   }
 
+  // ---- how things look: all of it is in the block `design`
+
+  const block = (all, name) => all.findIndex(l => new RegExp(`^${name}\\s*$`).test(l));
+  /** The line of a name inside `design`, or -1. */
+  function lookAt(all, name) {
+    const d = block(all, "design");
+    return d < 0 ? -1 : all.findIndex((l, j) => j > d && j < endOf(all, d) && l.trimEnd() === `  ${name}`);
+  }
+  /** The names a part always has, without the ones that depend on something. */
+  function names(as) {
+    const [first, ...more] = as.replace(/^ as\s+/, "").split(/ if /), out = first.split(/[\s,]+/).filter(n => n && !n.includes("("));
+    return more.length ? out.slice(0, -1) : out;
+  }
+  const setting = (all, at, n) => all.findIndex((l, j) => j > at && j < endOf(all, at) && depth(l) === 4 && word(l) === n);
+  /** What a part has for one setting. */
+  function get(p, n) {
+    const all = lines();
+    for (const name of names(p.as).reverse()) {
+      const at = lookAt(all, name), j = at < 0 ? -1 : setting(all, at, n);
+      if (j >= 0) return all[j].slice(all[j].indexOf(":") + 1).trim();
+    }
+  }
+  /** Writes a setting in a name of `design`, or takes it out. Gives the name of what is left empty. */
+  function putSetting(all, name, n, v) {
+    let d = block(all, "design"), at = lookAt(all, name);
+    if (v == null) {
+      const j = at < 0 ? -1 : setting(all, at, n);
+      if (j < 0) return "";
+      all.splice(j, 1);
+      if (endOf(all, at) > at + 1) return "";
+      all.splice(at, all[at + 1]?.trim() ? 1 : 2);
+      d = block(all, "design");
+      if (endOf(all, d) === d + 1) all.splice(d, 1);
+      while (all.length > 1 && !all.at(-1).trim() && !all.at(-2).trim()) all.pop();
+      return name;
+    }
+    if (at >= 0) {
+      const j = setting(all, at, n);
+      if (j >= 0) all[j] = `    ${n}: ${v}`;
+      else all.splice(at + 1, 0, `    ${n}: ${v}`);
+      return "";
+    }
+    if (d < 0) {
+      while (all.length && !all.at(-1).trim()) all.pop();
+      all.push("", "design", "");
+      d = all.length - 2;
+      all.splice(d + 1, 0, `  ${name}`, `    ${n}: ${v}`);
+    } else if (name === "app") all.splice(d + 1, 0, "  app", `    ${n}: ${v}`, "");
+    else all.splice(endOf(all, d), 0, "", `  ${name}`, `    ${n}: ${v}`);
+    return "";
+  }
+  /** Changes how one part looks. It gets a name of its own, so the others with the same name stay as they are. */
+  function paint(i, n, v) {
+    const all = lines(), p = read(all[i]);
+    const uses = name => all.filter(l => new RegExp(`(?<![\\p{L}\\p{N}_])${name}(?![\\p{L}\\p{N}_])`, "u").test(read(l).as)).length;
+    let own = names(p.as).findLast(x => lookAt(all, x) >= 0 && uses(x) === 1);
+    if (!own) {
+      if (v == null) return;
+      own = fresh(`${named("my", "meu", "mi")}_${w(p.kind).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ /g, "_")}`);
+      p.as = !p.as ? ` as ${own}` : p.as.includes(" if ") ? ` as ${own}, ${p.as.slice(4)}` : `${p.as} ${own}`;
+      all[i] = write(p);
+    }
+    const size = all.length, before = block(all, "design") >= 0 && block(all, "design") < i;
+    if (putSetting(all, own, n, v)) {
+      const left = p.as.slice(4).replace(new RegExp(`(?<![\\p{L}\\p{N}_])${own}(?![\\p{L}\\p{N}_]),?\\s*`, "u"), "").trim();
+      const at = before ? i + all.length - size : i;
+      all[at] = write({ ...p, as: left ? ` as ${left}` : "" });
+    }
+    change(all, before ? i + all.length - size : i);
+  }
+
   // ---- new parts
 
   function data() {
     const all = lines();
-    return Object.entries(S?.data ?? {}).filter(([n]) => all.some(l => new RegExp(`^data ${n}(?![\\p{L}\\p{N}_])`, "u").test(l)))
+    return Object.entries(S?.data ?? {}).filter(([n]) => all.some(l => new RegExp(`^  list ${n}(?![\\p{L}\\p{N}_])`, "u").test(l)))
       .map(([name, d]) => ({ name, fields: d.fields, choice: d.fields.find(f => f.kind === "choice"), date: d.fields.find(f => f.kind === "date"), first: d.fields[0] }));
   }
   const taken = name => new RegExp(`(?<![\\p{L}\\p{N}_])${name}(?![\\p{L}\\p{N}_])`, "u").test(text.value);
@@ -159,13 +233,17 @@
     while (taken(`${name}${n}`)) n++;
     return `${name}${n}`;
   }
-  /** Puts a block with the others of its kind, before the first screen. Gives how many lines it took. */
-  function addBlock(all, block, kind) {
-    const like = all.reduce((last, l, i) => word(l) === kind && !depth(l) ? i : last, -1);
-    const next = kind === "state" ? /^(state|function|action|every|start|route|screen|style)\b/ : /^(data|total|state|function|action|every|start|route|screen|style)\b/;
-    let i = like >= 0 ? endOf(all, like) : all.findIndex(l => next.test(l));
-    if (i < 0) i = all.length;
-    const added = like >= 0 ? (kind === "state" ? block : ["", ...block]) : [...block, ""];
+  /** Puts a list or a value in `memory`. Gives where, and how many lines it took. */
+  function addBlock(all, made, kind) {
+    const m = block(all, "memory");
+    if (m < 0) {
+      const a = all.findIndex(l => word(l) === "app" && !depth(l)), i = a < 0 ? 0 : endOf(all, a), added = ["", "memory", ...made];
+      if (all[i]?.trim()) added.push("");
+      all.splice(i, 0, ...added);
+      return [i, added.length];
+    }
+    const end = endOf(all, m), like = all.reduce((last, l, j) => j > m && j < end && depth(l) === 2 && word(l) === kind ? j : last, -1);
+    const i = like >= 0 ? endOf(all, like) : end, added = (like >= 0 && kind === "temporary") || end === m + 1 ? made : ["", ...made];
     all.splice(i, 0, ...added);
     return [i, added.length];
   }
@@ -174,26 +252,26 @@
     const found = data().find(d => !need || d[need]);
     if (found) return found;
     const name = fresh(named("task", "tarefa", "tarea")), title = named("title", "título", "título"), stage = named("stage", "etapa", "etapa"), day = named("due_date", "prazo", "plazo");
-    more.push(["data", [`data ${name}`, `  ${title}`, `  ${stage}: ${named("To do, Doing, Done", "A fazer, Fazendo, Feito", "Por hacer, Haciendo, Hecho")}`, `  ${day}: date`]]);
+    more.push(["list", [`  list ${name}`, `    ${title}`, `    ${stage}: ${named('"To do" "Doing" "Done"', '"A fazer" "Fazendo" "Feito"', '"Por hacer" "Haciendo" "Hecho"')}`, `    ${day}: date`]]);
     return { name, fields: [{ name: title }, { name: stage, kind: "choice" }, { name: day, kind: "date" }], choice: { name: stage }, date: { name: day }, first: { name: title } };
   }
   const MAKE = {
     title: () => [`title: "${w("New title")}"`], subtitle: () => [`subtitle: "${w("New subtitle")}"`], text: () => [`text: "${w("Write here")}"`],
     button: () => [`button: "${w("Press me")}"`, `  show "${w("It works!")}"`], link: () => [`link: "${w("link")}" to "https://"`], image: () => ['image: ""'],
-    input: more => state(more, named("answer", "resposta", "respuesta"), '""', n => [`input: ${n}, "${w("Write here")}"`]), area: more => state(more, named("message", "mensagem", "mensaje"), '""', n => [`area: ${n}, "${w("Write here")}"`]),
-    check: more => state(more, named("checked", "marcado", "marcado"), "no", n => [`check: ${n}, "${w("check")}"`]),
-    select: more => state(more, named("size", "tamanho", "tamaño"), `"${w("Medium")}"`, n => [`select: ${n} from ["${w("Small")}", "${w("Medium")}", "${w("Large")}"]`]),
+    field: more => state(more, named("answer", "resposta", "respuesta"), '""', n => [`field: ${n} "${w("Write here")}"`]), "long field": more => state(more, named("message", "mensagem", "mensaje"), '""', n => [`long field: ${n} "${w("Write here")}"`]),
+    checkbox: more => state(more, named("checked", "marcado", "marcado"), "no", n => [`checkbox: ${n} "${w("checkbox")}"`]),
+    choice: more => state(more, named("size", "tamanho", "tamaño"), `"${w("Medium")}"`, n => [`choice: ${n} from ["${w("Small")}", "${w("Medium")}", "${w("Large")}"]`]),
     form: more => [`form: ${records("", more).name}`], table: more => [`table: ${records("", more).name}`], cards: more => [`cards: ${records("", more).name}`],
-    board: more => { const d = records("choice", more); return [`board: ${d.name}(${d.first.name}) by ${d.choice.name}`]; },
-    calendar: more => { const d = records("date", more); return [`calendar: ${d.name}(${d.first.name}) by ${d.date.name}`]; },
-    number: more => [`number: "${w("Total")}", count(${records("", more).name})`], chart: more => { const d = records("choice", more); return [`chart: count(${d.name}) by ${d.choice.name}`]; },
+    board: more => { const d = records("choice", more); return [`board: ${d.name} by ${d.choice.name}`, `  show: ${d.first.name}`]; },
+    calendar: more => { const d = records("date", more); return [`calendar: ${d.name} by ${d.date.name}`, `  show: ${d.first.name}`]; },
+    number: more => [`number: "${w("Total")}" count(${records("", more).name})`], chart: more => { const d = records("choice", more); return [`chart: count(${d.name}) by ${d.choice.name}`]; },
     box: () => ["box", `  subtitle: "${w("New subtitle")}"`, `  text: "${w("Write here")}"`], row: () => ["row", `  text: "${w("Write here")}"`, "  space", ...MAKE.button().map(l => `  ${l}`)],
     grid: () => ["grid: 2", ...MAKE.box().map(l => `  ${l}`), ...MAKE.box().map(l => `  ${l}`)], divider: () => ["divider"], space: () => ["space"],
-    dialog: more => state(more, named("showing", "aberta", "abierta"), "no", n => [`button: "${w("Open")}"`, `  ${n} = yes`, `dialog: ${n}, "${w("New title")}"`, `  text: "${w("Write here")}"`]),
+    popup: more => state(more, named("showing", "aberta", "abierta"), "no", n => [`button: "${w("Open")}"`, `  ${n} = yes`, `popup: ${n} "${w("New title")}"`, `  text: "${w("Write here")}"`]),
   };
   function state(more, name, start, then) {
     const n = fresh(name);
-    more.push(["state", [`state ${n} = ${start}`]]);
+    more.push(["temporary", [`  temporary ${n} = ${start}`]]);
     return then(n);
   }
 
@@ -201,7 +279,7 @@
   function place(all, to) {
     if (!to) {
       const s = screenHere(all);
-      if (chosen >= 0 && chosen < all.length) to = { line: chosen, how: /^(row|column|box|grid|dialog)$/.test(word(all[chosen])) ? "inside" : "after" };
+      if (chosen >= 0 && chosen < all.length) to = { line: chosen, how: /^(row|column|box|grid|popup)$/.test(word(all[chosen])) ? "inside" : "after" };
       else to = { line: s, how: "inside" };
     }
     if (to.line < 0) return null;
@@ -213,15 +291,19 @@
     if (kind === "screen") {
       let n = screens(all).length + 1;
       while (text.value.includes(`screen "${w("screen")} ${n}"`)) n++;
-      while (all.length && !all.at(-1).trim()) all.pop();
       const count = S?.screens?.length ?? 0;
-      return void change([...all, "", `screen "${w("screen")} ${n}"`, `  title: "${w("New title")}"`, ""], all.length + 2).then(() => setTimeout(() => goTo(count), 380));
+      if (block(all, "display") < 0) all.push("", "display");
+      const d = block(all, "display"), i = endOf(all, d), made = [`  screen "${w("screen")} ${n}"`, `    title: "${w("New title")}"`];
+      all.splice(i, 0, ...(i > d + 1 ? [""] : []), ...made);
+      return void change(all, i + (i > d + 1 ? 1 : 0)).then(() => setTimeout(() => goTo(count), 380));
     }
     const more = [], made = MAKE[kind](more);
     let spot = place(all, to);
     if (!spot) {
-      all.push(`screen "${w("screen")}"`);
-      spot = [all.length, 2];
+      if (block(all, "display") < 0) all.push("", "display");
+      const d = endOf(all, block(all, "display"));
+      all.splice(d, 0, `  screen "${w("screen")}"`);
+      spot = [d + 1, 4];
     }
     let [i, d] = spot;
     // `if` and `else` go together, and nothing fits between them.
@@ -230,7 +312,7 @@
       const [from, size] = addBlock(all, block, what);
       if (from <= i) i += size;
     }
-    change(all, kind === "dialog" ? i + 2 : i);
+    change(all, kind === "popup" ? i + 2 : i);
   }
   function move(from, to) {
     const all = lines(), end = endOf(all, from);
@@ -267,13 +349,13 @@
   const ICONS = {
     title: '<path d="M6 5v14M18 5v14M6 12h12" class="w"/>', subtitle: '<path d="M7 8v10M16 8v10M7 13h9"/>', text: '<path d="M4 7h16M4 12h16M4 17h10"/>', button: '<rect x="3" y="7" width="18" height="10" rx="3.500" class="f"/><path d="M8 12h8" class="n"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>', image: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="8.500" cy="10" r="1.600" class="f"/><path d="M4 18l5.500-5 3.500 3 3-2.500 4.500 4"/>',
-    input: '<rect x="3" y="7" width="18" height="10" rx="2.500"/><path d="M7 10v4"/>', area: '<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M7 9h10M7 13h6"/>', check: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12.500l3 3 5.500-6.500"/>',
-    select: '<rect x="3" y="7" width="18" height="10" rx="2.500"/><path d="M13.500 11l2 2 2-2"/>', form: '<path d="M4 5h16M4 10.500h16"/><rect x="4" y="15" width="9" height="5" rx="1.500" class="f"/>',
+    field: '<rect x="3" y="7" width="18" height="10" rx="2.500"/><path d="M7 10v4"/>', "long field": '<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M7 9h10M7 13h6"/>', checkbox: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12.500l3 3 5.500-6.500"/>',
+    choice: '<rect x="3" y="7" width="18" height="10" rx="2.500"/><path d="M13.500 11l2 2 2-2"/>', form: '<path d="M4 5h16M4 10.500h16"/><rect x="4" y="15" width="9" height="5" rx="1.500" class="f"/>',
     table: '<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3 10h18M3 14.500h18M10 10v9"/>', cards: '<rect x="3" y="5" width="8" height="6" rx="1.500"/><rect x="13" y="5" width="8" height="6" rx="1.500"/><rect x="3" y="13.500" width="8" height="6" rx="1.500"/><rect x="13" y="13.500" width="8" height="6" rx="1.500"/>',
     board: '<rect x="3" y="4" width="5" height="16" rx="1.500"/><rect x="9.500" y="4" width="5" height="10" rx="1.500"/><rect x="16" y="4" width="5" height="13" rx="1.500"/>', calendar: '<rect x="3" y="5" width="18" height="15" rx="2.500"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     number: '<path d="M9 5L7 19M17 5l-2 14M4.500 9.500h15M4 14.500h15"/>', chart: '<path d="M4 20h16"/><path d="M7 16v-4M12 16V5M17 16V9" class="w"/>', box: '<rect x="3" y="5" width="18" height="14" rx="3"/>', row: '<rect x="3" y="8" width="7.500" height="8" rx="1.500"/><rect x="13.500" y="8" width="7.500" height="8" rx="1.500"/>',
     column: '<rect x="6" y="3.500" width="12" height="7" rx="1.500"/><rect x="6" y="13.500" width="12" height="7" rx="1.500"/>', grid: '<rect x="3.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.500"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.500"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.500"/>',
-    divider: '<path d="M3 12h18"/>', space: '<path d="M4 7v10M20 7v10M8 12h8M8 12l2-2M8 12l2 2M16 12l-2-2M16 12l-2 2"/>', dialog: '<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 9h18"/>', screen: '<path d="M3 9V6.500A1.500 1.500 0 0 1 4.500 5H10l2 4h9v9.500a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18.500z"/>',
+    divider: '<path d="M3 12h18"/>', space: '<path d="M4 7v10M20 7v10M8 12h8M8 12l2-2M8 12l2 2M16 12l-2-2M16 12l-2 2"/>', popup: '<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M3 9h18"/>', screen: '<path d="M3 9V6.500A1.500 1.500 0 0 1 4.500 5H10l2 4h9v9.500a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18.500z"/>',
     undo: '<path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>', redo: '<path d="M16 5l4 4-4 4M20 9H10a5.500 5.500 0 0 0 0 11h3"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     remove: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', left: '<path d="M4 6h16M4 11h9M4 16h13"/>', center: '<path d="M4 6h16M7.500 11h9M5.500 16h13"/>', right: '<path d="M4 6h16M11 11h9M7 16h13"/>', app: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M6.500 6.500h.01"/>',
   };
@@ -282,7 +364,7 @@
   // ---- the bar of parts
 
   const kit = el("div", { id: "kit", role: "toolbar", "aria-label": w("parts") });
-  const GROUPS = [["title", "subtitle", "text", "button", "link", "image"], ["table", "cards", "board", "calendar", "number", "chart", "form"], ["input", "area", "check", "select"], ["box", "row", "grid", "divider", "dialog", "screen"]];
+  const GROUPS = [["title", "subtitle", "text", "button", "link", "image"], ["table", "cards", "board", "calendar", "number", "chart", "form"], ["field", "long field", "checkbox", "choice"], ["box", "row", "grid", "divider", "popup", "screen"]];
   for (const g of GROUPS) kit.append(el("div", {}, ...g.map(k => {
     const b = el("button", { type: "button", "data-part": k }, drawing(k), el("span", {}, w(k)));
     b.addEventListener("click", e => { if (!dragged || !e.detail) add(k); });
@@ -341,7 +423,6 @@
       press(w("none"), !now, () => then(null), el("i", { class: "none" })),
       ...list.map(c => { const i = el("i"); i.style.background = shown(c); return press(c, now === c, () => then(c), i); }), other);
   }
-  function get(p, n) { return p.props.find(x => x[0] === n)?.[1]; }
 
   function draw() {
     const all = lines();
@@ -349,12 +430,12 @@
     const i = chosen, p = read(all[i]), k = p.kind;
     const set = f => { const q = read(lines()[i]); f(q); setLine(i, write(q)); };
     const setNow = f => { set(f); draw(); };
-    const prop = (n, v) => setNow(q => { q.props = q.props.filter(x => x[0] !== n); if (v != null) q.props.push([n, String(v)]); });
-    const rows = [], args = split(p.what);
-    const literal = (n, label) => { const v = plain(args[n]); if (v != null) rows.push(typing(label, v, x => set(q => { const a = split(q.what); a[n] = quoted(x); q.what = a.join(", "); }), { "data-main": "" })); return v != null; };
+    const prop = (n, v) => paint(i, n, v);
+    const rows = [], args = said(p);
+    const literal = (n, label) => { const v = plain(args[n]); if (v != null) rows.push(typing(label, v, x => set(q => { const a = said(q); a[n] = quoted(x); q.what = a.join(" "); }), { "data-main": "" })); return v != null; };
     if (/^(title|subtitle|text|button|code)$/.test(k) && !(args.length === 1 && literal(0, w("says")))) rows.push(raw(w("value"), p.what));
     if (k === "link") {
-      const m = p.what.match(/^("(?:[^"\\]|\\.)*")(?: to ("(?:[^"\\]|\\.)*"))?$/);
+      const m = p.what.match(new RegExp(`^(${TEXT})(?: to (${TEXT}))?$`));
       if (m) {
         const now = [plain(m[1]), plain(m[2]) ?? plain(m[1])];
         const send_ = () => set(q => { q.what = `${quoted(now[0])} to ${quoted(now[1])}`; });
@@ -362,13 +443,13 @@
       } else rows.push(raw(w("value"), p.what));
     }
     if (/^(image|video|audio)$/.test(k) && !literal(0, w("address"))) rows.push(raw(w("value"), p.what));
-    if (/^(input|area|check|upload|dialog)$/.test(k)) literal(1, w("hint"));
-    if (k === "select") {
+    if (/^(field|long field|checkbox|popup)$/.test(k)) literal(1, w("hint"));
+    if (k === "choice") {
       const m = p.what.match(/ from \[(.*)\]/), list = m && split(m[1]).map(plain);
       if (list?.every(x => x != null)) rows.push(typing(w("options"), list.join(", "), x => { const o = x.split(",").map(y => y.trim()).filter(Boolean); if (o.length) set(q => { q.what = q.what.replace(/ from \[.*\]/, () => ` from [${o.map(quoted).join(", ")}]`); }); }));
     }
-    if (k === "number") { literal(0, w("name")); if (args.length > 1) rows.push(raw(w("value"), args.slice(1).join(", "), v => `${args[0]}, ${v}`)); }
-    if (k === "chart" || k === "for" || k === "if") rows.push(raw(w("value"), k === "chart" ? p.what : all[i].trim().slice(k.length + 1), null, k));
+    if (k === "number") { literal(0, w("name")); if (args.length > 1) rows.push(raw(w("value"), args[1], v => `${args[0]} ${v}`)); }
+    if (k === "chart" || k === "for" || k === "if") rows.push(raw(w("value"), k === "chart" ? p.what : all[i].trim().replace(/^(for each|for|if)\s+/, ""), null, k));
     if (k === "grid") rows.push(choice(w("columns"), [1, 2, 3, 4, 5, 6].map(n => [n, n]), p.what, v => setNow(q => { q.what = v; })));
     if (VIEWS.test(k)) rows.push(...view(all, i, p));
     if (k === "form") { const d = data(); if (d.some(x => x.name === p.what)) rows.push(choice(w("from"), d.map(x => [x.name, x.name]), p.what, v => setNow(q => { q.what = v; }))); }
@@ -391,7 +472,7 @@
     function raw(label, value, whole_, start) {
       return field(label, el("input", { type: "text", class: "mono", value, spellcheck: "false", onkeydown: e => { if (e.key === "Enter") e.target.blur(); }, onchange: e => {
         const now = lines(), q = read(now[i]), v = e.target.value.trim();
-        if (/^(for|if)$/.test(start)) now[i] = `${q.space}${start} ${v}`;
+        if (/^(for|if)$/.test(start)) now[i] = `${q.space}${start === "for" ? "for each" : start} ${v}`;
         else { q.what = whole_ ? whole_(v) : v; now[i] = write(q); }
         change(now, i);
       } }));
@@ -400,24 +481,30 @@
 
   /** What a table, cards, a board or a calendar shows. */
   function view(all, i, p) {
-    const m = p.what.match(/^([\p{L}\p{N}_]+)\s*(?:\(([^)]*)\))?([^]*)$/u), list = data(), d = list.find(x => x.name === m?.[1]);
+    const m = p.what.match(/^([\p{L}\p{N}_]+)([^]*)$/u), list = data(), d = list.find(x => x.name === m?.[1]);
     if (!d) return [];
-    const rest = m[3].replace(/ by [\p{L}\p{N}_]+/u, ""), by = m[3].match(/ by ([\p{L}\p{N}_]+)/u)?.[1];
-    const visible = d.fields.filter(f => f.kind !== "password"), picked = m[2]?.trim() ? split(m[2]) : visible.map(f => f.name);
+    const rest = m[2].replace(/ by [\p{L}\p{N}_]+/u, ""), by = m[2].match(/ by ([\p{L}\p{N}_]+)/u)?.[1];
+    const inner = (all, n) => all.findIndex((l, j) => j > i && j < endOf(all, i) && depth(l) === depth(all[i]) + 2 && word(l) === n);
+    const showing = inner(all, "show"), listed = showing < 0 ? [] : all[showing].slice(all[showing].indexOf(":") + 1).trim().split(/[\s,]+/);
+    const visible = d.fields.filter(f => f.kind !== "password"), picked = listed.length ? listed : visible.map(f => f.name);
     const build = (kind, d, fields, by, rest) => {
-      const now = lines(), q = read(now[i]), all_ = fields.length === d.fields.length && fields.every((f, n) => f === d.fields[n].name);
+      const now = lines(), q = read(now[i]), every_ = fields.length === d.fields.length && fields.every((f, n) => f === d.fields[n].name);
       const axis = kind === "board" ? d.fields.filter(f => f.kind === "choice") : kind === "calendar" ? d.fields.filter(f => f.kind === "date") : [];
       const col = axis.find(f => f.name === by) ?? axis[0];
       if (/board|calendar/.test(kind) && !col) return;
       q.kind = kind;
-      q.what = `${d.name}${all_ ? "" : `(${fields.join(", ")})`}${rest}${col ? ` by ${col.name}` : ""}`;
+      q.what = `${d.name}${col ? ` by ${col.name}` : ""}${rest}`;
       now[i] = write(q);
-      const end = endOf(lines(), i);
-      // Not every way of showing has a search or marks.
-      if (/board|calendar/.test(kind)) for (let j = end - 1; j > i; j--) if (/^(search|highlight)$/.test(word(now[j]))) now.splice(j, 1);
+      // What was said about another list, and what not every way of showing has.
+      const gone = d.name !== m[1] ? /^(show|search|sort|highlight|click)$/ : /board|calendar/.test(kind) ? /^(search|highlight)$/ : /^$/;
+      for (let j = endOf(now, i) - 1; j > i; j--) if (gone.test(word(now[j]))) now.splice(j, 1);
+      const at = inner(now, "show"), line = `${q.space}  show: ${fields.join(" ")}`;
+      if (every_) { if (at >= 0) now.splice(at, 1); }
+      else if (at >= 0) now[at] = line;
+      else now.splice(i + 1, 0, line);
       change(now, i);
     };
-    const end = endOf(all, i), searching = all.findIndex((l, j) => j > i && j < end && word(l) === "search");
+    const searching = inner(all, "search");
     const ways = ["table", "cards", ...(d.choice ? ["board"] : []), ...(d.date ? ["calendar"] : [])];
     const others = picked.filter(n => !visible.some(f => f.name === n));
     return [
@@ -431,7 +518,7 @@
       /table|cards/.test(p.kind) && field(w("search"), el("input", { type: "checkbox", checked: searching >= 0, onchange: () => {
         const now = lines();
         if (searching >= 0) now.splice(searching, 1);
-        else now.splice(i + 1, 0, `${p.space}search: ${visible.find(f => /text|long|email|phone/.test(f.kind))?.name ?? d.first.name}`);
+        else now.splice((showing >= 0 ? showing : i) + 1, 0, `${p.space}  search: ${visible.find(f => /text|long|email|phone/.test(f.kind))?.name ?? d.first.name}`);
         change(now, i);
       } })),
     ].filter(Boolean);
@@ -440,26 +527,9 @@
   /** With nothing chosen: the app itself. */
   function whole(all) {
     const a = all.findIndex(l => /^app "/.test(l));
-    const t_ = all.findIndex(l => /^theme\b/.test(l)), end = t_ >= 0 ? endOf(all, t_) : -1;
-    const value = n => { for (let j = t_ + 1; j < end; j++) if (word(all[j]) === n) return all[j].slice(all[j].indexOf(":") + 1).trim(); };
-    const set = (n, v) => {
-      const now = lines();
-      let t = now.findIndex(l => /^theme\b/.test(l));
-      if (t < 0) {
-        if (v == null) return;
-        t = a >= 0 ? endOf(now, a) : 0;
-        now.splice(t, 0, "", "theme");
-        t++;
-        if (now[t + 1]?.trim()) now.splice(t + 1, 0, "");
-      }
-      let j = t + 1;
-      while (j < endOf(now, t) && word(now[j]) !== n) j++;
-      const has = j < endOf(now, t);
-      if (v == null) { if (has) now.splice(j, 1); if (endOf(now, t) === t + 1) now.splice(t, now[t + 1]?.trim() ? 1 : 2); }
-      else if (has) now[j] = `  ${n}: ${v}`;
-      else now.splice(t + 1, 0, `  ${n}: ${v}`);
-      change(now, -1);
-    };
+    const at = lookAt(all, "app");
+    const value = n => { const j = at < 0 ? -1 : setting(all, at, n); if (j >= 0) return all[j].slice(all[j].indexOf(":") + 1).trim(); };
+    const set = (n, v) => { const now = lines(); putSetting(now, "app", n, v); change(now, -1); };
     const name = plain(all[a]?.slice(4).trim());
     return [el("div", { class: "head" }, drawing("app"), el("b", {}, w("app")), el("span", { class: "tip" }, w("pick"))), el("div", { class: "sets" },
       name != null && typing(w("name"), name, v => setLine(a, `app ${quoted(v || "app")}`)),
@@ -554,7 +624,7 @@
     const r = x.getBoundingClientRect(), line = x._line - 1, k = word(all[line]);
     const flat = !!x.parentElement?.closest(".p-row, .p-grid, .numbers, .charts, .buttons") && x.parentElement.matches(".p-row, .p-grid, .numbers, .charts, .buttons");
     const share = flat ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
-    if (/^(row|column|box|grid|dialog)$/.test(k) && share > .2 && share < .8) return { line, how: "inside", box: r };
+    if (/^(row|column|box|grid|popup)$/.test(k) && share > .2 && share < .8) return { line, how: "inside", box: r };
     return { line, how: share < .5 ? "before" : "after", box: r, flat };
   }
   addEventListener("pointermove", e => {

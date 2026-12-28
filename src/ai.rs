@@ -95,7 +95,7 @@ const ENGINE: Option<Download> = None;
 const CONTEXT: usize = 8192;
 const TRIES: usize = 3;
 /// What starts a line with no indentation.
-const BLOCKS: [&str; 9] = ["app", "data", "total", "state", "function", "action", "screen", "style", "theme"];
+const BLOCKS: [&str; 5] = ["app", "memory", "display", "logic", "design"];
 const STOPPED: &str = "Stopped.";
 
 // ---------------------------------------------------------------- what is on this computer
@@ -746,7 +746,7 @@ fn write(port: u16, key: &str, messages: &[Json], warm: bool, job: &Job) -> Resu
 
 /// New data that no screen shows in a way that lets records be added.
 fn forgotten(before: &str, code: &str) -> Option<String> {
-    let names = |s: &str| s.lines().filter_map(|l| l.strip_prefix("data ")).map(|n| n.trim().to_string()).collect::<Vec<_>>();
+    let names = |s: &str| s.lines().filter_map(|l| l.strip_prefix("  list ")).map(|n| n.trim().to_string()).collect::<Vec<_>>();
     let old = names(before);
     names(code).into_iter().filter(|n| !old.contains(n)).find(|n| {
         !code.lines().any(|l| {
@@ -815,7 +815,7 @@ fn work(m: &'static Model, source: &str, text: &str, before: &[(String, String)]
                         let name = e.message.split('"').nth(1).unwrap_or("");
                         name.starts_with("total") || (l.starts_with(' ') && l.trim_start().starts_with(&format!("{name} = ")))
                     }) => " That name isn't known here. For the sum of all records, use no name at all: write it directly on the screen, like: number: \"Total\", sum(item.amount)".to_string(),
-                    _ if line.contains("input") => " There is nothing called input to read from. Each input has a state of its own, declared at the top with no indentation, like: state amount = 0. Then the screen has input: amount, and amount is what was typed.".to_string(),
+                    _ if line.contains("input") => " There is nothing called input to read from. Each field has a temporary value of its own, declared inside memory, like: temporary amount = 0. Then the screen has field: amount, and amount is what was typed.".to_string(),
                     true => format!(" A {word} block starts its line with no indentation, after an empty line: it is never inside another block."),
                     false => match crate::help::Problem::new(e.line, &e.message, false) {
                         p if p.why.is_empty() => String::new(),
@@ -928,7 +928,7 @@ mod tests {
         let blocks: Vec<&str> = GUIDE.split("```rio\n").skip(1).filter_map(|b| b.split("\n```").next()).collect();
         assert!(blocks.len() >= 5, "the guide lost its examples");
         // The other blocks show one part of a file.
-        let whole: Vec<&&str> = blocks.iter().filter(|b| b.starts_with("app ") && b.contains("\nscreen ")).collect();
+        let whole: Vec<&&str> = blocks.iter().filter(|b| b.starts_with("app ") && b.contains("\ndisplay\n")).collect();
         assert!(!whole.is_empty());
         for b in whole {
             if let Err(e) = lang::parse(b) {
@@ -939,8 +939,8 @@ mod tests {
 
     #[test]
     fn an_answer_is_split_into_code_and_words() {
-        let (code, note) = split("```rio\napp \"A\"\n\nscreen \"Home\"\n  title: \"A\"\n```\n\nAdicionei o campo.");
-        assert_eq!(code.as_deref(), Some("app \"A\"\n\nscreen \"Home\"\n  title: \"A\"\n"));
+        let (code, note) = split("```rio\napp \"A\"\n\ndisplay\n  screen \"Home\"\n    title: \"A\"\n```\n\nAdicionei o campo.");
+        assert_eq!(code.as_deref(), Some("app \"A\"\n\ndisplay\n  screen \"Home\"\n    title: \"A\"\n"));
         assert_eq!(note, "Adicionei o campo.");
         // Words before the code count when there are none after.
         let (code, note) = split("Here it is:\n```\napp \"A\"\n```");
@@ -955,10 +955,10 @@ mod tests {
 
     #[test]
     fn data_without_a_place_to_add_records_is_noticed() {
-        let app = |screen: &str| format!("app \"A\"\n\ndata expense\n  category, amount\n\nscreen \"A\"\n  {screen}\n");
+        let app = |screen: &str| format!("app \"A\"\n\nmemory\n  list expense\n    category\n    amount\n\ndisplay\n  screen \"A\"\n    {screen}\n");
         assert_eq!(forgotten("", &app("chart: sum(expense.amount) by category")).as_deref(), Some("expense"));
         assert_eq!(forgotten("", &app("table: expenses")).as_deref(), Some("expense"));
-        assert_eq!(forgotten("", &app("table: expense(category)")), None);
+        assert_eq!(forgotten("", &app("table: expense\n      show: category")), None);
         assert_eq!(forgotten("", &app("button: \"New\" do add expense(amount: 1)")), None);
         // What was already that way is the person's choice.
         assert_eq!(forgotten(&app("text: \"x\""), &app("text: \"y\"")), None);

@@ -26,15 +26,23 @@ LINUX = REPO + "/releases/latest/download/rio-linux"
 COMMAND = "irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex"
 COMMAND_LINUX = "curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.sh | sh"
 VERSION = re.search(r'^version = "(.+)"', (ROOT / "Cargo.toml").read_text(), re.M)[1]
+# Versions with another way of writing keep their documentation, in docs/<version>/, as it was. The newest first.
+OLD = ["0.9", "0.8"]
+# Every version that can still be downloaded: when it came out, and its files for Windows and for Linux.
+RELEASES = [("0.9.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.8.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.7.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.6.0", "2026-12-28", "rio.exe", "rio-linux"),
+            ("0.5.2", "2026-12-27", "rio.exe", ""), ("0.5.1", "2026-12-27", "rio.exe", ""), ("0.5.0", "2026-12-27", "rio.exe", ""), ("0.4.0", "2026-12-27", "nyx.exe", ""),
+            ("0.3.5", "2026-12-27", "nyx.exe", ""), ("0.3.4", "2026-12-27", "nyx.exe", ""), ("0.3.3", "2026-12-27", "nyx.exe", ""), ("0.3.2", "2026-12-27", "nyx.exe", ""), ("0.3.1", "2026-12-27", "nyx.exe", ""),
+            ("0.3.0", "2026-12-27", "nyx.exe", ""), ("0.2.0", "2026-12-27", "nyx.exe", ""), ("0.1.0", "2026-12-27", "nyx.exe", "")]
+file_of = lambda version, name: f"{REPO}/releases/download/v{version}/{name}"
 TODAY = datetime.date.today().isoformat()
 INDEXNOW = "5d0c1a7e93b24f6f8a417be2c96d30ff"
 # The menu at the end of every page. home.rio has the same one.
 FOOT = [
     ("Learn", [("Course", "course/"), ("Tutorials", "tutorials/"), ("Documentation", "docs/"), ("Glossary", "glossary/"), ("Playground", "playground/"), ("Under the hood", "under-the-hood/")]),
-    ("Documentation", [("Data", "docs/data/"), ("Calculations", "docs/calculations/"), ("Logic", "docs/logic/"), ("Screens", "docs/screens/"), ("Styling", "docs/styling/"), ("Online services", "docs/services/"), ("Sign in and permissions", "docs/accounts/"), ("Firebase", "docs/firebase/"), ("API and timers", "docs/api/")]),
-    ("Components", [("Table", "components/table/"), ("Board", "components/board/"), ("Calendar", "components/calendar/"), ("Chart", "components/chart/"), ("Form", "components/form/"), ("Input and text area", "components/input/"), ("Dialog", "components/dialog/"), ("Grid", "components/grid/"), ("All components", "components/")]),
+    ("Documentation", [("Lists", "docs/data/"), ("Calculations", "docs/calculations/"), ("Logic", "docs/logic/"), ("Screens", "docs/screens/"), ("Styling", "docs/styling/"), ("Online services", "docs/services/"), ("Sign in and permissions", "docs/accounts/"), ("Firebase", "docs/firebase/"), ("API and timers", "docs/api/")]),
+    ("Components", [("Table", "components/table/"), ("Board", "components/board/"), ("Calendar", "components/calendar/"), ("Chart", "components/chart/"), ("Form", "components/form/"), ("Field", "components/field/"), ("Popup", "components/popup/"), ("Grid", "components/grid/"), ("All components", "components/")]),
     ("Examples", [("Sales CRM", "examples/crm/"), ("Personal budget", "examples/money/"), ("Habit tracker", "examples/habits/"), ("Kanban board", "examples/kanban/"), ("Invoice tracker", "examples/invoices/"), ("Appointment book", "examples/appointments/"), ("Inventory control", "examples/inventory/"), ("Product launch page", "examples/launch/"), ("All examples", "examples/")]),
-    ("Get rio", [("Download now", "download/"), ("Versions", REPO + "/releases"), ("Source code", REPO), ("License", REPO + "/blob/main/LICENSE"), ("Report a problem", REPO + "/issues")]),
+    ("Get rio", [("Download now", "download/"), ("Versions", "download/#before"), ("Source code", REPO), ("License", REPO + "/blob/main/LICENSE"), ("Report a problem", REPO + "/issues")]),
 ]
 e = html.escape
 pages = []
@@ -75,7 +83,7 @@ def write(path, text):
     to.write_text(text, encoding="utf-8")
 
 
-def page(path, title, about, body, kind="website", data=(), trail=(), cls="", scripts=(), index=True):
+def page(path, title, about, body, kind="website", data=(), trail=(), cls="", scripts=(), index=True, old=False):
     """One page. `path` is its folder, like "docs/data/", and "" is the home."""
     folder, _, code, country = TONGUES[tongue]
     root = "../" * (folder + path).count("/") if index else "/"
@@ -96,7 +104,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
     links = "".join(f'<a href="{up}{p}"{" aria-current=page" if path.startswith(p) else ""}>{n}</a>' for n, p in nav)
     menu = "".join(f'<nav aria-label="{t(n)}"><b>{t(n)}</b>' + "".join(
         f'<a href="{to if to.startswith("https:") else up + to}">{t(x)}</a>' for x, to in items) + "</nav>" for n, items in FOOT)
-    robots = "index, follow, max-image-preview:large, max-snippet:-1" if index else "noindex"
+    robots = "index, follow, max-image-preview:large, max-snippet:-1" if index and not old else "noindex"
     write((folder + path if index else "") + ("index.html" if index else "404.html"), f'''<!doctype html>
 <html lang="{code}">
 <head>
@@ -149,7 +157,7 @@ def page(path, title, about, body, kind="website", data=(), trail=(), cls="", sc
 </body>
 </html>
 ''')
-    if index:
+    if index and not old:
         pages.append((tongue, path))
 
 
@@ -189,7 +197,7 @@ def markdown(text, link):
                 code.append(lines[i])
                 i += 1
             code = "\n".join(code)
-            out.append(block(code, kind == "text" and code.startswith('app "') and "\nscreen " in code))
+            out.append(block(code, kind == "text" and code.startswith('app "') and "\ndisplay\n" in code))
         elif m := re.match(r"(#+) (.+)", l):
             t = inline(m[2], link)
             out.append(f'<h{len(m[1])} id="{slug(t)}">{t}</h{len(m[1])}>')
@@ -324,16 +332,22 @@ def apps(name, source, seed):
 
 # ---------------------------------------------------------------- docs
 
-def chapters():
+def chapters(old=""):
     """The docs in the language being made: groups of (address, name, title, the page as Markdown). They are for people, in few words.
-    Everything there is to know is in LANGUAGE.md, which the AIs read. In a translation each @code is the piece of code of the English."""
+    Everything there is to know is in LANGUAGE.md, which the AIs read. With `old`, the ones of that version. In a translation each @code is the piece of code of the English."""
     pieces = re.compile(r"^```.*?^```$|^@code$", re.S | re.M)
-    text = (HERE / "docs/en.md").read_text(encoding="utf-8")
+    folder = HERE / "docs" / old
+    text = (folder / "en.md").read_text(encoding="utf-8")
     if tongue:
-        codes, text = pieces.findall(text), (HERE / f"docs/{TONGUES[tongue][2][:2]}.md").read_text(encoding="utf-8")
+        codes, text = pieces.findall(text), (folder / f"{TONGUES[tongue][2][:2]}.md").read_text(encoding="utf-8")
         assert len(codes) == len(pieces.findall(text)), "a piece of code is missing in a translation of the docs"
         codes = iter(codes)
         text = pieces.sub(lambda m: (c := next(codes)) if m[0] == "@code" else (next(codes), m[0])[1], text)
+    if old:
+        setup, linux = file_of(f"{old}.0", "rio.exe"), file_of(f"{old}.0", "rio-linux")
+        for name, value in {"SETUP": setup, "COMMAND": f"irm {setup} -OutFile rio.exe; .\\rio.exe", "COMMAND_LINUX": f"curl -fLo rio-linux {linux} && chmod +x rio-linux && ./rio-linux",
+                            "HOME}llms-full.txt": f"https://raw.githubusercontent.com/{REPO.split('/', 3)[3]}/v{old}.0/LANGUAGE.md"}.items():
+            text = text.replace("{" + name + ("" if name.endswith("txt") else "}"), value)
     for name, value in {"SETUP": SETUP, "COMMAND": COMMAND, "COMMAND_LINUX": COMMAND_LINUX, "HOME": HOME}.items():
         text = text.replace("{" + name + "}", value)
     out = []
@@ -343,24 +357,28 @@ def chapters():
     return out
 
 
-def sidebar(label, groups_, here):
+def sidebar(label, groups_, here, top=""):
     """The list of pages, with a search over all the docs. On a phone it is behind a button."""
     links = "".join((f"<i>{g}</i>" if g else "") + "".join(f'<a href="%UP%{p}"{" aria-current=page" if p == here else ""}>{n}</a>' for p, n in items) for g, items in groups_)
-    return f'''<aside class="side guide"><div class="find"><input type="search" id="find" placeholder="{t("Search the docs")}" aria-label="{t("Search the docs")}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><div id="found" role="listbox" data-none="{t("Nothing found.")}" hidden></div></div>
+    return f'''<aside class="side guide">{top}<div class="find"><input type="search" id="find" placeholder="{t("Search the docs")}" aria-label="{t("Search the docs")}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><div id="found" role="listbox" data-none="{t("Nothing found.")}" hidden></div></div>
 <button type="button" id="pages" aria-expanded="false">{t("All the pages")}</button><nav aria-label="{label}">{links}</nav></aside>'''
 
 
 found = []
 
 
-def docs():
+def docs(old=""):
+    """The documentation, or the one of a version before, which has its own address and stays out of the search engines."""
     global found
-    book = chapters()
+    book, home_ = chapters(old), f"docs/{old}/" if old else "docs/"
+    has = {v: {p[0] for _, ps in chapters(v) for p in ps} for v in ["", *OLD]}
     names = [p[0] for _, ps in book for p in ps]
     plain = lambda x: re.sub(r"\[([^\]]+)\]\([^)]+\)|[*`]", lambda m: m[1] or "", x)
     found = []
 
     def link(to):
+        if old and to.startswith("examples/"):
+            return f"{REPO}/blob/v{old}.0/{to}"
         if m := re.fullmatch(r"examples/(\w+)\.rio", to):
             assert m[1] in CODE, to
             return f"%UP%examples/{m[1]}/"
@@ -369,9 +387,9 @@ def docs():
         if to in ("playground", "components", "examples", "glossary"):
             return f"%UP%{to}/"
         assert to in names, f"{to} isn't a page of the docs"
-        return f"%UP%docs/{to}/"
+        return f"%UP%{home_}{to}/"
 
-    address = lambda p: f"docs/{p}/" if p else "docs/"
+    address = lambda p: f"{home_}{p}/" if p else home_
     all_ = [(address(p[0]), p[1]) for _, ps in book for p in ps]
     list_ = [(g, [(address(p[0]), p[1]) for p in ps]) for g, ps in book]
     i = 0
@@ -380,6 +398,9 @@ def docs():
             here, lead = address(part), text.split("\n", 1)[0]
             about = plain(lead)
             text = re.sub(r"^###", "##", text.split("\n", 1)[1], flags=re.M)
+            choices = "".join(f'<option value="%UP%docs/{v + "/" if v else ""}{part + "/" if part and part in has[v] else ""}"{" selected" if v == old else ""}>{v or ".".join(VERSION.split(".")[:2])}{"" if v else " (" + t("current") + ")"}</option>' for v in ["", *OLD])
+            pick = f'<label class="version">{t("Version")} <select id="version">{choices}</select></label>'
+            note = f"""<p class="old">{t("This is the documentation of rio {}, a version before the current one. Apps written like this need that version.", old)} <a href="%UP%docs/{part + "/" if part and part in has[""] else ""}">{t("See the current one")}</a> · <a href="%UP%download/#before">{t("Download rio {}", old)}</a></p>""" if old else ""
             body, used, section = markdown(text, link), {"main", "find", "found", "pages"}, ""
             if not part:
                 body = re.sub(r'<h2 id="[^"]+"', '<h2 id="install"', body, count=1)
@@ -406,13 +427,15 @@ def docs():
             heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)
             toc = f'<nav class="toc" aria-label="{t("On this page")}"><b>{t("On this page")}</b>' + "".join(f'<a href="#{a}">{n}</a>' for a, n in heads) + "</nav>" if len(heads) > 1 else ""
             side = lambda k, n: f'<a href="%UP%{all_[k][0]}"><small>{n}</small>{all_[k][1]}</a>' if 0 <= k < len(all_) else "<span></span>"
-            page(here, t("{} | rio lang docs", title), about, f'''<div class="wide docs has-toc">{sidebar(t("Documentation"), list_, here)}<article>
-{"" if part else scene("arches")}<p class="crumb">{group}</p><h1>{name}</h1><p class="lead">{inline(lead, link)}</p>{body}
+            page(here, t("{} | rio lang docs", title) if not old else f"{name} | rio {old}", about, f'''<div class="wide docs has-toc">{sidebar(t("Documentation"), list_, here, pick)}<article{" data-old" if old else ""}>
+{note}{"" if part else scene("arches")}<p class="crumb">{group}</p><h1>{name}</h1><p class="lead">{inline(lead, link)}</p>{body}
 <nav class="around" aria-label="{t("Pages")}">{side(i - 1, t("Before"))}{side(i + 1, t("Next"))}</nav></article>{toc}</div>''', "article",
                  [{"@type": "TechArticle", "headline": title, "description": about, "url": at(here), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
                    "author": AUTHOR, "about": {"@id": HOME + "#rio"}, "image": HOME + "social.png"}],
-                 [(t("Documentation"), "docs/"), *([(name, here)] if part else [])], "paper", scripts=["docs.js"])
+                 [(t("Documentation"), "docs/"), *([(name, here)] if part or old else [])], "paper", scripts=["docs.js"], old=bool(old))
             i += 1
+    if old:
+        return write(TONGUES[tongue][0] + home_ + "find.json", json.dumps(found, ensure_ascii=False, separators=(",", ":")))
     found += [(t(c[2]), t("Components"), re.sub("`", "", t(c[3])), f"components/{c[0]}/") for c in COMPONENTS]
     write(TONGUES[tongue][0] + "docs/find.json", json.dumps(found, ensure_ascii=False, separators=(",", ":")))
 
@@ -424,9 +447,9 @@ CODE = {name: (ROOT / f"examples/{name}.rio").read_text(encoding="utf-8").strip(
 assert sorted(CODE) == sorted(f.stem for f in (ROOT / "examples").glob("*.rio")), "an example is missing in content.py"
 USES = {"table": r"^\s+table:", "board": r"^\s+board:", "cards": r"^\s+cards:", "calendar": r"^\s+calendar:", "form": r"^\s+form:", "number": r"^\s+number:",
         "chart": r"^\s+chart:", "text": r"^\s+(sub)?title:", "image": r"^\s+(image|video|audio):", "link": r"^\s+link:", "button": r"^\s+button:",
-        "input": r"^\s+(input|area):", "check": r"^\s+check:", "select": r"^\s+select:", "upload": r"^\s+upload:", "row": r"^\s+(row|column|box)\b",
-        "grid": r"^\s+grid\b", "dialog": r"^\s+dialog:", "screen": r"^screen .*\n(.*\n)*screen ", "if": r"^\s+if .*\n\s+(text|table|number|subtitle|box|form)",
-        "for": r"^  +for \w+ in", "action": r"^action ", "style": r"^style ", "theme": r"^theme"}
+        "field": r"^\s+(long )?field:", "checkbox": r"^\s+checkbox:", "choice": r"^\s+choice:", "upload": r"^\s+upload:", "row": r"^\s+(row|column|box)\b",
+        "grid": r"^\s+grid\b", "popup": r"^\s+popup:", "screen": r"^  screen .*\n(.*\n)*  screen ", "if": r"^\s+if .*\n\s+(text|table|number|subtitle|box|form)",
+        "for-each": r"^\s+for each \w+ in", "action": r"^  action ", "design": r"^    \w.* as \w+", "colors": r"^design\n(  .*\n|\n)*?  app\n"}
 assert set(USES) == {c[0] for c in COMPONENTS}
 
 
@@ -465,7 +488,7 @@ def components():
         before = list_[i - 1] if i else None
         after = list_[i + 1] if i + 1 < len(COMPONENTS) else None
         side = lambda c, n: f'<a href="%UP%components/{c[0]}/"><small>{n}</small>{c[2]}</a>' if c else "<span></span>"
-        name = title if part not in ("if", "for") else f'"{title.lower()}"'
+        name = title if part not in ("if", "for-each") else f'"{title.lower()}"'
         page(f"components/{part}/", t("{} | rio lang components", title), (re.sub("`", "", short) + " " + t("See it live, copy the code and read every option of {} in the rio language.", name.lower()))[:168],
              f'''<div class="wide docs">{menu(part)}<article>
 <p class="crumb">{group}</p><h1>{title}</h1><p class="lead">{inline(short, plain)}</p>
@@ -567,7 +590,7 @@ def tutorials():
         name, title = head.split(" | ")
         seed = re.search(r"```sample\n(.*?)```", rest, re.S)
         rest = re.sub(r"```sample\n.*?```", "", rest, flags=re.S)
-        whole = [c for c in re.findall(r"```text\n(.*?)```", rest, re.S) if c.startswith('app "') and "\nscreen " in c]
+        whole = [c for c in re.findall(r"```text\n(.*?)```", rest, re.S) if c.startswith('app "') and "\ndisplay\n" in c]
         # In the page the app keeps its records in memory, and not in a project that doesn't exist.
         apps(f"tutorial-{name}-{short}", re.sub(r"  database: .*\n", "", whole[-1]), seed[1] if seed else "")
         minutes = max(2, round(len(re.sub(r"```.*?```", "", rest, flags=re.S).split()) / 200 + len(re.findall(r"^```", rest, re.M)) / 4))
@@ -616,6 +639,10 @@ def download():
         return f'''<section class="system" data-system="{icon}"><span class="logo"><img src="%ROOT%pictures/{icon}.svg" width="34" height="34" alt=""></span><h2 id="{icon}">{name}</h2><p class="fine">{about}</p>
 <p class="do"><a class="main" href="{to}">{button}</a></p><ol>{"".join(f"<li>{x}</li>" for x in steps)}</ol>
 <p class="or">{where}</p>{block(command, False)}<p class="fine">{note}</p></section>'''
+    day = lambda d: d if not tongue else "/".join(reversed(d.split("-")))
+    get = lambda v, name: f'<a href="{file_of(v, name)}">{name}</a>' if name else "—"
+    guide = lambda v: f'<a href="%UP%docs/{v[:-2]}/">{v[:-2]}</a>' if v[:-2] in OLD and v.endswith(".0") else "—"
+    rows = "".join(f"<tr><td><b>{v}</b></td><td>{day(d)}</td><td>{get(v, w)}</td><td>{get(v, l)}</td><td>{guide(v)}</td></tr>" for v, d, w, l in RELEASES)
     page("download/", t("Download rio for Windows and Linux, free"), t("Get rio {} for Windows 10 and 11 or for Linux. Free, open source, with no account and no administrator rights.", VERSION),
          f'''<div class="wide">{scene("beach")}<h1>{t("Download rio")}</h1><p class="lead">{t("Free and open source. Version {}.", VERSION)}</p><div class="systems">'''
          + card("Windows", "windows", t("Windows 10 or 11, 64 bits"), SETUP, t("Download for Windows"),
@@ -624,7 +651,10 @@ def download():
          + card("Linux", "linux", t("Ubuntu, Fedora, Debian, Arch and others, 64 bits"), LINUX, t("Download for Linux"),
                 [t("In the properties of the file <code>rio-linux</code>, allow it to run as a program."), t("Open it and click <strong>Install</strong>.")], COMMAND_LINUX, t("Or paste this in the terminal, which does everything:"),
                 t("For apps to have a window of their own, the system needs WebKitGTK 4.1. If it is missing, this command says how to get it."))
-         + f'''</div><p class="fine">{t('Want to try it first? The <a href="%UP%playground/">playground</a> runs in the browser, with nothing to install.')} {t('Older versions are on <a href="{}">GitHub</a>.', REPO + "/releases")}</p></div>''',
+         + f'''</div><p class="fine">{t('Want to try it first? The <a href="%UP%playground/">playground</a> runs in the browser, with nothing to install.')}</p>
+<h2 id="before">{t("Versions before")}</h2><p>{t("Apps written up to rio 0.9 don't open in the current one, because the language is now written in another way. To go on using one of them as it is, get version 0.9.")}</p>
+<div class="table"><table class="versions"><thead><tr><th>{t("Version")}</th><th>{t("Date")}</th><th>Windows</th><th>Linux</th><th>{t("Documentation")}</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="fine">{t("What changed in each one is on GitHub:")} <a href="{REPO}/releases">{t("all the versions")}</a></p></div>''',
          trail=[(t("Download"), "download/")], cls="paper")
 
 
@@ -761,9 +791,9 @@ console.log(JSON.stringify(await site(source, read("app/page.html"), Buffer.from
 def terms():
     """The glossary: every word of rio, with what it is in a sentence."""
     list_, code = glossary(), (ROOT / "src/lang.rs").read_text(encoding="utf-8")
-    there = {w for _, items in list_ for word, *_ in items for w in word.split(", ")}
+    there = {w for _, items in list_ for word, *_ in items for w in [*word.split(", "), word.split()[0]]}
     named = lambda name: re.search(rf"const {name}: .*?=\s*&?\[(.*?)\];", code, re.S)[1]
-    real = {w for n in ("TOP", "PARTS", "FUNCS", "RESERVED") for w in re.findall(r'"(\w+)"', named(n))} | set(re.findall(r'\("(\w+)"', named("BUILTINS")))
+    real = {w for n in ("TOP", "PARTS", "FUNCS", "RESERVED") for w in re.findall(r'"(\w+)"', named(n))} | {"list", "total", "temporary", "formula", "action", "start", "every", "route", "long field"} | set(re.findall(r'\("(\w+)"', named("BUILTINS")))
     assert not real - there - {"true", "false"}, f"not in glossary.py: {real - there}"
     side = body = ""
     data, seen = [], set()
@@ -813,8 +843,9 @@ A complete app:
 ```
 app "Hello"
 
-screen "Home"
-  text: "Hello World"
+display
+  screen "Home"
+    text: "Hello World"
 ```
 
 ## Main pages
@@ -863,6 +894,8 @@ app()
 art.draw(OUT / "pictures")
 for tongue in range(len(TONGUES)):
     docs()
+    for v in OLD:
+        docs(v)
     components()
     examples()
     playground()
@@ -878,7 +911,7 @@ tongue = 0
 page("", "This page isn't here | rio lang", "This page isn't here.", '<div class="wide lost">' + scene("lost", 420) + '<h1>Nothing here</h1><p class="lead">This page doesn\'t exist, or moved.</p><p class="do"><a class="main" href="%UP%">Go to the start</a><a class="second" href="%UP%examples/">See the examples</a></p></div>', cls="paper", index=False)
 # Pages that had another address go on being found there.
 MOVED = {"learn/": "course/", **{f"learn/{l['slug']}/": f"course/{l['slug']}/" for l in course.LESSONS}, "docs/rules/": "docs/structure/",
-         "docs/cloud/": "docs/firebase/", "docs/limits/": "docs/", "docs/check/": "docs/", "examples/supabase/": "examples/firebase/"}
+         "docs/cloud/": "docs/firebase/", "docs/limits/": "docs/", "docs/check/": "docs/", **{f"components/{a}/": f"components/{b}/" for a, b in {"input": "field", "check": "checkbox", "select": "choice", "dialog": "popup", "style": "design", "theme": "colors", "for": "for-each"}.items()}, "examples/supabase/": "examples/firebase/"}
 for folder, *_ in TONGUES:
     for old, new in MOVED.items():
         to = HOME + folder + new

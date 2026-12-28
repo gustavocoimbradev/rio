@@ -3,7 +3,7 @@
 const find = document.getElementById("find"), found = document.getElementById("found"), pages = document.getElementById("pages");
 const plain = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 let all, chosen = 0;
-const ready = () => all ??= fetch(`${up}docs/find.json`).then(r => r.json()).then(list => list.map(([name, where, about, to]) => ({ name, where, about, to, key: plain(name), text: plain(`${name} ${where} ${about}`) })));
+const ready = () => all ??= fetch(`${up}docs/${document.querySelector("[data-old]") ? location.pathname.match(/docs\/([\d.]+)\//)[1] + "/" : ""}find.json`).then(r => r.json()).then(list => list.map(([name, where, about, to]) => ({ name, where, about, to, key: plain(name), text: plain(`${name} ${where} ${about}`) })));
 
 /** The best first: what starts with the words, then a word that starts with them, then the rest. */
 function best(list, asked) {
@@ -40,6 +40,11 @@ addEventListener("keydown", x => {
   if (x.key === "/" && !x.ctrlKey && !x.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { x.preventDefault(); find.focus(); }
 });
 addEventListener("click", x => { if (!x.target.closest(".find")) close(); });
+
+const version = document.getElementById("version");
+if (version) version.onchange = () => { location.href = version.value; };
+// Coming back to the page, the browser would keep the one that was chosen.
+addEventListener("pageshow", () => { if (version) version.value = [...version.options].find(o => o.defaultSelected).value; });
 
 pages.onclick = () => pages.setAttribute("aria-expanded", pages.parentElement.classList.toggle("open"));
 // The page being read is in sight in a long list.

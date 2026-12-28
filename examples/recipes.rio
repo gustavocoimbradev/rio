@@ -1,22 +1,33 @@
 app "Recipes"
 
-data recipe
-  name, minutes, servings, ingredients, description, link
-  type: Main, Side, Dessert, Breakfast, Snack
-  favorite: no, yes
-  quick = minutes <= 30
+memory
+  list recipe
+    name
+    minutes
+    servings
+    ingredients
+    description
+    link
+    type: "Main" "Side" "Dessert" "Breakfast" "Snack"
+    favorite: yes or no
+    quick = minutes <= 30
 
-data ingredient
-  name, quantity
+  list ingredient
+    name
+    quantity
 
-screen "Recipes"
-  cards: recipe(name, type, minutes, servings)
-  search: name
-  sort: name
-  highlight: quick
+display
+  screen "Recipes"
+    cards: recipe
+      show: name type minutes servings
+      search: name
+      sort: name
+      highlight: quick
 
-screen "Favorites"
-  cards: recipe(name, type, minutes) where favorite
+  screen "Favorites"
+    cards: recipe where favorite
+      show: name type minutes
 
-screen "By type"
-  board: recipe(name, minutes) by type
+  screen "By type"
+    board: recipe by type
+      show: name minutes

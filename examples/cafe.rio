@@ -1,123 +1,230 @@
 app "Café Aurora"
 
-state shown = "Coffee"
+memory
+  temporary shown = "Coffee"
 
-theme
-  mode: light
-  background: #fbf5ec
-  panel: #fffdf9
-  text: #2d1f16
-  muted: #7b6757
-  line: #eadccb
-  accent: #b4532a
-  font: "Georgia, 'Times New Roman', serif"
-  radius: 6
-  tabs: hidden
+display
+  screen "Home" as page
+    column as wide top
+      row
+        text: "Aurora" as brand
+        space
+        text: "Open today, 7:00 to 19:00" as quiet
 
-style wide
-  width: 100%
-  max_width: 1080
-  margin: 0 auto
+    grid as wide opening
+      column as words_side
+        text: "Coffee and bread since 1987" as small_caps
+        text: "Slow mornings, on the corner." as display
+        text: "We roast on Tuesdays, bake every day before six, and keep your table for as long as you want it." as lead
+        row as lower
+          link: "Find us" to "https://www.openstreetmap.org" as go
+          link: "Call 555-0134" to "tel:5550134" as call
+      box as plate
+        box as foam
 
-style small_caps
-  size: 13
-  letter_spacing: "0.18em"
-  text_transform: uppercase
-  color: accent
-  font: "system-ui, sans-serif"
+    column as band
+      column as wide roomy
+        text: "The menu" as heading
+        row as tabs
+          for each name in ["Coffee", "Bread", "Lunch"]
+            button: name as tab, tab_on if shown is name do shown = name
+        grid as menu
+          for each m in [{group: "Coffee", name: "Espresso", about: "Short, sweet, from Minas", price: "2.40"}, {group: "Coffee", name: "Flat white", about: "Double, with silky milk", price: "3.80"}, {group: "Coffee", name: "Filter of the week", about: "Ask what came in", price: "3.20"}, {group: "Coffee", name: "Cold brew", about: "Eighteen hours in the fridge", price: "4.00"}, {group: "Bread", name: "Sourdough", about: "Whole loaf, two days of rest", price: "6.50"}, {group: "Bread", name: "Butter croissant", about: "Gone by ten", price: "2.90"}, {group: "Bread", name: "Cinnamon knot", about: "With orange zest", price: "3.10"}, {group: "Lunch", name: "Tomato soup", about: "And a slice of the sourdough", price: "7.00"}, {group: "Lunch", name: "Grilled cheese", about: "Three cheeses, one onion", price: "8.50"}, {group: "Lunch", name: "Green plate", about: "Whatever the garden gave", price: "9.00"}]
+            if m.group is shown
+              row as item
+                column as tight
+                  text: m.name as dish
+                  text: m.about as quiet
+                space
+                text: "$" + m.price as price
 
-style display
-  size: 84
-  line_height: 0.98
-  letter_spacing: "-0.03em"
-  weight: 400
-  phone_size: 54
+    column as dark_part
+      grid as wide three
+        column as close_by
+          text: "Where" as small_caps on_dark
+          text: "12 Aurora Street, on the corner with the big tree." as dish
+        column as close_by
+          text: "When" as small_caps on_dark
+          text: "Tuesday to Sunday, 7:00 to 19:00. On Mondays we sleep." as dish
+        column as close_by
+          text: "Hello" as small_caps on_dark
+          link: "hello@cafeaurora.example" to "mailto:hello@cafeaurora.example" as mail
 
-style heading
-  size: 44
-  weight: 400
-  letter_spacing: "-0.02em"
-  phone_size: 34
+design
+  app
+    mode: light
+    background: #fbf5ec
+    panel: #fffdf9
+    text: #2d1f16
+    muted: #7b6757
+    line: #eadccb
+    accent: #b4532a
+    font: "Georgia, 'Times New Roman', serif"
+    round: 6
+    tabs: hidden
 
-style plate
-  border: none
-  aspect_ratio: "1"
-  radius: 50%
-  padding: 0
-  position: relative
-  background: "radial-gradient(circle at 50% 50%, #3b2114 0 33%, #6d4023 34% 37%, #fffdf9 38% 52%, #efe2d1 53% 54%, #fffdf9 55% 69%, #e2d2be 70%)"
-  shadow: "0 40px 80px -30px rgba(70, 35, 15, .45)"
+  wide
+    width: 100%
+    max_width: 1080
+    space_outside: 0 auto
 
-style foam
-  position: absolute
-  inset: 35%
-  border: none
-  padding: 0
-  radius: 50%
-  background: "radial-gradient(circle at 50% 50%, transparent 52%, #7a4726 70%), repeating-radial-gradient(circle at 50% 96%, #f3dfc4 0 9%, #b06f40 11% 16%, #f3dfc4 18%)"
+  small_caps
+    size: 13
+    letter_spacing: "0.18em"
+    text_transform: uppercase
+    color: accent
+    font: "system-ui, sans-serif"
 
-style tab
-  background: transparent
-  color: muted
-  shadow: none
-  padding: 8 0
-  radius: 0
-  border_bottom: 2px solid transparent
+  display
+    size: 84
+    line_height: 0.98
+    letter_spacing: "-0.03em"
+    weight: 400
+    phone
+      size: 54
 
-style tab_on
-  color: ink
-  border_bottom_color: accent
+  heading
+    size: 44
+    weight: 400
+    letter_spacing: "-0.02em"
+    phone
+      size: 34
 
-style dark_part
-  background: #2d1f16
-  color: #fbf5ec
-  radius: 0
-  border: none
-  padding: 90 24
-  phone_padding: 60 24
+  plate
+    border: none
+    aspect_ratio: "1"
+    round: 50%
+    space_inside: 0
+    position: relative
+    background: "radial-gradient(circle at 50% 50%, #3b2114 0 33%, #6d4023 34% 37%, #fffdf9 38% 52%, #efe2d1 53% 54%, #fffdf9 55% 69%, #e2d2be 70%)"
+    shadow: "0 40px 80px -30px rgba(70, 35, 15, .45)"
 
-screen "Home" with padding: 0, gap: 0, phone_padding: 0
-  column as wide with padding: 26 24 0, max_width: 1128
-    row
-      text: "Aurora" with size: 26, letter_spacing: "-0.02em"
-      space
-      text: "Open today, 7:00 to 19:00" with size: 15, color: muted
+  foam
+    position: absolute
+    inset: 35%
+    border: none
+    space_inside: 0
+    round: 50%
+    background: "radial-gradient(circle at 50% 50%, transparent 52%, #7a4726 70%), repeating-radial-gradient(circle at 50% 96%, #f3dfc4 0 9%, #b06f40 11% 16%, #f3dfc4 18%)"
 
-  grid as wide with columns: "1.15fr 1fr", gap: 56, align: center, padding: 70 24 110, max_width: 1128, phone_columns: "1fr", phone_padding: 44 24 70
-    column with gap: 24
-      text: "Coffee and bread since 1987" as small_caps
-      text: "Slow mornings, on the corner." as display
-      text: "We roast on Tuesdays, bake every day before six, and keep your table for as long as you want it." with size: 20, line_height: 1.55, color: muted, max_width: 440
-      row with margin_top: 8
-        link: "Find us" to "https://www.openstreetmap.org" with background: accent, color: white, padding: 13 24, text_decoration: none, radius: 6
-        link: "Call 555-0134" to "tel:5550134" with color: ink, padding: 13 10
-    box as plate
-      box as foam
+  tab
+    background: transparent
+    color: muted
+    shadow: none
+    space_inside: 8 0
+    round: 0
+    border_bottom: 2px solid transparent
 
-  column with background: panel, padding: 90 24, radius: 0, phone_padding: 60 24
-    column as wide with gap: 28
-      text: "The menu" as heading
-      row with gap: 26
-        for name in ["Coffee", "Bread", "Lunch"]
-          button: name as tab, tab_on if shown == name do shown = name
-      grid with columns: "1fr 1fr", gap: 6 56, phone_columns: "1fr"
-        for m in [{group: "Coffee", name: "Espresso", about: "Short, sweet, from Minas", price: "2.40"}, {group: "Coffee", name: "Flat white", about: "Double, with silky milk", price: "3.80"}, {group: "Coffee", name: "Filter of the week", about: "Ask what came in", price: "3.20"}, {group: "Coffee", name: "Cold brew", about: "Eighteen hours in the fridge", price: "4.00"}, {group: "Bread", name: "Sourdough", about: "Whole loaf, two days of rest", price: "6.50"}, {group: "Bread", name: "Butter croissant", about: "Gone by ten", price: "2.90"}, {group: "Bread", name: "Cinnamon knot", about: "With orange zest", price: "3.10"}, {group: "Lunch", name: "Tomato soup", about: "And a slice of the sourdough", price: "7.00"}, {group: "Lunch", name: "Grilled cheese", about: "Three cheeses, one onion", price: "8.50"}, {group: "Lunch", name: "Green plate", about: "Whatever the garden gave", price: "9.00"}]
-          if m.group == shown
-            row with padding: 16 0, border_bottom: 1px solid line, radius: 0, align: baseline
-              column with gap: 2
-                text: m.name with size: 20
-                text: m.about with size: 15, color: muted
-              space
-              text: "$" + m.price with size: 18
+  tab_on
+    color: ink
+    border_bottom_color: accent
 
-  column as dark_part
-    grid as wide with columns: "1fr 1fr 1fr", gap: 40, phone_columns: "1fr"
-      column with gap: 6
-        text: "Where" as small_caps with color: #e7a36f
-        text: "12 Aurora Street, on the corner with the big tree." with size: 20
-      column with gap: 6
-        text: "When" as small_caps with color: #e7a36f
-        text: "Tuesday to Sunday, 7:00 to 19:00. On Mondays we sleep." with size: 20
-      column with gap: 6
-        text: "Hello" as small_caps with color: #e7a36f
-        link: "hello@cafeaurora.example" to "mailto:hello@cafeaurora.example" with size: 20, color: #fbf5ec
+  dark_part
+    background: #2d1f16
+    color: #fbf5ec
+    round: 0
+    border: none
+    space_inside: 90 24
+    phone
+      space_inside: 60 24
+
+  page
+    space_inside: 0
+    gap: 0
+    phone
+      space_inside: 0
+
+  top
+    space_inside: 26 24 0
+    max_width: 1128
+
+  brand
+    size: 26
+    letter_spacing: "-0.02em"
+
+  quiet
+    size: 15
+    color: muted
+
+  opening
+    columns: "1.15fr 1fr"
+    gap: 56
+    align: center
+    space_inside: 70 24 110
+    max_width: 1128
+    phone
+      columns: "1fr"
+      space_inside: 44 24 70
+
+  words_side
+    gap: 24
+
+  lead
+    size: 20
+    line_height: 1.55
+    color: muted
+    max_width: 440
+
+  lower
+    space_outside_top: 8
+
+  go
+    background: accent
+    color: white
+    space_inside: 13 24
+    text_decoration: none
+    round: 6
+
+  call
+    color: ink
+    space_inside: 13 10
+
+  band
+    background: panel
+    space_inside: 90 24
+    round: 0
+    phone
+      space_inside: 60 24
+
+  roomy
+    gap: 28
+
+  tabs
+    gap: 26
+
+  menu
+    columns: "1fr 1fr"
+    gap: 6 56
+    phone
+      columns: "1fr"
+
+  item
+    space_inside: 16 0
+    border_bottom: 1px solid line
+    round: 0
+    align: baseline
+
+  tight
+    gap: 2
+
+  dish
+    size: 20
+
+  price
+    size: 18
+
+  three
+    columns: "1fr 1fr 1fr"
+    gap: 40
+    phone
+      columns: "1fr"
+
+  close_by
+    gap: 6
+
+  on_dark
+    color: #e7a36f
+
+  mail
+    size: 20
+    color: #fbf5ec

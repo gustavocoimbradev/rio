@@ -27,7 +27,7 @@ async function copy(text, button) {
 // Code gets its colors, a way to copy it and, when it is a whole app, a way to run it.
 for (const box of document.querySelectorAll(".code")) {
   const code = box.querySelector("code"), text = code.textContent;
-  if (/^(app|data|screen|theme|style|every|total|state|function|action|route) ?/m.test(text) && !/^(irm|https?:|&)/.test(text)) {
+  if (!box.closest("[data-old]") && /^(app|memory|display|logic|design|words)\b/m.test(text) && !/^(irm|curl|https?:|&)/.test(text)) {
     code.replaceChildren(...paintCode(text).flatMap((parts, i) => i ? ["\n", ...parts] : parts));
   }
   const tools = el("div", { class: "tools" }, el("button", { type: "button", onclick: e => copy(text, e.target) }, words["Copy"]));

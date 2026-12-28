@@ -39,42 +39,63 @@ In rio, click **New project**, paste the code and click **Save**. Or save it as 
 ```text
 app "My Clients"
 
-data client
-  name, phone, value
-  stage: Lead, Talking, Won
+memory
+  list client
+    name
+    phone
+    value
+    stage: "Lead" "Talking" "Won"
 
-total forecast = sum(client.value)
+  total forecast = sum(client.value)
 
-screen "Clients"
-  number: forecast
-  board: client by stage
+display
+  screen "Clients"
+    number: forecast
+    board: client by stage
 ```
 
-[`data`](data) is what is kept. [`total`](calculations) calculates. [`screen`](screens) is what is shown. The forms and the encrypted storage come by themselves.
+[`list`](data) is what is saved. [`total`](calculations) calculates. [`screen`](screens) is what is shown. The forms and the encrypted storage come by themselves.
 
 ## structure | File structure | rio syntax: the structure of a .rio file
 
-A file is a list of blocks. Only `app` and one `screen` are required.
+A file is made of blocks. Only `app` and one `screen` are required.
 
 ```text
 app "Hello"
 
-screen "Home"
-  text: "Hello, world!"
+display
+  screen "Home"
+    text: "Hello, world!"
 ```
 
 ### Blocks
 
-| Block | What it is |
+An app has up to four blocks, and each thing has its place:
+
+| Block | What goes in it |
 |---|---|
 | `app "Name"` | The name and the settings of the app |
-| `data client` | Records that are kept. See [Data](data) |
+| `memory` | What the app keeps |
+| `display` | The screens |
+| `logic` | What the app does |
+| `design` | How it looks. See [Styling](styling) |
+
+Inside `memory`:
+
+| Write | What it is |
+|---|---|
+| `list client` | Records that are saved. See [Lists and fields](data) |
 | `total sold = ...` | A calculation about everything. See [Calculations](calculations) |
-| `screen "Name"` | What is shown. See [Screens](screens) |
-| `state search = ""` | A value kept while the app is open. See [Logic](logic) |
-| `function name(a)` | Steps that give a value |
+| `temporary search = ""` | A value kept only while the app is open. See [Logic](logic) |
+
+Inside `display`, each `screen "Name"` is a tab. See [Screens](screens).
+
+Inside `logic`:
+
+| Write | What it is |
+|---|---|
 | `action name(a)` | Steps that change something |
-| `style name`, `theme` | How things look. See [Styling](styling) |
+| `formula name(a)` | Steps that give a value |
 | `every 10 minutes`, `start` | Steps that run by themselves. See [Timers](timers) |
 | `route GET /path` | An address of the app's own API. See [API](api) |
 
@@ -82,8 +103,9 @@ screen "Home"
 
 - Indent with two spaces. There are no tabs and no comments.
 - The order of the blocks doesn't matter.
+- One thing in each line. What belongs to a line goes below it, with two more spaces.
 - Names use lowercase letters, numbers and `_`. `next_visit` is shown as "Next visit".
-- Texts go in quotes: `"Hi"`. Use `\n` for a new line, and `"""` around a text of many lines.
+- Texts go in quotes, double or single: `"Hi"`, `'Hi'`. Use `\n` for a new line, and `"""` around a text of many lines.
 - Inside brackets, a long line can break after a comma.
 - These can't be names: `id in and or not empty yes no true false if then else this`.
 
@@ -94,28 +116,33 @@ screen "Home"
 | `currency: USD` | Shows money in this currency |
 | `connects: api.example.com` | Addresses the app can talk to. See [Online services](services) |
 | `secrets: service_key` | Keys that rio asks the person for |
-| `database: firebase` | Keeps the records of `data` in Firebase. See [Database](database) |
+| `database: firebase` | Keeps the records of `list` in Firebase. See [Database](database) |
 | `firebase:` | Accounts and data on the internet. See [Firebase](firebase) |
 | `api: 8080` | Turns on the app's own [API](api) |
 
 # Data
 
-## data | Data and fields | Data in rio: records and fields
+## data | Lists and fields | Lists in rio: records and fields
 
-A `data` is a kind of record. List its fields, and rio makes the forms to add, edit and delete.
+A `list` keeps records of one kind. Write one field in each line, and rio makes the forms to add, edit and delete.
 
 ```text
 app "Bills"
   currency: USD
 
-data bill
-  name, amount, due_date
-  category: Home, Food, Fun
-  paid: no, yes
-  receipt_photo, comments
+memory
+  list bill
+    name
+    amount
+    due_date
+    category: "Home" "Food" "Fun"
+    paid: yes or no
+    receipt_photo
+    comments
 
-screen "Bills"
-  table: bill
+display
+  screen "Bills"
+    table: bill
 ```
 
 Name it in the singular. The first field is the title of the record.
@@ -131,37 +158,42 @@ There is nothing to declare. rio finds the type by the name and by the use:
 | Number | Is added up, multiplied, divided or compared with a number |
 | Money | A number called `price`, `value`, `amount`, `cost`, `salary`, `budget`, `fee` or `balance`, with a `currency` in the app |
 | Date | Ends in `date`, `birthday` or `deadline`, or is compared with a date. `date` alone starts with today |
-| Choice | Has options: `stage: Lead, Won`. The first is the default |
-| Box to tick | Its options are `no, yes` |
+| Choice | Has options, in quotes: `stage: "Lead" "Won"`. The first is the default |
+| Box to tick | Its options are `yes or no` |
 | Phone, email | Ends in `phone`, `mobile`, `whatsapp` or `email` |
 | Picture, video, sound, file | Ends in `photo`, `image`, `picture`, `logo`, `video`, `audio`, `file`, `attachment` or `document` |
-| Another record | Has the name of another `data`. See [Links](links) |
+| Another record | Has the name of another list. See [Links](links) |
 
 ### Choose the type yourself
 
-Write it on its own line: `weight: number`.
+Write it after the name: `weight: number`.
 
 The types are `text`, `long_text`, `number`, `money`, `date`, `phone`, `email`, `password`, `image`, `video`, `audio` and `file`.
 
 ## links | Links between records | Links between records in rio
 
-A field with the name of another `data` points to one of its records. In the plural, it is a list of them.
+A field with the name of another list points to one of its records. In the plural, it is a list of them.
 
 ```text
 app "Sales"
 
-data company
-  name
-  people
+memory
+  list company
+    name
+    people
 
-data person
-  name, email, company
+  list person
+    name
+    email
+    company
 
-screen "Companies"
-  table: company
+display
+  screen "Companies"
+    table: company
 
-screen "People"
-  table: person(name, company)
+  screen "People"
+    table: person
+      show: name company
 ```
 
 | Write | What it is |
@@ -180,25 +212,30 @@ A list also works alone, with no field pointing back. It is then filled in insid
 
 ## calculations | Calculations | Calculations in rio: formulas, totals and filters
 
-Use `=` inside a `data` for each record, and `total` for all of them.
+Use `=` inside a list for each record, and `total` for all of them.
 
 ```text
 app "Stock"
   currency: USD
 
-data product
-  name, price, quantity, minimum
-  worth = price * quantity
-  low = quantity <= minimum
+memory
+  list product
+    name
+    price
+    quantity
+    minimum
+    worth = price * quantity
+    low = quantity <= minimum
 
-total stock_value = sum(product.worth)
-total to_buy = count(product where low)
+  total stock_value = sum(product.worth)
+  total to_buy = count(product where low)
 
-screen "Stock"
-  number: stock_value
-  number: to_buy
-  table: product
-  highlight: low
+display
+  screen "Stock"
+    number: stock_value
+    number: to_buy
+    table: product
+      highlight: low
 ```
 
 ### Operators
@@ -206,15 +243,15 @@ screen "Stock"
 | For | Write |
 |---|---|
 | Math | `+ - * / %` and parentheses |
-| Compare | `== != < > <= >=` |
+| Compare | `is`, `is not`, `< > <= >=` |
 | Combine | `and`, `or`, `not` |
-| One of several | `stage in (Lead, Won)` |
+| One of several | `stage in ("Lead", "Won")` |
 | Choose | `if late then "Late" else "On time"` |
 | Join texts | `"Hi " + name` |
 | Dates | `today`, `now`, `today - 14 days`. A date minus a date gives days |
 | Nothing | `empty`. `not phone` asks if it is empty |
 
-Options are written as they are: `stage == Won`. With a space, use quotes: `stage == "In progress"`.
+Options always go in quotes: `stage is "In progress"`.
 
 ### Add up many records
 
@@ -225,13 +262,13 @@ Options are written as they are: `stage == Won`. With a space, use quotes: `stag
 | `average`, `min`, `max` | The average, the smallest and the greatest |
 | `first(note.date)`, `last(note.date)` | The oldest and the newest |
 
-Inside `data client`, `count(notes)` counts only the notes of that client.
+Inside `list client`, `count(notes)` counts only the notes of that client.
 
 ### Filter and sort
 
 | Write | What it does |
 |---|---|
-| `client where stage == Won` | Only some records |
+| `client where stage is "Won"` | Only some records |
 | `client sort name` | In order. `sort value down` starts from the greatest |
 | `client limit 10` | Only the first ones |
 
@@ -274,7 +311,7 @@ Every function of rio, ready to use in any calculation or action.
 
 | Function | What it gives |
 |---|---|
-| `day(x)`, `month(x)`, `year(x)` | `month` is like `2027-01`, so `month(date) == month(today)` is this month |
+| `day(x)`, `month(x)`, `year(x)` | `month` is like `2027-01`, so `month(date) is month(today)` is this month |
 | `weekday(x)` | Like `monday` |
 | `minutes_between(a, b)` | The minutes from one to the other |
 | `format(now, "DD/MM/YYYY HH:mm")` | Written your way |
@@ -306,23 +343,26 @@ Every function of rio, ready to use in any calculation or action.
 
 ## screens | Screens and parts | Screens in rio: texts, layout and conditions
 
-Each `screen` is a tab of the app. What you write in it appears from top to bottom.
+Each `screen`, inside `display`, is a tab of the app. What you write in it appears from top to bottom.
 
 ```text
 app "Notes"
 
-data note
-  title, text
+memory
+  list note
+    title
+    text
 
-screen "Home"
-  title: "Welcome"
-  text: "You have " + count(note) + " notes."
-  row
-    button: "See them" do go "Notes"
-    button: "New note" do open new note
+display
+  screen "Home"
+    title: "Welcome"
+    text: "You have " + count(note) + " notes."
+    row
+      button: "See them" do go "Notes"
+      button: "New note" do open new note
 
-screen "Notes"
-  cards: note
+  screen "Notes"
+    cards: note
 ```
 
 `screen "Details" hidden` has no tab. Open it with `go "Details"`.
@@ -332,13 +372,14 @@ screen "Notes"
 | Part | What it shows |
 |---|---|
 | `title:`, `subtitle:`, `text:` | A text or a calculation |
-| `number: "Open", count(task)` | A value in large type |
+| `number: "Open" count(task)` | A value in large type |
 | `image: "logo.png"`, `video:`, `audio:` | A file next to the `.rio`, a field or an `https` address |
+| `markdown: value` | A longer text with headings, lists, tables, **bold** and links |
 | `code: value` | A text exactly as it is |
 | `link: "Site" to "https://..."` | A link to an address or to a screen |
 | `button: "Save" do save()` | Runs an [action](logic) |
 
-For records, see [Lists and charts](lists). To type and choose, see [Forms and inputs](inputs).
+For records, see [Lists and charts](lists). To type and choose, see [Forms and fields](inputs).
 
 ### Organize
 
@@ -355,7 +396,7 @@ What goes inside is indented below.
 
 | Part | What it does |
 |---|---|
-| `for c in client` | Repeats for each record |
+| `for each c in client` | Repeats for each record |
 | `if`, `else if`, `else` | Shows only in some cases |
 
 Any part can be clicked: `box do choose(c)`.
@@ -368,112 +409,143 @@ Each one has the button to add, and opens the record with a click.
 app "Bills"
   currency: USD
 
-data bill
-  name, amount, due_date
-  status: Open, Paid
-  late = status == Open and due_date < today
+memory
+  list bill
+    name
+    amount
+    due_date
+    status: "Open" "Paid"
+    late = status is "Open" and due_date < today
 
-screen "List"
-  table: bill(name, amount, due_date) where status == Open
-  sort: due_date
-  search: name
-  highlight: late
+display
+  screen "List"
+    table: bill where status is "Open"
+      show: name amount due_date
+      sort: due_date
+      search: name
+      highlight: late
 
-screen "Month"
-  calendar: bill(name, amount) by due_date
-  chart: sum(bill.amount) by status
+  screen "Month"
+    calendar: bill by due_date
+      show: name amount
+    chart: sum(bill.amount) by status
 ```
 
 ### Kinds
 
 | Part | What it shows |
 |---|---|
-| `table: client(name, stage)` | Rows |
-| `cards: note(title, text)` | Cards |
-| `board: deal(title) by stage` | Columns to drag between, one for each option |
-| `calendar: bill(name) by due_date` | A month |
+| `table: client` | Rows |
+| `cards: note` | Cards |
+| `board: deal by stage` | Columns to drag between, one for each option |
+| `calendar: bill by due_date` | A month |
 | `chart: sum(bill.amount) by category` | One bar for each group. It can be `by month(date)` |
 
-The fields go in parentheses, and the first is the title. `where` filters.
+`where` filters: `table: bill where not paid`.
 
-### Lines that go below
+### Lines that go inside
 
 | Line | What it does |
 |---|---|
+| `show: name phone` | The fields that appear. The first is the title |
 | `sort: due_date` | Orders. `sort: amount down` starts from the greatest |
-| `search: name, phone` | A search box. For `table` and `cards` |
+| `search: name phone` | A search box. For `table` and `cards` |
 | `highlight: late` | Marks some records. For `table` and `cards` |
 | `click: choose` | Runs an action instead of opening the record |
 
-`table` and `cards` also show the answer of a service: `table: answer.items(name, price)`.
+`table` and `cards` also show the answer of a service: `table: answer.items`.
 
-## inputs | Forms and inputs | Forms, inputs and dialogs in rio
+## inputs | Forms and fields | Forms, fields and popups in rio
 
-`form` adds or edits a record. The other fields fill a [`state`](logic) of the screen.
+`form` adds or edits a record. The other fields fill a [`temporary`](logic) value.
 
 ```text
 app "Tasks"
 
-data task
-  title, due_date
-  done: no, yes
+memory
+  list task
+    title
+    due_date
+    done: yes or no
 
-state adding = no
-state only_open = yes
+  temporary adding = no
+  temporary only_open = yes
 
-screen "Tasks"
-  row
-    check: only_open, "Only open"
-    space
-    button: "New task" do adding = yes
-  table: task where not only_open or not done
-  dialog: adding, "New task"
-    form: task
+display
+  screen "Tasks"
+    row
+      checkbox: only_open "Only open"
+      space
+      button: "New task" do adding = yes
+    table: task where not only_open or not done
+    popup: adding "New task"
+      form: task
 ```
 
 | Part | What it does |
 |---|---|
 | `form: client` | Adds a record. `form: chosen` edits one |
-| `input: search, "Search"` | One line. The text is the hint |
-| `area: draft, "Message"` | Many lines |
-| `check: only_open, "Only open"` | `yes` or `no` |
-| `select: city from ["Rio", "Lisbon"]` | One of a list. Or of the records: `from client` |
+| `field: search "Search"` | One line. The text is the hint |
+| `long field: draft "Message"` | Many lines |
+| `checkbox: only_open "Only open"` | `yes` or `no` |
+| `choice: city from ["Rio", "Lisbon"]` | One of a list. Or of the records: `from client` |
 | `upload: document` | A file. `read_file(document)` gives its text |
-| `dialog: adding, "New"` | A window over the screen, open while the state is `yes` |
+| `popup: adding "New"` | A window over the screen, open while the value is `yes` |
 
 ### Do something when it changes
 
-Add `do`: `input: question do ask()` runs on Enter. The others run when they change.
+Add `do`: `field: question do ask()` runs on Enter. The others run when they change.
 
-## styling | Styling | Styling in rio: styles and any CSS
+## styling | Styling | Styling in rio: design and any CSS
 
-Every app already looks good, in light and dark. Change only what you want, with `with` or with a `style`.
+Every app already looks good, in light and dark. To change something, write it in `design`. The screens only say what there is.
 
 ```text
 app "Pretty"
 
-style card
-  padding: 24
-  background: panel
-  radius: 14
-  hover_border_color: accent
+display
+  screen "Home"
+    grid as two_columns
+      box as card
+        subtitle: "Wide"
+      box as card
+        subtitle: "Narrow"
+    text: "In red" as warning
 
-screen "Home"
-  grid with columns: "2fr 1fr", phone_columns: "1fr"
-    box as card
-      subtitle: "Wide"
-    box as card
-      subtitle: "Narrow"
-  text: "In red" with color: red, weight: 600
+design
+  button
+    round: 20
+
+  card
+    space_inside: 24
+    background: panel
+    round: 14
+    hover
+      border_color: accent
+
+  two_columns
+    columns: "2fr 1fr"
+    phone
+      columns: "1fr"
+
+  warning
+    color: red
+    weight: 600
 ```
 
-| Write | What it does |
+| In `design` | What it changes |
 |---|---|
-| `text: "Hi" with color: red` | Changes one part |
-| `box as card` | Uses a `style` |
-| `box as card, big if chosen` | Uses another one only in some cases |
+| `app` | The colors and the letters of the whole app. See [Themes](themes) |
+| The name of a part, like `button` or `title` | All the parts of this kind |
+| A name of yours, like `card` | Only the parts that ask for it, with `as` |
 
-They go in this order: `as`, `with`, `do`.
+| On the screen | What it does |
+|---|---|
+| `box as card` | Looks like `card` |
+| `box as card big` | Uses two of them |
+| `box as card if chosen` | Only in some cases. It can have an `else`: `as card if chosen else plain` |
+
+When there is a `do`, it comes last: `box as card do choose(c)`.
 
 ### Settings
 
@@ -484,39 +556,62 @@ They go in this order: `as`, `with`, `do`.
 | `size`, `weight`, `bold`, `italic` | The letters |
 | `align`, `justify`, `direction`, `wrap`, `grow` | The position |
 | `columns`, `rows`, `gap` | The grid |
-| `radius`, `shadow`, `scroll` | Round corners, shadow, scrolling |
+| `space_inside`, `space_outside` | The space around what is in the part, and around the part |
+| `round`, `shadow`, `scroll` | Round corners, shadow, scrolling |
 
 ### Values
 
-- Numbers are pixels: `padding: 10 20`. Other units work too: `width: 50%`.
+- Numbers are pixels: `space_inside: 10 20`. Other units work too: `width: 50%`.
 - With parentheses or commas, use quotes: `"linear-gradient(120deg, #5b4bdb, #ff8a5c)"`.
 - Values can be calculated: `color: if late then danger else ink`.
 - These colors follow light and dark: `accent`, `panel`, `page`, `ink`, `muted`, `line`, `danger`, `highlight`.
 
 ### Only sometimes
 
-| Before the name | When |
+Inside a name, these have the settings that count only sometimes:
+
+| Write | When |
 |---|---|
-| `hover_`, `focus_`, `active_` | With the mouse over, chosen, pressed |
-| `dark_` | In the dark look |
-| `phone_` | In narrow windows |
+| `hover`, `focus`, `active` | With the mouse over, chosen, pressed |
+| `dark` | In the dark look |
+| `phone` | In narrow windows |
+| `if`, `else` | When something is true |
+
+### With values
+
+A name can receive values, to look different in each place:
+
+```text
+display
+  screen "Goals"
+    for each g in goal
+      box as bar(g.progress)
+
+design
+  bar(size)
+    width: size + "%"
+    height: 8
+    background: accent
+```
 
 ## themes | Themes | Themes in rio: colors, fonts and tabs of an app
 
-`theme` changes the whole app. One color is enough: rio makes the others go with it.
+The `app` inside `design` changes the whole app. One color is enough: rio makes the others go with it.
 
 ```text
 app "Pretty"
 
-theme
-  accent: #5b4bdb
-  font: "Georgia, serif"
-  radius: 14
-  tabs: side
+display
+  screen "Home"
+    title: "Hello"
+    button: "Save" do show "Saved"
 
-screen "Home"
-  title: "Hello"
-  button: "Save" do show "Saved"
+design
+  app
+    accent: #5b4bdb
+    font: "Georgia, serif"
+    round: 14
+    tabs: side
 ```
 
 | Setting | What it changes |
@@ -526,7 +621,7 @@ screen "Home"
 | `danger`, `highlight` | Problems and marked records |
 | `button`, `button_text` | The main button |
 | `font`, `size` | The letters |
-| `radius` | Round corners |
+| `round` | Round corners |
 | `width` | The most the content can be wide |
 | `mode` | `light` or `dark`, to allow only one |
 | `tabs` | `top`, `side` or `hidden` |
@@ -535,47 +630,51 @@ A font can be a file next to the `.rio`: `font: "Inter.woff2"`.
 
 # Logic
 
-## logic | State and actions | Logic in rio: state, functions and actions
+## logic | Actions and formulas | Logic in rio: actions, formulas and temporary values
 
-A `state` remembers, a `function` calculates and an `action` changes things.
+A `temporary` remembers, a `formula` calculates and an `action` changes things.
 
 ```text
 app "Shop"
   currency: USD
 
-data product
-  name, price
-  stock: number
+memory
+  list product
+    name
+    price
+    stock: number
 
-state message = ""
+  temporary message = ""
 
-function discount(price)
-  if price >= 100
-    return price * 0.9
-  return price
+display
+  screen "Shop"
+    text: message
+    for each p in product
+      row
+        text: p.name + ", " + money(discount(p.price))
+        button: "Sell" do sell(p)
+    table: product
 
-action sell(item)
-  if item.stock == 0
-    stop "There is none left."
-  item.stock -= 1
-  message = "Sold " + item.name
+logic
+  formula discount(price)
+    if price >= 100
+      result price * 0.9
+    result price
 
-screen "Shop"
-  text: message
-  for p in product
-    row
-      text: p.name + ", " + money(discount(p.price))
-      button: "Sell" do sell(p)
-  table: product
+  action sell(item)
+    if item.stock is 0
+      stop "There is none left."
+    item.stock -= 1
+    message = "Sold " + item.name
 ```
 
-A `state` isn't saved: it starts again when the app opens.
+A `temporary` isn't saved: it starts again when the app opens.
 
 ### Change
 
 | Step | What it does |
 |---|---|
-| `message = "Hi"` | Changes a state, or names a value. `+= -= *= /=` work too |
+| `message = "Hi"` | Changes a temporary value, or gives a name to a new one. `+= -= *= /=` work too |
 | `item.stock = 5` | Changes a field of a record |
 | `add sale(quantity: 2)` | Creates a record |
 | `delete item` | Deletes a record, or all of a list |
@@ -585,10 +684,10 @@ A `state` isn't saved: it starts again when the app opens.
 | Step | What it does |
 |---|---|
 | `if`, `else if`, `else` | Only in some cases |
-| `for item in list` | For each item |
+| `for each item in list` | For each item |
 | `while x > 0` | While it is true |
 | `break`, `continue` | Leaves the repetition, or goes to the next turn |
-| `return value` | Ends, and gives the value |
+| `result value` | Ends, and gives the value |
 
 ### Tell the person
 
@@ -616,19 +715,23 @@ A `state` isn't saved: it starts again when the app opens.
 ```text
 app "Reminders"
 
-data bill
-  name, due_date
-  paid: no, yes
+memory
+  list bill
+    name
+    due_date
+    paid: yes or no
 
-start
-  show "You have " + count(bill where not paid) + " bills to pay."
+display
+  screen "Bills"
+    table: bill
 
-every 30 minutes
-  for b in bill where not paid and due_date == today
-    show b.name + " is due today"
+logic
+  start
+    show "You have " + count(bill where not paid) + " bills to pay."
 
-screen "Bills"
-  table: bill
+  every 30 minutes
+    for each b in bill where not paid and due_date is today
+      show b.name + " is due today"
 ```
 
 The units are `seconds`, `minutes`, `hours` and `days`. They only run while the app is open.
@@ -642,37 +745,42 @@ For an app that several people use on the same computer. `me()` is who signed in
 ```text
 app "Team"
 
-data member
-  name, email
-  password: password
-  role: Editor, Admin
+memory
+  list member
+    name
+    email
+    password: password
+    role: "Editor" "Admin"
 
-data task
-  title, member
-  allow see: me().role == Admin or member == me()
-  allow delete: me().role == Admin
+  list task
+    title
+    member
+    allow see: me().role is "Admin" or member is me()
+    allow delete: me().role is "Admin"
 
-state my_email = ""
-state my_password = ""
+  temporary my_email = ""
+  temporary my_password = ""
 
-action enter()
-  person = first(member where email == trim(my_email))
-  if not person or not check_password(my_password, person.password)
-    stop "The email or the password is wrong."
-  my_password = ""
-  sign_in(person)
+display
+  screen "Sign in" when not me()
+    field: my_email "Email"
+    field: my_password "Password" do enter()
+    button: "Sign in" do enter()
 
-screen "Sign in" when not me()
-  input: my_email, "Email"
-  input: my_password, "Password" do enter()
-  button: "Sign in" do enter()
+  screen "Tasks" when me()
+    table: task
+    button: "Sign out" do sign_out()
 
-screen "Tasks" when me()
-  table: task
-  button: "Sign out" do sign_out()
+  screen "Members" when me().role is "Admin" or count(member) is 0
+    table: member
 
-screen "Members" when me().role == Admin or count(member) == 0
-  table: member
+logic
+  action enter()
+    person = first(member where email is trim(my_email))
+    if not person or not check_password(my_password, person.password)
+      stop "The email or the password is wrong."
+    my_password = ""
+    sign_in(person)
 ```
 
 | Write | What it does |
@@ -698,11 +806,16 @@ Records live in an encrypted database on the computer. One line under `app` keep
 app "My Clients"
   database: firebase "your-project-id", "your-web-api-key"
 
-data client
-  name, phone, value
+memory
+  list client
+    name
+    phone
+    value
 
-screen "Clients"
-  table: client(name, phone, value)
+display
+  screen "Clients"
+    table: client
+      show: name phone value
 ```
 
 ### What changes
@@ -742,37 +855,40 @@ Accounts and data on the internet, shared between people and computers.
 app "Shared Tasks"
   firebase: "your-project-id", "your-web-api-key"
 
-state email = ""
-state password = ""
-state title = ""
-state tasks = []
+memory
+  temporary email = ""
+  temporary password = ""
+  temporary title = ""
+  temporary tasks = []
 
-action load()
-  if me()
-    tasks = cloud_list("tasks", filter: {owner: me().id}, sort: "title")
+display
+  screen "Sign in" when not me()
+    field: email "Email"
+    field: password "Password" do enter()
+    button: "Sign in" do enter()
 
-action enter()
-  sign_in(email, password)
-  password = ""
-  load()
+  screen "Tasks" when me()
+    field: title "What needs to be done?" do add_task()
+    for each task in tasks
+      text: task.title
 
-action add_task()
-  cloud_add("tasks", {title: title, owner: me().id})
-  title = ""
-  load()
+logic
+  action load()
+    if me()
+      tasks = cloud_list("tasks", filter: {owner: me().id}, sort: "title")
 
-start
-  load()
+  action enter()
+    sign_in(email, password)
+    password = ""
+    load()
 
-screen "Sign in" when not me()
-  input: email, "Email"
-  input: password, "Password" do enter()
-  button: "Sign in" do enter()
+  action add_task()
+    cloud_add("tasks", {title: title, owner: me().id})
+    title = ""
+    load()
 
-screen "Tasks" when me()
-  input: title, "What needs to be done?" do add_task()
-  for task in tasks
-    text: task.title
+  start
+    load()
 ```
 
 ### Accounts
@@ -835,17 +951,20 @@ Get and send information on the internet. List the addresses in `connects`, and 
 app "Rates"
   connects: api.frankfurter.app
 
-state rates = empty
+memory
+  temporary rates = empty
 
-action load()
-  answer = get("https://api.frankfurter.app/latest", query: {from: "USD"})
-  rates = answer.rates
+display
+  screen "Rates"
+    button: "Load" do load()
+    if rates
+      for each name in keys(rates)
+        text: name + ": " + rates[name]
 
-screen "Rates"
-  button: "Load" do load()
-  if rates
-    for name in keys(rates)
-      text: name + ": " + rates[name]
+logic
+  action load()
+    answer = get("https://api.frankfurter.app/latest", query: {from: "USD"})
+    rates = answer.rates
 ```
 
 ### Requests
@@ -875,27 +994,34 @@ app "Ask Claude"
   connects: api.anthropic.com
   secrets: claude_key
 
-state question = ""
-state said = ""
+memory
+  temporary question = ""
+  temporary said = ""
 
-action ask()
-  answer = post("https://api.anthropic.com/v1/messages",
-    timeout: 600,
-    headers: {"x-api-key": claude_key, "anthropic-version": "2023-06-01"},
-    body: {
-      model: "claude-opus-5-6",
-      max_tokens: 16000,
-      messages: [{role: "user", content: question}]
-    })
-  said = ""
-  for block in answer.content
-    if block.type == "text"
-      said += block.text
+display
+  screen "Ask"
+    long field: question "Your question"
+    button: "Ask" do ask()
+    text: said as reply
 
-screen "Ask"
-  area: question, "Your question"
-  button: "Ask" do ask()
-  text: said with white_space: pre-wrap
+logic
+  action ask()
+    answer = post("https://api.anthropic.com/v1/messages",
+      timeout: 600,
+      headers: {"x-api-key": claude_key, "anthropic-version": "2023-06-01"},
+      body: {
+        model: "claude-opus-5-6",
+        max_tokens: 16000,
+        messages: [{role: "user", content: question}]
+      })
+    said = ""
+    for each block in answer.content
+      if block.type is "text"
+        said += block.text
+
+design
+  reply
+    white_space: pre-wrap
 ```
 
 ### Addresses
@@ -912,23 +1038,27 @@ Other programs can read and change the data of the app while it is open.
 app "Stock API"
   api: 8080
 
-data product
-  name, quantity
+memory
+  list product
+    name
+    quantity
 
-route GET /products
-  return product where quantity > 0 sort name
+display
+  screen "Stock"
+    table: product
 
-route GET /products/:id
-  item = find(product, number(id))
-  if not item
-    return reply(404, {error: "Not found"})
-  return item
+logic
+  route GET /products
+    result product where quantity > 0 sort name
 
-route POST /products
-  return reply(201, add product(name: request.body.name, quantity: number(request.body.quantity)))
+  route GET /products/:id
+    item = find(product, number(id))
+    if not item
+      result reply(404, {error: "Not found"})
+    result item
 
-screen "Stock"
-  table: product
+  route POST /products
+    result reply(201, add product(name: request.body.name, quantity: number(request.body.quantity)))
 ```
 
 ### Routes
@@ -938,7 +1068,7 @@ screen "Stock"
 | `route GET /products` | Also `POST`, `PUT`, `PATCH` and `DELETE` |
 | `/products/:id` | `id` is what came in this place, as a text |
 | `request.body`, `request.query`, `request.headers` | What was sent. Also `method`, `path`, `text` and `ip` |
-| `return value` | Answers with JSON |
+| `result value` | Answers with JSON |
 | `reply(404, value)` | Answers with another status |
 | `stop "Send a name."` | Answers 400 with the message |
 
@@ -973,7 +1103,7 @@ Each screen has its own address, like `/plans/`, and search engines find all of 
 
 | Not on the web | Why, and what to use |
 |---|---|
-| `data` | It lives in one computer. Add [`database: firebase`](database) |
+| `list` | It lives in one computer. Add [`database: firebase`](database) |
 | `secrets` | Anyone could read them in the page |
 | `api`, `route` | No program is running to answer |
 

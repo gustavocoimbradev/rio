@@ -1,28 +1,37 @@
 app "Appointments"
 
-data appointment
-  client, phone, date, time, details
-  service: Haircut, Color, Nails, Massage, Other
-  status: Booked, Confirmed, Done, Missed
-  price: number
-  is_today = date == today
+memory
+  list appointment
+    client
+    phone
+    date
+    time
+    details
+    service: "Haircut" "Color" "Nails" "Massage" "Other"
+    status: "Booked" "Confirmed" "Done" "Missed"
+    price: number
+    is_today = date is today
 
-total today_count = count(appointment where is_today)
-total earned_this_month = sum(appointment.price where status == Done and month(date) == month(today))
+  total today_count = count(appointment where is_today)
+  total earned_this_month = sum(appointment.price where status is "Done" and month(date) is month(today))
 
-screen "Today"
-  number: today_count
-  number: earned_this_month
-  table: appointment(client, time, service, phone, status) where is_today
-  sort: time
+display
+  screen "Today"
+    number: today_count
+    number: earned_this_month
+    table: appointment where is_today
+      show: client time service phone status
+      sort: time
 
-screen "Calendar"
-  calendar: appointment(time, client) by date
-  sort: time
+  screen "Calendar"
+    calendar: appointment by date
+      show: time client
+      sort: time
 
-screen "All"
-  chart: count(appointment) by service
-  chart: sum(appointment.price where status == Done) by month(date)
-  table: appointment(client, date, time, service, price, status)
-  search: client, phone
-  sort: date down
+  screen "All"
+    chart: count(appointment) by service
+    chart: sum(appointment.price where status is "Done") by month(date)
+    table: appointment
+      show: client date time service price status
+      search: client phone
+      sort: date down

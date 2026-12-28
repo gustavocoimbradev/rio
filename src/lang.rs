@@ -222,12 +222,22 @@ pub struct Timer {
     pub body: Vec<Stmt>,
 }
 
-/// How something looks: names of styles, then its own settings.
+/// How something looks: the names it takes from `design`, each with the condition that turns it on, when it has one.
 #[derive(Debug, Clone, Default)]
-pub struct Look {
-    /// Each with the condition that turns it on, when it has one.
-    pub styles: Vec<(String, Option<Expr>)>,
-    pub props: Vec<(String, Expr)>,
+pub struct Look(pub Vec<(Style, Option<Expr>)>);
+
+#[derive(Debug, Clone)]
+pub enum Style {
+    /// One of `App::styles`.
+    Named(String),
+    /// One that takes values, like `bar(done)`, already with them in place.
+    Made(Vec<Setting>),
+}
+
+#[derive(Debug, Clone)]
+pub enum Setting {
+    Is(String, Expr),
+    If(Vec<(Expr, Vec<Setting>)>, Vec<Setting>),
 }
 
 #[derive(Debug, Clone)]
@@ -331,7 +341,7 @@ pub struct App {
     pub tongue: String,
     pub options: Options,
     pub theme: Vec<(String, Expr)>,
-    pub styles: Vec<(String, Vec<(String, Expr)>)>,
+    pub styles: Vec<(String, Vec<Setting>)>,
     pub data: Vec<Data>,
     pub totals: Vec<Calc>,
     pub states: Vec<Calc>,
@@ -473,11 +483,71 @@ struct Draft {
     rules: Vec<(usize, String, Raw, usize)>,
     states: Vec<(Raw, usize)>,
     theme: Vec<(String, Raw, usize)>,
-    styles: Vec<Vec<(String, Raw, usize)>>,
+    styles: Vec<Vec<Line>>,
+    /// The styles that take values: name, names of the values and what is in it.
+    made: Vec<(String, Vec<String>, Vec<Line>)>,
 }
 
-const TOP: [&str; 13] =
-    ["app", "data", "total", "state", "function", "action", "every", "start", "route", "theme", "style", "screen", "words"];
+const TOP: [&str; 6] = ["app", "memory", "display", "logic", "design", "words"];
+
+/// What goes in each block.
+const INSIDE: [(&str, &[&str]); 3] = [
+    ("memory", &["list", "total", "temporary"]),
+    ("display", &["screen"]),
+    ("logic", &["formula", "action", "start", "every", "route"]),
+];
+
+/// Takes everything out of `memory`, `display`, `logic` and `design`, checking that it is in the right one.
+fn unpack(all: Vec<Line>) -> Res<Vec<Line>> {
+    let first = |l: &Line| if let Some(Tok::Word(w)) = l.toks.first() { w.clone() } else { String::new() };
+    let mut out = Vec::new();
+    for l in all {
+        let word = first(&l);
+        if matches!(word.as_str(), "app" | "words") {
+            out.push(l);
+            continue;
+        }
+        if let Some((block, _)) = INSIDE.iter().find(|(_, list)| list.contains(&word.as_str())) {
+            return fail(l.no, format!("\"{word}\" goes inside \"{block}\", with two more spaces."));
+        }
+        if ["data", "state", "function", "theme", "style"].contains(&word.as_str()) {
+            return fail(l.no, format!("\"{word}\" is from rio 0.9 and before. This version has other names, and each thing has its place."));
+        }
+        if !TOP.contains(&word.as_str()) {
+            return fail(l.no, unknown(&word, TOP.into_iter()));
+        }
+        if alone(&l).is_none() {
+            return fail(l.no, format!("Nothing goes after \"{word}\". Write what is in it in indented lines below."));
+        }
+        let list = INSIDE.iter().find(|(b, _)| *b == word).map(|(_, list)| *list);
+        for mut u in l.under {
+            let own = first(&u);
+            match list {
+                Some(list) if !list.contains(&own.as_str()) => {
+                    return fail(u.no, match INSIDE.iter().find(|(_, l)| l.contains(&own.as_str())) {
+                        Some((right, _)) => format!("\"{own}\" goes inside \"{right}\", not \"{word}\"."),
+                        None => unknown(&own, list.iter().copied()),
+                    });
+                }
+                Some(_) => {}
+                None if alone(&u) == Some("app") => u.toks = vec![Tok::Word("colors of the app".into())],
+                None => u.toks.insert(0, Tok::Word("style".into())),
+            }
+            out.push(u);
+        }
+    }
+    Ok(out)
+}
+
+/// The name of a setting as in CSS: `space_inside` is the padding.
+fn setting_name(name: &str) -> String {
+    let (time, rest) = TIMES.iter().find_map(|t| name.strip_prefix(t)?.strip_prefix('_')).map_or(("", name), |rest| name.split_at(name.len() - rest.len()));
+    let rest = match rest {
+        "round" => "radius".into(),
+        x => x.replacen("space_inside", "padding", 1).replacen("space_outside", "margin", 1),
+    };
+    format!("{time}{rest}")
+}
 
 /// The language to show apps in, when they have more than one.
 static TONGUE: Mutex<String> = Mutex::new(String::new());
@@ -493,7 +563,7 @@ pub fn parse(source: &str) -> Res<App> {
 
 /// Reads an app in one of its languages. When it doesn't have that one, it stays as it was written.
 pub fn parse_in(source: &str, tongue: &str) -> Res<App> {
-    let mut all = lines(source)?;
+    let mut all = unpack(lines(source)?)?;
     let mut tongues = Vec::new();
     translate(&mut all, tongue, &mut tongues)?;
     let mut d = Draft::default();
@@ -605,28 +675,43 @@ fn translate(all: &mut [Line], tongue: &str, tongues: &mut Vec<String>) -> Res<(
 }
 
 fn settings(under: &[Line]) -> Res<Vec<(String, Raw, usize)>> {
-    let mut out = Vec::new();
-    for l in under {
-        let mut p = l.parser();
-        let name = p.word("a setting, like color")?;
-        p.expect(":")?;
-        let mut value = p.setting(&name)?;
-        // Several values, as in a list of fonts or shadows.
-        while p.eat(",") {
-            let (Raw::Str(a) | Raw::Name(a)) = value else { return fail(l.no, "Write this value in quotes.") };
-            let (Raw::Str(b) | Raw::Name(b)) = p.setting(&name)? else { return fail(l.no, "Write this value in quotes.") };
-            value = Raw::Str(format!("{a}, {b}"));
-        }
-        out.push((name, value, l.no));
-        p.end()?;
-    }
-    Ok(out)
+    under.iter().map(|l| one_setting(l).map(|(name, value)| (name, value, l.no))).collect()
 }
+
+/// A line like `color: red`.
+fn one_setting(l: &Line) -> Res<(String, Raw)> {
+    let mut p = l.parser();
+    let name = setting_name(&p.word("a setting, like color")?);
+    p.expect(":")?;
+    let mut value = p.setting(&name)?;
+    // Several values, as in a list of fonts or shadows.
+    while p.eat(",") {
+        let (Raw::Str(a) | Raw::Name(a)) = value else { return fail(l.no, "Write this value in quotes.") };
+        let (Raw::Str(b) | Raw::Name(b)) = p.setting(&name)? else { return fail(l.no, "Write this value in quotes.") };
+        value = Raw::Str(format!("{a}, {b}"));
+    }
+    p.end()?;
+    if let Some(u) = l.under.first() {
+        return fail(u.no, "This line is indented, but it isn't inside anything that can hold it.");
+    }
+    Ok((name, value))
+}
+
+/// The word of a line that has only it, like `style`. A colon after it is not worth an error.
+fn alone(l: &Line) -> Option<&str> {
+    match l.toks.as_slice() {
+        [Tok::Word(w)] | [Tok::Word(w), Tok::Sym(":")] => Some(w),
+        _ => None,
+    }
+}
+
+/// When the settings of a block inside `style` count.
+const TIMES: [&str; 5] = ["hover", "focus", "active", "phone", "dark"];
 
 fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
     let line = l.no;
     let mut p = l.parser();
-    let word = p.word("app, data, total or screen")?;
+    let word = p.word("app, memory, display, logic or design")?;
     let no_children = |l: &Line| match l.under.first() {
         Some(u) => fail(u.no, "This line is indented, but it isn't inside anything that can hold it."),
         None => Ok(()),
@@ -642,7 +727,7 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
                 option(&mut d.app.options, u)?;
             }
         }
-        "data" => {
+        "list" => {
             let n = p.word("a name")?;
             check_name(&n, line)?;
             p.end()?;
@@ -669,7 +754,7 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
             no_children(l)?;
             d.calcs.push((None, n, raw, line));
         }
-        "state" => {
+        "temporary" => {
             let n = p.word("a name")?;
             check_name(&n, line)?;
             if d.app.states.iter().any(|s| s.name == n) {
@@ -681,7 +766,7 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
             d.app.states.push(Calc { name: n, expr: Expr::Empty });
             d.states.push((raw, line));
         }
-        "function" | "action" => {
+        "formula" | "action" => {
             let n = p.word("a name")?;
             check_name(&n, line)?;
             if d.app.funcs.iter().any(|f| f.name == n) || BUILTINS.iter().any(|b| b.0 == n) || FUNCS.contains(&n.as_str()) {
@@ -770,19 +855,39 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
             d.app.routes.push(Route { method: method.to_uppercase(), path, public, body: vec![] });
             d.routes.push(l.under.clone());
         }
-        "theme" => {
+        "colors of the app" => {
             p.end()?;
             d.theme.extend(settings(&l.under)?);
         }
         "style" => {
-            let n = p.word("a name")?;
-            check_name(&n, line)?;
+            let mut n = p.word("a name")?;
+            if n == "long" && p.eat_word("field") {
+                n.push_str(" field");
+            }
+            let kind = PARTS.contains(&n.as_str()) || n == "screen";
+            if !kind {
+                check_name(&n, line)?;
+            }
+            let mut names = Vec::new();
+            if !kind && p.eat("(") {
+                names = p.words("a name")?;
+                p.expect(")")?;
+                names.iter().try_for_each(|n| check_name(n, line))?;
+            }
+            p.eat(":");
             p.end()?;
-            if d.app.styles.iter().any(|s| s.0 == n) {
+            if d.app.styles.iter().any(|s| s.0 == n) || d.made.iter().any(|m| m.0 == n) {
                 return fail(line, format!("\"{n}\" already exists."));
             }
-            d.app.styles.push((n, vec![]));
-            d.styles.push(settings(&l.under)?);
+            if l.under.is_empty() {
+                return fail(line, format!("Write how it looks in indented lines below {n}, like: color: red"));
+            }
+            if names.is_empty() {
+                d.app.styles.push((n, vec![]));
+                d.styles.push(l.under.clone());
+            } else {
+                d.made.push((n, names, l.under.clone()));
+            }
         }
         "screen" => {
             let n = p.text("the screen name")?;
@@ -863,7 +968,7 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
             }
             let part = |p: &mut Parser| p.text("the project and the key").or_else(|_| fail(l.no, right));
             let place = part(&mut p)?;
-            p.expect(",")?;
+            p.eat(",");
             let key = part(&mut p)?;
             let cloud = Cloud::new(&place, &key).or_else(|e| fail(l.no, e))?;
             o.connects.extend(cloud.hosts());
@@ -944,9 +1049,14 @@ fn data_line(d: &mut Draft, l: &Line) -> Res<()> {
     let mut stated = None;
     if p.eat(":") {
         let mut options: Vec<String> = Vec::new();
+        let quoted = matches!(p.peek(), Some(Tok::Str(_)));
         loop {
             let mut words = Vec::new();
             while let Some(t @ (Tok::Word(_) | Tok::Num(_) | Tok::Str(_))) = p.peek() {
+                // Quotes say where each option starts and ends.
+                if quoted && !words.is_empty() {
+                    break;
+                }
                 words.push(match t {
                     Tok::Str(s) => s.clone(),
                     t => show(t),
@@ -954,27 +1064,29 @@ fn data_line(d: &mut Draft, l: &Line) -> Res<()> {
                 p.next();
             }
             if words.is_empty() {
-                return fail(line, format!("Write the options of \"{first}\", separated by commas."));
+                return fail(line, format!("Write the options of \"{first}\", in quotes, like: \"One\" \"Two\"."));
             }
             let option = words.join(" ");
             if options.contains(&option) {
                 return fail(line, format!("The option \"{option}\" is repeated."));
             }
             options.push(option);
-            if !p.eat(",") {
+            if !p.eat(",") && !(quoted && matches!(p.peek(), Some(Tok::Str(_)))) {
                 break;
             }
         }
         stated = Some(match options.as_slice() {
-            // The data it points to may be further down, so this is checked later.
+            [_, _, ..] if !quoted => return fail(line, format!("Write the options of \"{first}\" in quotes, like: {first}: \"{}\" \"{}\"", options[0], options[1])),
+            // The list it points to may be further down, so this is checked later.
+            _ if quoted => Kind::Choice(options),
+            [one] if one == "yes or no" => Kind::Check,
             [one] => match (Kind::from_word(one), one.strip_prefix("many "), one.strip_prefix("one ")) {
                 (Some(k), ..) => k,
                 (_, Some(t), _) => Kind::Many(t.into()),
                 (_, _, Some(t)) => Kind::One(t.into()),
                 _ => Kind::One(one.clone()),
             },
-            [a, b] if (a == "no" && b == "yes") || (a == "yes" && b == "no") => Kind::Check,
-            _ => Kind::Choice(options),
+            _ => unreachable!("each turn adds one, and two without quotes were refused"),
         });
     } else {
         while p.eat(",") {
@@ -1006,7 +1118,7 @@ fn relate(app: &mut App) -> Res<()> {
         for f in &mut d.fields {
             if let (true, Kind::One(target) | Kind::Many(target)) = (f.fixed, &f.kind) {
                 if !all.contains(target) {
-                    return fail(f.line, format!("\"{}\" needs at least two options, or the name of another data. There is no data called \"{target}\".", f.name));
+                    return fail(f.line, format!("\"{}\" needs options in quotes, or the name of another list. There is no list called \"{target}\".", f.name));
                 }
             }
             if !f.fixed {
@@ -1062,11 +1174,13 @@ struct Scope<'a> {
     usage: Usage,
     acts: Vec<Vec<Stmt>>,
     assets: BTreeSet<String>,
+    /// The styles that take values, for the screens.
+    made: &'a [(String, Vec<String>, Vec<Line>)],
 }
 
 impl<'a> Scope<'a> {
     fn new(app: &'a App, calcs: &'a [(Option<usize>, String)], line: usize, place: Place) -> Self {
-        Scope { app, calcs, line, place, layers: vec![], usage: vec![], acts: vec![], assets: BTreeSet::new() }
+        Scope { app, calcs, line, place, layers: vec![], usage: vec![], acts: vec![], assets: BTreeSet::new(), made: &[] }
     }
 
     fn has_calc(&self, data: Option<&str>, name: &str) -> bool {
@@ -1412,9 +1526,12 @@ impl<'a> Scope<'a> {
             return fail(self.line, format!("\"{n}\" is a secret, so it only works inside an action, a route or every."));
         }
         if self.app.states.iter().any(|s| s.name == n) {
-            return fail(self.line, format!("\"{n}\" is a state of the screen. Pass it as a value to use it here."));
+            return fail(self.line, format!("\"{n}\" is temporary, from the screen. Pass it as a value to use it here."));
         }
-        let mut known: BTreeSet<&str> = self.options().map(String::as_str).collect();
+        if self.options().any(|o| o == n) {
+            return fail(self.line, format!("\"{n}\" is an option, so it goes in quotes."));
+        }
+        let mut known: BTreeSet<&str> = BTreeSet::new();
         known.extend(["today", "now", "empty", "yes", "no"]);
         for l in &self.layers {
             match l {
@@ -1456,7 +1573,7 @@ impl<'a> Scope<'a> {
         if self.app.data(n).is_some() {
             return Some(Expr::Records(n.into()));
         }
-        self.options().any(|o| o == n).then(|| Expr::Text(n.into()))
+        None
     }
 
     // ------------------------------------------------------------ statements
@@ -1521,8 +1638,19 @@ impl<'a> Scope<'a> {
             Some(Tok::Word(w)) if !next_is(p, &["=", ".", "["]) => w.clone(),
             _ => String::new(),
         };
+        if matches!(p.peek(), Some(Tok::Word(w)) if w == "result") && !p.gives()
+            && !(next_is(p, &["("]) && self.app.funcs.iter().any(|f| f.name == "result"))
+        {
+            p.next();
+            let what = Do::Return(if p.done() { None } else { Some(self.full(p)?) });
+            p.end()?;
+            if let Some(u) = l.under.first() {
+                return fail(u.no, "This line is indented, but nothing above it can hold it.");
+            }
+            return Ok(what);
+        }
         if PARTS.contains(&word.as_str()) && (next_is(p, &[":"]) || p.peek_at(1).is_none()) {
-            return fail(line, format!("\"{word}\" is a part of a screen, so it can't be inside an action or a function. Put it under a screen."));
+            return fail(line, format!("\"{word}\" is a part of a screen, so it can't be inside an action or a formula. Put it under a screen."));
         }
         let what = match word.as_str() {
             "if" => {
@@ -1556,10 +1684,7 @@ impl<'a> Scope<'a> {
                 p.next();
                 Do::Continue
             }
-            "return" => {
-                p.next();
-                Do::Return(if p.done() { None } else { Some(self.full(p)?) })
-            }
+            "return" => return fail(line, "What a formula gives comes after result, like: result price * 2"),
             "delete" | "show" | "log" | "stop" | "open" | "go" => {
                 p.next();
                 self.needs_action(&word)?;
@@ -1629,10 +1754,14 @@ impl<'a> Scope<'a> {
 
     fn for_each(&mut self, p: &mut Parser) -> Res<(String, Expr)> {
         p.next();
+        // `for each client in clients`. Without the word it works too.
+        if p.is_word("each") && !matches!(p.peek_at(1), Some(Tok::Word(w)) if w == "in") {
+            p.next();
+        }
         let name = p.word("a name for each item")?;
         check_name(&name, self.line)?;
         if !p.eat_word("in") {
-            return fail(self.line, "Write it like: for item in items");
+            return fail(self.line, "Write it like: for each item in items");
         }
         let list = self.full(p)?;
         p.end()?;
@@ -1648,7 +1777,7 @@ impl<'a> Scope<'a> {
             return Ok(Expr::State(n.into()));
         }
         if self.local(n).is_none() && self.app.states.iter().any(|s| s.name == n) {
-            return fail(self.line, format!("\"{n}\" is a state, and only an action can change it. Write \"action\" instead of \"function\"."));
+            return fail(self.line, format!("\"{n}\" is temporary, and only an action can change it. Write \"action\" instead of \"formula\"."));
         }
         check_name(n, self.line)?;
         let ty = self.type_of(value);
@@ -1667,7 +1796,7 @@ impl<'a> Scope<'a> {
                     }
                     None => fail(self.line, format!("\"{name}\" is calculated, so it can't be changed.")),
                     _ => match self.type_of(of) {
-                        Some(Ty { list: true, .. }) => fail(self.line, "Change one record at a time, with for."),
+                        Some(Ty { list: true, .. }) => fail(self.line, "Change one record at a time, with for each."),
                         _ => Ok(()),
                     },
                 }
@@ -1683,48 +1812,111 @@ impl<'a> Scope<'a> {
     // ------------------------------------------------------------ screens
 
     /// `as big, red with gap: 10 do save()`, in the end of a part of a screen.
-    fn look(&mut self, p: &mut Parser) -> Res<Look> {
+    /// `as card, chosen if x == y`: names from `design`. What `design` says about every part of this kind comes first.
+    fn look(&mut self, p: &mut Parser, kind: &str) -> Res<Look> {
         let mut look = Look::default();
+        if self.app.styles.iter().any(|s| s.0 == kind) {
+            look.0.push((Style::Named(kind.into()), None));
+        }
+        if p.is_word("with") {
+            return fail(self.line, "How it looks goes in design. Give it a name there, and write it here with as, like: text: \"Hi\" as note");
+        }
+        if !p.eat_word("as") {
+            return Ok(look);
+        }
         loop {
-            if p.eat_word("as") {
-                loop {
-                    let known = |s: &Self, p: &mut Parser| -> Res<String> {
-                        let n = p.word("the name of a style")?;
-                        if !s.app.styles.iter().any(|x| x.0 == n) {
-                            return fail(s.line, unknown(&n, s.app.styles.iter().map(|x| x.0.as_str())));
-                        }
-                        Ok(n)
-                    };
-                    let name = known(self, p)?;
-                    // `as mine if sent else theirs`
-                    if p.eat_word("if") {
-                        let raw = p.expr()?;
-                        let cond = self.expr(&raw)?;
-                        if p.eat_word("else") {
-                            look.styles.push((known(self, p)?, Some(Expr::Not(Box::new(cond.clone())))));
-                        }
-                        look.styles.push((name, Some(cond)));
-                    } else {
-                        look.styles.push((name, None));
-                    }
-                    if !p.eat(",") {
-                        break;
-                    }
+            let style = self.named_style(p)?;
+            // `as mine if sent else theirs`
+            if p.eat_word("if") {
+                let raw = p.expr()?;
+                let cond = self.expr(&raw)?;
+                if p.eat_word("else") {
+                    look.0.push((self.named_style(p)?, Some(Expr::Not(Box::new(cond.clone())))));
                 }
-            } else if p.eat_word("with") {
-                loop {
-                    let name = p.word("a setting, like color")?;
-                    p.expect(":")?;
-                    let raw = p.setting(&name)?;
-                    look.props.push((name, self.setting(&raw)?));
-                    if !p.eat(",") {
-                        break;
-                    }
-                }
+                look.0.push((style, Some(cond)));
             } else {
+                look.0.push((style, None));
+            }
+            if !p.eat(",") && !matches!(p.peek(), Some(Tok::Word(w)) if w != "do" && w != "with") {
                 return Ok(look);
             }
         }
+    }
+
+    fn named_style(&mut self, p: &mut Parser) -> Res<Style> {
+        let line = self.line;
+        let n = p.word("a name from design")?;
+        let given = p.pieces()?;
+        if let Some((_, names, inside)) = self.made.iter().find(|m| m.0 == n) {
+            if names.len() != given.len() {
+                return fail(line, format!("\"{n}\" takes {}, not {}.", span(names.len(), names.len()), given.len()));
+            }
+            // Each name gives its place to what was written here.
+            fn put(l: &Line, names: &[String], given: &[Vec<Tok>]) -> Line {
+                let mut toks = Vec::new();
+                for (i, t) in l.toks.iter().enumerate() {
+                    let setting = matches!(l.toks.get(i + 1), Some(Tok::Sym(":"))) || (i > 0 && matches!(l.toks[i - 1], Tok::Sym(".")));
+                    match names.iter().position(|n| matches!(t, Tok::Word(w) if w == n)) {
+                        Some(at) if !setting => {
+                            toks.push(Tok::Sym("("));
+                            toks.extend(given[at].iter().cloned());
+                            toks.push(Tok::Sym(")"));
+                        }
+                        _ => toks.push(t.clone()),
+                    }
+                }
+                Line { no: l.no, toks, under: l.under.iter().map(|u| put(u, names, given)).collect() }
+            }
+            let inside: Vec<Line> = inside.iter().map(|l| put(l, names, &given)).collect();
+            let made = self.own_settings(&inside, "")?;
+            self.line = line;
+            return Ok(Style::Made(made));
+        }
+        let known = || self.app.styles.iter().map(|x| x.0.as_str()).filter(|n| !PARTS.contains(n) && *n != "screen").chain(self.made.iter().map(|m| m.0.as_str()));
+        if !known().any(|x| x == n) {
+            return fail(line, unknown(&n, known()));
+        }
+        if !given.is_empty() {
+            return fail(line, format!("\"{n}\" takes no values. In design, write the names of the values after it, like: {n}(size)"));
+        }
+        Ok(Style::Named(n))
+    }
+
+    fn own_settings(&mut self, under: &[Line], time: &str) -> Res<Vec<Setting>> {
+        let mut out = Vec::new();
+        for l in under {
+            self.line = l.no;
+            let mut p = l.parser();
+            if let Some(w) = alone(l).filter(|w| TIMES.contains(w)) {
+                if !time.is_empty() {
+                    return fail(l.no, format!("\"{w}\" can't be inside \"{}\". Put it outside of it.", time.trim_end_matches('_')));
+                }
+                if l.under.is_empty() {
+                    return fail(l.no, format!("Write how it looks in indented lines below {w}, like: color: red"));
+                }
+                out.append(&mut self.own_settings(&l.under, &format!("{w}_"))?);
+            } else if p.eat_word("if") {
+                let raw = p.expr()?;
+                p.end()?;
+                out.push(Setting::If(vec![(self.expr(&raw)?, self.own_settings(&l.under, time)?)], vec![]));
+            } else if p.eat_word("else") {
+                let cond = if p.eat_word("if") { Some(p.expr()?) } else { None };
+                p.end()?;
+                let cond = cond.map(|raw| self.expr(&raw)).transpose()?;
+                let inner = self.own_settings(&l.under, time)?;
+                let Some(Setting::If(branches, other)) = out.last_mut().filter(|s| matches!(s, Setting::If(_, o) if o.is_empty())) else {
+                    return fail(l.no, "This \"else\" has no \"if\" above it.");
+                };
+                match cond {
+                    Some(c) => branches.push((c, inner)),
+                    None => *other = inner,
+                }
+            } else {
+                let (name, raw) = one_setting(l)?;
+                out.push(Setting::Is(format!("{time}{name}"), self.setting(&raw)?));
+            }
+        }
+        Ok(out)
     }
 
     /// The value of a setting. Words like `red` and `center` don't need quotes.
@@ -1790,14 +1982,8 @@ impl<'a> Scope<'a> {
                 }
                 continue;
             }
-            if let Some(w @ ("search" | "highlight" | "sort" | "click")) = match p.peek() {
-                Some(Tok::Word(w)) => Some(w.as_str()),
-                _ => None,
-            } {
-                let w = w.to_string();
-                p.next();
-                self.view_line(&w, p, out.last_mut())?;
-                continue;
+            if let Some(Tok::Word(w)) = p.peek().filter(|t| matches!(t, Tok::Word(w) if ["show", "search", "highlight", "sort", "click"].contains(&w.as_str()))) {
+                return fail(l.no, format!("Put \"{w}\" inside a table or cards, with two more spaces."));
             }
             out.push(self.node(p, l)?);
         }
@@ -1806,7 +1992,10 @@ impl<'a> Scope<'a> {
 
     fn node(&mut self, mut p: Parser, l: &Line) -> Res<Node> {
         let line = l.no;
-        let word = p.word("a part of the screen, like text or table")?;
+        let mut word = p.word("a part of the screen, like text or table")?;
+        if word == "long" && p.eat_word("field") {
+            word.push_str(" field");
+        }
         let mut under = Vec::new();
         let mut holds = false;
         let colon = matches!(word.as_str(), "if" | "for") || p.eat(":");
@@ -1833,12 +2022,13 @@ impl<'a> Scope<'a> {
                 let (name, list, under) = made?;
                 return Ok(Node { line, what: What::For(name, list), look: Look::default(), act: None, under });
             }
-            "text" | "title" | "subtitle" | "code" => {
+            "text" | "title" | "subtitle" | "code" | "markdown" => {
                 needs(&p)?;
                 let tag = match word.as_str() {
                     "title" => "title",
                     "subtitle" => "subtitle",
                     "code" => "code",
+                    "markdown" => "markdown",
                     _ => "text",
                 };
                 What::Text(tag, self.full(&mut p)?)
@@ -1867,24 +2057,24 @@ impl<'a> Scope<'a> {
                 needs(&p)?;
                 What::Button(self.full(&mut p)?)
             }
-            "input" | "area" | "check" | "select" | "upload" => {
+            "field" | "long field" | "checkbox" | "choice" | "upload" => {
                 needs(&p)?;
                 let kind = match word.as_str() {
-                    "area" => "area",
-                    "check" => "check",
-                    "select" => "select",
+                    "long field" => "area",
+                    "checkbox" => "check",
+                    "choice" => "select",
                     "upload" => "upload",
                     _ => "input",
                 };
                 let raw = p.postfix()?;
                 let place = self.expr(&raw)?;
                 if !is_state(&place) {
-                    return fail(line, format!("\"{word}\" needs a state to keep what is filled in. Create it at the start of a line, like: state search = \"\""));
+                    return fail(line, format!("\"{word}\" needs a temporary value to keep what is filled in. Create it at the start of a line, like: temporary search = \"\""));
                 }
                 let from = if p.eat_word("from") { Some(self.full(&mut p)?) } else { None };
                 let hint = if p.eat(",") || p.eat_word("hint") || matches!(p.peek(), Some(Tok::Str(_))) { Some(self.full(&mut p)?) } else { None };
                 if kind == "select" && from.is_none() {
-                    return fail(line, "Say what can be chosen, like: select: size from [\"Small\", \"Large\"]");
+                    return fail(line, "Say what can be chosen, like: choice: size from [\"Small\", \"Large\"]");
                 }
                 What::Input { kind, place, hint, from }
             }
@@ -1902,13 +2092,13 @@ impl<'a> Scope<'a> {
                 holds = true;
                 What::Grid(if colon || matches!(p.peek(), Some(Tok::Num(_) | Tok::Str(_))) { Some(self.full(&mut p)?) } else { None })
             }
-            "dialog" => {
+            "popup" => {
                 needs(&p)?;
                 holds = true;
                 let raw = p.postfix()?;
                 let place = self.expr(&raw)?;
                 if !is_state(&place) {
-                    return fail(line, "\"dialog\" needs a state that says when it is open, like: state adding = no");
+                    return fail(line, "\"popup\" needs a temporary value that says when it is open, like: temporary adding = no");
                 }
                 What::Dialog(place, if p.eat(",") || matches!(p.peek(), Some(Tok::Str(_))) { Some(self.full(&mut p)?) } else { None })
             }
@@ -1916,7 +2106,7 @@ impl<'a> Scope<'a> {
                 needs(&p)?;
                 match p.peek() {
                     Some(Tok::Word(w)) if self.local(w).is_none() && self.app.data(w).is_some() => {
-                        What::FormNew(p.word("a data")?)
+                        What::FormNew(p.word("a list")?)
                     }
                     _ => What::FormOf(self.full(&mut p)?),
                 }
@@ -1924,7 +2114,7 @@ impl<'a> Scope<'a> {
             "number" => {
                 needs(&p)?;
                 let first = p.full()?;
-                if p.eat(",") || p.eat(":") {
+                if p.eat(",") || p.eat(":") || (matches!(first, Raw::Str(_)) && !p.done() && !p.is_word("as") && !p.is_word("do")) {
                     What::Number(self.expr(&first)?, self.full(&mut p)?)
                 } else if let Raw::Name(n) = &first {
                     if !self.has_calc(None, n) && self.outside(n).is_none() && self.local(n).is_none() {
@@ -1946,7 +2136,8 @@ impl<'a> Scope<'a> {
             }
             other => return fail(line, unknown(other, PARTS.into_iter())),
         };
-        let look = self.look(&mut p)?;
+        let look = self.look(&mut p, &word)?;
+        let inside = &l.under;
         let mut act = None;
         if p.eat_word("do") {
             let bare = Line { no: line, toks: vec![], under: vec![] };
@@ -1955,16 +2146,32 @@ impl<'a> Scope<'a> {
         }
         p.end()?;
         if matches!(what, What::Button(_)) {
-            if !l.under.is_empty() {
-                let body = self.acting(|s| s.block(&l.under))?;
+            if !inside.is_empty() {
+                let body = self.acting(|s| s.block(&inside))?;
                 act = self.act(body);
             }
             if act.is_none() {
                 return fail(line, "Say what the button does, in indented lines below it or with do, like: button: \"Save\" do save()");
             }
         } else if holds {
-            under = self.nodes(&l.under)?;
-        } else if let Some(u) = l.under.first() {
+            under = self.nodes(inside)?;
+        } else if matches!(what, What::Records(_) | What::Rows { .. }) {
+            // What is said about a table goes inside it.
+            let mut n = Node { line, what, look, act, under };
+            for u in inside {
+                self.line = u.no;
+                let mut p = u.parser();
+                let w = p.word("show, search, sort, highlight or click")?;
+                if !["show", "search", "sort", "highlight", "click"].contains(&w.as_str()) {
+                    return fail(u.no, unknown(&w, ["show", "search", "sort", "highlight", "click"].into_iter()));
+                }
+                if let Some(x) = u.under.first() {
+                    return fail(x.no, "This line is indented too much.");
+                }
+                self.view_line(&w, p, Some(&mut n))?;
+            }
+            return Ok(n);
+        } else if let Some(u) = inside.first() {
             return fail(u.no, format!("\"{word}\" can't hold other parts. Use row, column, box or grid."));
         }
         Ok(Node { line, what, look, act, under })
@@ -2007,17 +2214,10 @@ impl<'a> Scope<'a> {
         let made = !own
             && matches!(p.peek_at(1), Some(Tok::Sym("(")))
             && matches!(p.peek(), Some(Tok::Word(w)) if self.app.funcs.iter().any(|f| f.name == *w) || BUILTINS.iter().any(|b| b.0 == w));
-        let n = if made { String::new() } else { p.word("the name of a data")? };
+        let n = if made { String::new() } else { p.word("the name of a list")? };
         let columns = |s: &mut Self, p: &mut Parser, data: Option<&str>| -> Res<Vec<String>> {
-            if p.eat("(") {
-                let c = p.words("a name")?;
-                p.expect(")")?;
-                if let Some(d) = data {
-                    for c in &c {
-                        s.shown(d, c)?;
-                    }
-                }
-                return Ok(c);
+            if matches!(p.peek(), Some(Tok::Sym("("))) {
+                return fail(s.line, "Say what shows in a line inside it, like: show: name phone");
             }
             let shown = |f: &&Field| !matches!(f.kind, Kind::Many(_));
             let all = data.and_then(|d| s.app.data(d)).map(|d| d.fields.iter().filter(shown).map(|f| f.name.clone()).collect());
@@ -2025,7 +2225,7 @@ impl<'a> Scope<'a> {
         };
         if made {
             if !matches!(word, "table" | "cards") {
-                return fail(line, format!("\"{word}\" only shows records of a data. Use table or cards."));
+                return fail(line, format!("\"{word}\" only shows records of a list. Use table or cards."));
             }
             let raw = p.postfix()?;
             let list = self.expr(&raw)?;
@@ -2042,7 +2242,7 @@ impl<'a> Scope<'a> {
                 list = Expr::Get(Box::new(list), p.word("a name after \".\"")?, None);
             }
             if !matches!(word, "table" | "cards") {
-                return fail(line, format!("\"{word}\" only shows records of a data. Use table or cards."));
+                return fail(line, format!("\"{word}\" only shows records of a list. Use table or cards."));
             }
             return Ok(What::Rows { list, cards: word == "cards", columns: columns(self, p, None)? });
         }
@@ -2099,14 +2299,19 @@ impl<'a> Scope<'a> {
     fn view_line(&mut self, word: &str, mut p: Parser, last: Option<&mut Node>) -> Res<()> {
         let line = self.line;
         p.expect(":")?;
-        let names = p.words("a name")?;
-        let down = word == "sort" && names.len() == 1 && p.eat_word("down");
+        let names = if word == "sort" { vec![p.word("a name")?] } else { p.names("a name")? };
+        let down = word == "sort" && p.eat_word("down");
         p.end()?;
-        let Some(Node { what: What::Records(view), .. }) = last else {
-            return fail(line, format!("Put \"{word}\" right after a table or cards."));
+        let view = match last {
+            Some(Node { what: What::Records(view), .. }) => view,
+            Some(Node { what: What::Rows { columns, .. }, .. }) if word == "show" => {
+                *columns = names;
+                return Ok(());
+            }
+            _ => return fail(line, format!("Put \"{word}\" inside a table or cards, with two more spaces.")),
         };
         if matches!(word, "search" | "highlight") && !matches!(view.shape, Shape::Table | Shape::Cards) {
-            return fail(line, format!("\"{word}\" only works after a table or cards."));
+            return fail(line, format!("\"{word}\" only works in a table or cards."));
         }
         let owner = self.app.data(&view.data).expect("data exists");
         let calcs = self.calcs.iter().filter(|(d, _)| d.is_some_and(|d| self.app.data[d].name == view.data));
@@ -2124,6 +2329,7 @@ impl<'a> Scope<'a> {
             }
         }
         match word {
+            "show" => view.columns = names,
             "search" => view.search.extend(names),
             "highlight" => view.highlight.extend(names),
             _ if names.len() > 1 => return fail(line, "Use one name only."),
@@ -2141,11 +2347,11 @@ impl<'a> Scope<'a> {
     }
 }
 
-const PARTS: [&str; 36] = [
+const PARTS: [&str; 33] = [
     "frame", "languages", "dark_switch",
-    "text", "title", "subtitle", "code", "image", "video", "audio", "link", "button", "input", "area", "check", "select", "upload",
-    "row", "column", "box", "grid", "divider", "space", "dialog", "form", "number", "chart", "table", "cards", "board",
-    "calendar", "search", "highlight", "sort", "click", "for",
+    "text", "title", "subtitle", "code", "markdown", "image", "video", "audio", "link", "button", "field", "long field", "checkbox", "choice", "upload",
+    "row", "column", "box", "grid", "divider", "space", "popup", "form", "number", "chart", "table", "cards", "board",
+    "calendar", "for",
 ];
 
 fn is_state(e: &Expr) -> bool {
@@ -2256,19 +2462,26 @@ fn resolve_all(d: Draft) -> Res<App> {
         Ok(out)
     };
     let theme = looks(&d.theme)?;
-    let styles = d.styles.iter().map(|s| looks(s)).collect::<Res<Vec<_>>>()?;
+    let mut styles = Vec::new();
+    for inside in &d.styles {
+        let mut s = Scope::new(&app, &calc_names, 0, Place::Screen);
+        styles.push(s.own_settings(inside, "")?);
+        usage.append(&mut s.usage);
+        assets.append(&mut s.assets);
+    }
     let mut screens = Vec::new();
     let mut acts = Vec::new();
     for (mut p, under) in d.screens {
         let mut s = Scope::new(&app, &calc_names, p.line, Place::Screen);
         s.acts = std::mem::take(&mut acts);
+        s.made = &d.made;
         let when = if p.eat_word("when") {
             let raw = p.expr()?;
             Some(s.expr(&raw)?)
         } else {
             None
         };
-        let look = s.look(&mut p)?;
+        let look = s.look(&mut p, "screen")?;
         p.end()?;
         screens.push((when, look, s.nodes(&under)?));
         acts = s.acts;

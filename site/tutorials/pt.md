@@ -36,31 +36,36 @@ A resposta deve ser parecida com esta:
 ```text
 app "Minhas Plantas"
 
-data planta
-  nome, lugar
-  a_cada_dias: number
-  última_rega: date
-  com_sede = not última_rega or today - última_rega >= a_cada_dias
+memory
+  list planta
+    nome
+    lugar
+    a_cada_dias: number
+    última_rega: date
+    com_sede = not última_rega or today - última_rega >= a_cada_dias
 
-total com_sede = count(planta where com_sede)
+  total com_sede = count(planta where com_sede)
 
-action regar(p)
-  p.última_rega = today
-  show p.nome + " está feliz!"
+display
+  screen "Hoje"
+    number: com_sede
+    for each p in planta where com_sede sort nome
+      row
+        text: p.nome + ", " + p.lugar
+        space
+        button: "Reguei" do regar(p)
+    if com_sede is 0
+      text: "Ninguém com sede hoje."
 
-screen "Hoje"
-  number: com_sede
-  for p in planta where com_sede sort nome
-    row
-      text: p.nome + ", " + p.lugar
-      space
-      button: "Reguei" do regar(p)
-  if com_sede == 0
-    text: "Ninguém com sede hoje."
+  screen "Plantas"
+    table: planta
+      show: nome lugar a_cada_dias última_rega
+      sort: nome
 
-screen "Plantas"
-  table: planta(nome, lugar, a_cada_dias, última_rega)
-  sort: nome
+logic
+  action regar(p)
+    p.última_rega = today
+    show p.nome + " está feliz!"
 ```
 
 No rio, clique em **Novo projeto**, cole o código e clique em **Salvar**. O app aparece na hora. Outra forma é salvar o texto como `plantas.rio` e dar dois cliques no arquivo.
@@ -91,19 +96,25 @@ Planilha de clientes começa bem e vira bagunça. Um CRM de empresa tem coisa de
 
 ## 1. Comece pelos clientes
 
-`data` é o que o app guarda. Liste os campos separados por vírgula. O formulário para cadastrar, editar e excluir vem pronto.
+`memory` é o que o app guarda, e cada `list` dentro dele é um tipo de coisa. Escreva um campo em cada linha. Em `display` ficam as telas. O formulário para cadastrar, editar e excluir vem pronto.
 
 ```text
 app "Meus Clientes"
   currency: BRL
 
-data cliente
-  nome, telefone, email, valor
-  etapa: Contato, Proposta, Fechado, Perdido
+memory
+  list cliente
+    nome
+    telefone
+    email
+    valor
+    etapa: "Contato" "Proposta" "Fechado" "Perdido"
 
-screen "Clientes"
-  table: cliente(nome, telefone, valor, etapa)
-  search: nome, telefone
+display
+  screen "Clientes"
+    table: cliente
+      show: nome telefone valor etapa
+      search: nome telefone
 ```
 
 Repare que você não disse que `valor` é dinheiro nem que `telefone` é telefone. O rio entende pelo nome. E `etapa`, com opções depois dos dois-pontos, vira uma lista de escolha.
@@ -113,8 +124,10 @@ Repare que você não disse que `valor` é dinheiro nem que `telefone` é telefo
 Uma linha transforma as etapas em colunas. Arrastar um cartão muda a etapa do cliente:
 
 ```text
-screen "Funil"
-  board: cliente(nome, valor) by etapa
+display
+  screen "Funil"
+    board: cliente by etapa
+      show: nome valor
 ```
 
 ## 3. Calcule quanto pode entrar
@@ -122,12 +135,16 @@ screen "Funil"
 Um cliente está aberto enquanto não fechou nem se perdeu. Com isso, dá para somar só o que ainda está em jogo:
 
 ```text
-data cliente
-  nome, telefone, email, valor
-  etapa: Contato, Proposta, Fechado, Perdido
-  aberto = etapa in (Contato, Proposta)
+memory
+  list cliente
+    nome
+    telefone
+    email
+    valor
+    etapa: "Contato" "Proposta" "Fechado" "Perdido"
+    aberto = etapa in ("Contato", "Proposta")
 
-total previsto = sum(cliente.valor where aberto)
+  total previsto = sum(cliente.valor where aberto)
 ```
 
 ## 4. Descubra quem você esqueceu
@@ -138,39 +155,46 @@ Guarde cada conversa com a data. Se o cliente está aberto e a última conversa 
 app "Meus Clientes"
   currency: BRL
 
-data cliente
-  nome, telefone, email, valor
-  etapa: Contato, Proposta, Fechado, Perdido
-  conversas: many conversa
-  aberto = etapa in (Contato, Proposta)
-  esquecido = aberto and last(conversas.dia) < today - 14 days
+memory
+  list cliente
+    nome
+    telefone
+    email
+    valor
+    etapa: "Contato" "Proposta" "Fechado" "Perdido"
+    conversas: many conversa
+    aberto = etapa in ("Contato", "Proposta")
+    esquecido = aberto and last(conversas.dia) < today - 14 days
 
-data conversa
-  resumo
-  dia: date
+  list conversa
+    resumo
+    dia: date
 
-total previsto = sum(cliente.valor where aberto)
-total fechado = sum(cliente.valor where etapa == Fechado)
-total esquecidos = count(cliente where esquecido)
+  total previsto = sum(cliente.valor where aberto)
+  total fechado = sum(cliente.valor where etapa is "Fechado")
+  total esquecidos = count(cliente where esquecido)
 
-screen "Funil"
-  number: previsto
-  number: fechado
-  number: esquecidos
-  board: cliente(nome, valor) by etapa
+display
+  screen "Funil"
+    number: previsto
+    number: fechado
+    number: esquecidos
+    board: cliente by etapa
+      show: nome valor
 
-screen "Clientes"
-  table: cliente(nome, telefone, valor, etapa)
-  search: nome, telefone
-  sort: nome
-  highlight: esquecido
+  screen "Clientes"
+    table: cliente
+      show: nome telefone valor etapa
+      search: nome telefone
+      sort: nome
+      highlight: esquecido
 ```
 
 Para anotar uma conversa, clique no cliente e adicione em **Conversas**.
 
 ## Mude para o seu negócio
 
-Troque os nomes das etapas pelas suas, como `Orçamento, Aprovado, Em produção, Entregue`. Adicione os campos que faltam, como `cidade` ou `aniversário: date`. Se quiser abrir a mesma lista no trabalho e em casa, veja como [colocar os dados online](tutorials/put-data-online).
+Troque os nomes das etapas pelas suas, como `"Orçamento" "Aprovado" "Em produção" "Entregue"`. Adicione os campos que faltam, como `cidade` ou `aniversário: date`. Se quiser abrir a mesma lista no trabalho e em casa, veja como [colocar os dados online](tutorials/put-data-online).
 
 ```sample
 cliente = nome | telefone | email | valor | etapa
@@ -198,11 +222,13 @@ App de finanças costuma mostrar anúncio, cobrar assinatura ou pedir para conec
 Cada linha do extrato vira um `lançamento`:
 
 ```text
-data lançamento
-  descrição, valor
-  dia: date
-  tipo: Gasto, Entrada
-  categoria: Comida, Casa, Transporte, Saúde, Lazer, Trabalho, Outros
+memory
+  list lançamento
+    descrição
+    valor
+    dia: date
+    tipo: "Gasto" "Entrada"
+    categoria: "Comida" "Casa" "Transporte" "Saúde" "Lazer" "Trabalho" "Outros"
 ```
 
 A primeira opção é a que já vem escolhida. Como quase tudo é gasto, `Gasto` vem antes.
@@ -212,7 +238,7 @@ A primeira opção é a que já vem escolhida. Como quase tudo é gasto, `Gasto`
 `month(dia)` dá o mês de uma data. Comparando com o mês de hoje, o app sabe o que mostrar, e vira o mês sozinho:
 
 ```text
-  deste_mês = month(dia) == month(today)
+    deste_mês = month(dia) is month(today)
 ```
 
 ## 3. Somas e gráficos
@@ -223,30 +249,35 @@ A primeira opção é a que já vem escolhida. Como quase tudo é gasto, `Gasto`
 app "Meus Gastos"
   currency: BRL
 
-data lançamento
-  descrição, valor
-  dia: date
-  tipo: Gasto, Entrada
-  categoria: Comida, Casa, Transporte, Saúde, Lazer, Trabalho, Outros
-  deste_mês = month(dia) == month(today)
+memory
+  list lançamento
+    descrição
+    valor
+    dia: date
+    tipo: "Gasto" "Entrada"
+    categoria: "Comida" "Casa" "Transporte" "Saúde" "Lazer" "Trabalho" "Outros"
+    deste_mês = month(dia) is month(today)
 
-total entrou = sum(lançamento.valor where tipo == Entrada and deste_mês)
-total saiu = sum(lançamento.valor where tipo == Gasto and deste_mês)
-total sobrou = entrou - saiu
+  total entrou = sum(lançamento.valor where tipo is "Entrada" and deste_mês)
+  total saiu = sum(lançamento.valor where tipo is "Gasto" and deste_mês)
+  total sobrou = entrou - saiu
 
-screen "Este mês"
-  number: entrou
-  number: saiu
-  number: sobrou
-  chart: sum(lançamento.valor where tipo == Gasto and deste_mês) by categoria
-  table: lançamento(descrição, valor, categoria, dia) where deste_mês
-  sort: dia down
+display
+  screen "Este mês"
+    number: entrou
+    number: saiu
+    number: sobrou
+    chart: sum(lançamento.valor where tipo is "Gasto" and deste_mês) by categoria
+    table: lançamento where deste_mês
+      show: descrição valor categoria dia
+      sort: dia down
 
-screen "Todos os meses"
-  chart: sum(lançamento.valor where tipo == Gasto) by month(dia)
-  table: lançamento(descrição, valor, tipo, categoria, dia)
-  search: descrição
-  sort: dia down
+  screen "Todos os meses"
+    chart: sum(lançamento.valor where tipo is "Gasto") by month(dia)
+    table: lançamento
+      show: descrição valor tipo categoria dia
+      search: descrição
+      sort: dia down
 ```
 
 ## 4. Coloque um limite
@@ -254,10 +285,16 @@ screen "Todos os meses"
 Quer um aviso quando passar da conta? Troque a tela por esta:
 
 ```text
-screen "Este mês"
-  number: saiu
-  if saiu > 3000
-    text: "Passou de R$ 3.000 este mês." with color: danger, weight: 600
+display
+  screen "Este mês"
+    number: saiu
+    if saiu > 3000
+      text: "Passou de R$ 3.000 este mês." as warning
+
+design
+  warning
+    color: danger
+    weight: 600
 ```
 
 ## Para usar de verdade
@@ -296,13 +333,15 @@ Descobrir que acabou só quando o cliente pede é caro. Neste tutorial, você fa
 Cada produto tem a quantidade que existe e a mínima que você quer ter. A comparação entre as duas diz o que está acabando:
 
 ```text
-data produto
-  nome, fornecedor
-  quantidade: number
-  mínimo: number
-  custo: money
-  preço: money
-  acabando = quantidade <= mínimo
+memory
+  list produto
+    nome
+    fornecedor
+    quantidade: number
+    mínimo: number
+    custo: money
+    preço: money
+    acabando = quantidade <= mínimo
 ```
 
 `acabando` nunca precisa ser preenchido. Ele se atualiza sozinho quando a quantidade muda.
@@ -312,10 +351,11 @@ data produto
 Uma `action` são passos que mudam algo. Esta tira do estoque, mas antes confere se tem o suficiente:
 
 ```text
-action saída(p)
-  if p.quantidade < 1
-    stop "Não tem mais " + p.nome + "."
-  p.quantidade -= 1
+logic
+  action saída(p)
+    if p.quantidade < 1
+      stop "Não tem mais " + p.nome + "."
+    p.quantidade -= 1
 ```
 
 `stop` interrompe e mostra o aviso. Assim o estoque nunca fica negativo.
@@ -326,50 +366,63 @@ action saída(p)
 app "Estoque"
   currency: BRL
 
-data produto
-  nome, fornecedor
-  quantidade: number
-  mínimo: number
-  custo: money
-  preço: money
-  acabando = quantidade <= mínimo
-  parado = quantidade * custo
+memory
+  list produto
+    nome
+    fornecedor
+    quantidade: number
+    mínimo: number
+    custo: money
+    preço: money
+    acabando = quantidade <= mínimo
+    parado = quantidade * custo
 
-total produtos = count(produto)
-total para_comprar = count(produto where acabando)
-total dinheiro_em_estoque = sum(produto.parado)
+  total produtos = count(produto)
+  total para_comprar = count(produto where acabando)
+  total dinheiro_em_estoque = sum(produto.parado)
 
-action entrada(p)
-  p.quantidade += 1
+display
+  screen "Balcão"
+    number: produtos
+    number: para_comprar
+    number: dinheiro_em_estoque
+    for each p in produto sort nome
+      row
+        text: p.nome as strong
+        if p.acabando
+          text: "acabando" as warning
+        space
+        text: p.quantidade
+        button: "Saiu 1" do saída(p)
+        button: "Entrou 1" do entrada(p)
 
-action saída(p)
-  if p.quantidade < 1
-    stop "Não tem mais " + p.nome + "."
-  p.quantidade -= 1
+  screen "Comprar"
+    table: produto where acabando
+      show: nome fornecedor quantidade mínimo
+      sort: fornecedor
 
-screen "Balcão"
-  number: produtos
-  number: para_comprar
-  number: dinheiro_em_estoque
-  for p in produto sort nome
-    row
-      text: p.nome with weight: 600
-      if p.acabando
-        text: "acabando" with color: danger
-      space
-      text: p.quantidade
-      button: "Saiu 1" do saída(p)
-      button: "Entrou 1" do entrada(p)
+  screen "Produtos"
+    table: produto
+      show: nome quantidade mínimo custo preço fornecedor
+      search: nome fornecedor
+      sort: nome
+      highlight: acabando
 
-screen "Comprar"
-  table: produto(nome, fornecedor, quantidade, mínimo) where acabando
-  sort: fornecedor
+logic
+  action entrada(p)
+    p.quantidade += 1
 
-screen "Produtos"
-  table: produto(nome, quantidade, mínimo, custo, preço, fornecedor)
-  search: nome, fornecedor
-  sort: nome
-  highlight: acabando
+  action saída(p)
+    if p.quantidade < 1
+      stop "Não tem mais " + p.nome + "."
+    p.quantidade -= 1
+
+design
+  strong
+    weight: 600
+
+  warning
+    color: danger
 ```
 
 ## 4. Leve a lista ao fornecedor
@@ -377,16 +430,19 @@ screen "Produtos"
 Um botão pode copiar a lista de compras para colar no WhatsApp:
 
 ```text
-action copiar_lista()
-  lista = "Preciso de:"
-  for p in produto where acabando
-    lista += "\n- " + p.nome
-  copy(lista)
-  show "Lista copiada"
+display
+  screen "Comprar"
+    button: "Copiar a lista" do copiar_lista()
+    table: produto where acabando
+      show: nome fornecedor quantidade mínimo
 
-screen "Comprar"
-  button: "Copiar a lista" do copiar_lista()
-  table: produto(nome, fornecedor, quantidade, mínimo) where acabando
+logic
+  action copiar_lista()
+    lista = "Preciso de:"
+    for each p in produto where acabando
+      lista += "\n- " + p.nome
+    copy(lista)
+    show "Lista copiada"
 ```
 
 ## Ideias para continuar
@@ -412,30 +468,32 @@ Caderno não avisa quem falta confirmar e não soma o mês. Aqui você faz uma *
 ## 1. O que é um horário
 
 ```text
-data horário
-  cliente, telefone
-  dia: date
-  hora
-  serviço: Corte, Cor, Unhas, Massagem
-  situação: Marcado, Confirmado, Feito, Faltou
-  preço: money
+memory
+  list horário
+    cliente
+    telefone
+    dia: date
+    hora
+    serviço: "Corte" "Cor" "Unhas" "Massagem"
+    situação: "Marcado" "Confirmado" "Feito" "Faltou"
+    preço: money
 ```
 
-`serviço` e `situação` são listas de escolha. Troque pelas suas: `Consulta, Retorno`, `Banho, Tosa` ou o que você oferecer.
+`serviço` e `situação` são listas de escolha. Troque pelas suas: `"Consulta" "Retorno"`, `"Banho" "Tosa"` ou o que você oferecer.
 
 ## 2. O dia em uma tela
 
 A tela de hoje mostra só o que é de hoje, na ordem da hora, com um botão que muda conforme a situação:
 
 ```text
-  for h in horário where dia == today sort hora
-    row
-      text: h.hora + " " + h.cliente
-      space
-      if h.situação == Marcado
-        button: "Confirmar" do h.situação = Confirmado
-      else if h.situação == Confirmado
-        button: "Concluir" do h.situação = Feito
+    for each h in horário where dia is today sort hora
+      row
+        text: h.hora + " " + h.cliente
+        space
+        if h.situação is "Marcado"
+          button: "Confirmar" do h.situação = "Confirmado"
+        else if h.situação is "Confirmado"
+          button: "Concluir" do h.situação = "Feito"
 ```
 
 ## 3. A agenda completa
@@ -444,43 +502,55 @@ A tela de hoje mostra só o que é de hoje, na ordem da hora, com um botão que 
 app "Agenda"
   currency: BRL
 
-data horário
-  cliente, telefone
-  dia: date
-  hora
-  serviço: Corte, Cor, Unhas, Massagem
-  situação: Marcado, Confirmado, Feito, Faltou
-  preço: money
-  de_hoje = dia == today
+memory
+  list horário
+    cliente
+    telefone
+    dia: date
+    hora
+    serviço: "Corte" "Cor" "Unhas" "Massagem"
+    situação: "Marcado" "Confirmado" "Feito" "Faltou"
+    preço: money
+    de_hoje = dia is today
 
-total hoje = count(horário where de_hoje)
-total falta_confirmar = count(horário where de_hoje and situação == Marcado)
-total entrou_no_mês = sum(horário.preço where situação == Feito and month(dia) == month(today))
+  total hoje = count(horário where de_hoje)
+  total falta_confirmar = count(horário where de_hoje and situação is "Marcado")
+  total entrou_no_mês = sum(horário.preço where situação is "Feito" and month(dia) is month(today))
 
-screen "Hoje"
-  number: hoje
-  number: falta_confirmar
-  number: entrou_no_mês
-  for h in horário where de_hoje sort hora
-    row
-      text: h.hora with weight: 700
-      text: h.cliente + ", " + h.serviço
-      space
-      text: h.situação with color: muted
-      if h.situação == Marcado
-        button: "Confirmar" do h.situação = Confirmado
-      else if h.situação == Confirmado
-        button: "Concluir" do h.situação = Feito
-  button: "Novo horário" do open new horário(dia: today)
+display
+  screen "Hoje"
+    number: hoje
+    number: falta_confirmar
+    number: entrou_no_mês
+    for each h in horário where de_hoje sort hora
+      row
+        text: h.hora as strong
+        text: h.cliente + ", " + h.serviço
+        space
+        text: h.situação as muted
+        if h.situação is "Marcado"
+          button: "Confirmar" do h.situação = "Confirmado"
+        else if h.situação is "Confirmado"
+          button: "Concluir" do h.situação = "Feito"
+    button: "Novo horário" do open new horário(dia: today)
 
-screen "Calendário"
-  calendar: horário(hora, cliente) by dia
-  sort: hora
+  screen "Calendário"
+    calendar: horário by dia
+      show: hora cliente
+      sort: hora
 
-screen "Todos"
-  table: horário(cliente, dia, hora, serviço, preço, situação)
-  search: cliente, telefone
-  sort: dia down
+  screen "Todos"
+    table: horário
+      show: cliente dia hora serviço preço situação
+      search: cliente telefone
+      sort: dia down
+
+design
+  strong
+    weight: 700
+
+  muted
+    color: muted
 ```
 
 Escreva a hora sempre com quatro números, como `09:30`, para a ordem ficar certa.
@@ -490,9 +560,10 @@ Escreva a hora sempre com quatro números, como `09:30`, para a ordem ficar cert
 Este botão deixa a mensagem pronta para colar na conversa com o cliente:
 
 ```text
-action lembrar(h)
-  copy("Oi, " + h.cliente + "! Seu horário é hoje às " + h.hora + ". Posso confirmar?")
-  show "Mensagem copiada"
+logic
+  action lembrar(h)
+    copy("Oi, " + h.cliente + "! Seu horário é hoje às " + h.hora + ". Posso confirmar?")
+    show "Mensagem copiada"
 ```
 
 Coloque `button: "Lembrar" do lembrar(h)` ao lado do botão de confirmar.
@@ -548,19 +619,22 @@ Coloque `database` logo abaixo do nome do app, com os seus dois valores:
 app "Minhas Tarefas"
   database: firebase "id-do-projeto", "chave"
 
-data tarefa
-  título
-  prazo: date
-  feita: no, yes
-  atrasada = not feita and prazo < today
+memory
+  list tarefa
+    título
+    prazo: date
+    feita: yes or no
+    atrasada = not feita and prazo < today
 
-total abertas = count(tarefa where not feita)
+  total abertas = count(tarefa where not feita)
 
-screen "Tarefas"
-  number: abertas
-  table: tarefa(título, prazo, feita)
-  sort: prazo
-  highlight: atrasada
+display
+  screen "Tarefas"
+    number: abertas
+    table: tarefa
+      show: título prazo feita
+      sort: prazo
+      highlight: atrasada
 ```
 
 Salve. O app pede permissão para usar a internet e mostra uma tela de entrada, que o rio já traz pronta. Crie a sua conta e use. Em outro computador, abra o mesmo arquivo e entre com o mesmo email.
@@ -600,56 +674,88 @@ Para mostrar o que você faz, uma página bem feita basta. Neste tutorial, você
 
 ## 1. Escreva a página
 
-Em um site não há `data`, só telas. Este é o arquivo inteiro. Troque os textos e o telefone pelos seus:
+Em um site não há `memory`, só as telas e a aparência delas. Em `display` fica o que a página diz, e em `design` o visual. As palavras depois de `as` ligam um ao outro. Este é o arquivo inteiro. Troque os textos e o telefone pelos seus:
 
 ```text
 app "Jardim da Lia"
   language: pt
   about: "Jardinagem e paisagismo para casas e varandas, com visita grátis."
 
-theme
-  accent: #2f7d4f
-  font: "Georgia, serif"
-  radius: 14
-  tabs: hidden
+display
+  screen "Início" as page
+    box as capa
+      text: "Um jardim que cabe na sua casa." as headline
+      text: "Projeto, plantio e cuidado, da varanda ao quintal." as lead
+      row as lower
+        link: "Chamar no WhatsApp" to "https://wa.me/5511955550110" as botão
+    grid as services
+      for each s in [{nome: "Projeto", texto: "Desenho do jardim com plantas para a sua luz.", preço: "a partir de R$ 350"}, {nome: "Plantio", texto: "Terra, vasos e mudas, tudo no lugar.", preço: "a partir de R$ 600"}, {nome: "Cuidado mensal", texto: "Poda, adubo e uma visita por mês.", preço: "R$ 180 por mês"}]
+        box as roomy
+          subtitle: s.nome
+          text: s.texto
+          text: s.preço as cost
+    subtitle: "Perguntas"
+    text: "Vocês atendem apartamento? Sim, varanda pequena é a nossa parte favorita."
+    text: "A visita é paga? Não, a primeira é grátis."
 
-style capa
-  background: "linear-gradient(135deg, #1f5a38, #58a86f)"
-  color: white
-  padding: 64 40
-  radius: 22
-  phone_padding: 36 22
+design
+  app
+    accent: #2f7d4f
+    font: "Georgia, serif"
+    round: 14
+    tabs: hidden
 
-style botão
-  background: white
-  color: #1f5a38
-  padding: 12 22
-  radius: 10
-  weight: 700
-  text_decoration: none
+  capa
+    background: "linear-gradient(135deg, #1f5a38, #58a86f)"
+    color: white
+    space_inside: 64 40
+    round: 22
+    phone
+      space_inside: 36 22
 
-screen "Início" with max_width: 980, margin: 0 auto, gap: 28
-  box as capa
-    text: "Um jardim que cabe na sua casa." with size: 42, weight: 700, line_height: 1.1, phone_size: 30
-    text: "Projeto, plantio e cuidado, da varanda ao quintal." with size: 18
-    row with margin_top: 12
-      link: "Chamar no WhatsApp" to "https://wa.me/5511955550110" as botão
-  grid with columns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16
-    for s in [{nome: "Projeto", texto: "Desenho do jardim com plantas para a sua luz.", preço: "a partir de R$ 350"}, {nome: "Plantio", texto: "Terra, vasos e mudas, tudo no lugar.", preço: "a partir de R$ 600"}, {nome: "Cuidado mensal", texto: "Poda, adubo e uma visita por mês.", preço: "R$ 180 por mês"}]
-      box with padding: 22
-        subtitle: s.nome
-        text: s.texto
-        text: s.preço with weight: 700, color: accent
-  subtitle: "Perguntas"
-  text: "Vocês atendem apartamento? Sim, varanda pequena é a nossa parte favorita."
-  text: "A visita é paga? Não, a primeira é grátis."
+  botão
+    background: white
+    color: #1f5a38
+    space_inside: 12 22
+    round: 10
+    weight: 700
+    text_decoration: none
+
+  page
+    max_width: 980
+    space_outside: 0 auto
+    gap: 28
+
+  headline
+    size: 42
+    weight: 700
+    line_height: 1.1
+    phone
+      size: 30
+
+  lead
+    size: 18
+
+  lower
+    space_outside_top: 12
+
+  services
+    columns: "repeat(auto-fit, minmax(230px, 1fr))"
+    gap: 16
+
+  roomy
+    space_inside: 22
+
+  cost
+    weight: 700
+    color: accent
 ```
 
 O `about` é o texto que os buscadores mostram embaixo do nome. No link do WhatsApp, use o código do país e o DDD, só com números.
 
 ## 2. Veja no celular
 
-Estreite a janela do rio. O que começa com `phone_`, como `phone_size: 30`, só vale em telas pequenas. A grade de serviços se ajeita sozinha.
+Estreite a janela do rio. O que está dentro de `phone`, como o `size: 30` de `headline`, só vale em telas pequenas. A grade de serviços se ajeita sozinha.
 
 ## 3. Exporte para a web
 
@@ -682,41 +788,44 @@ Seu app ficou bom e alguém pediu uma cópia. A pessoa não precisa instalar o r
 
 ## 1. O app
 
-Esta calculadora não guarda nada. `state` é o que está na tela, e o resultado muda enquanto você digita:
+Esta calculadora não guarda nada. Um `temporary` é o que está na tela por enquanto, uma `formula` calcula, e o resultado muda enquanto você digita:
 
 ```text
 app "Preço Certo"
   currency: BRL
 
-state material = "40"
-state horas = "3"
-state valor_hora = "35"
-state lucro = "20"
+memory
+  temporary material = "40"
+  temporary horas = "3"
+  temporary valor_hora = "35"
+  temporary lucro = "20"
 
-function custo()
-  return number(material) + number(horas) * number(valor_hora)
+display
+  screen "Calculadora"
+    title: "Quanto cobrar?"
+    grid: 2
+      column
+        text: "Material"
+        field: material "40"
+      column
+        text: "Horas de trabalho"
+        field: horas "3"
+      column
+        text: "Valor da sua hora"
+        field: valor_hora "35"
+      column
+        text: "Lucro em %"
+        field: lucro "20"
+    number: "Custo" money(custo())
+    number: "Cobre" money(preço())
+    button: "Copiar o preço" do copy(money(preço()))
 
-function preço()
-  return custo() * (1 + number(lucro) / 100)
+logic
+  formula custo()
+    result number(material) + number(horas) * number(valor_hora)
 
-screen "Calculadora"
-  title: "Quanto cobrar?"
-  grid: 2
-    column
-      text: "Material"
-      input: material, "40"
-    column
-      text: "Horas de trabalho"
-      input: horas, "3"
-    column
-      text: "Valor da sua hora"
-      input: valor_hora, "35"
-    column
-      text: "Lucro em %"
-      input: lucro, "20"
-  number: "Custo", money(custo())
-  number: "Cobre", money(preço())
-  button: "Copiar o preço" do copy(money(preço()))
+  formula preço()
+    result custo() * (1 + number(lucro) / 100)
 ```
 
 ## 2. Escolha o ícone

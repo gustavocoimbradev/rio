@@ -1,37 +1,52 @@
 app "Studies"
 
-data subject
-  name, teacher, exams, sessions
-  grade = average(exams.grade)
-  hours = sum(sessions.hours)
-  at_risk = grade < 6
+memory
+  list subject
+    name
+    teacher
+    exams
+    sessions
+    grade = average(exams.grade)
+    hours = sum(sessions.hours)
+    at_risk = grade < 6
 
-data exam
-  topic, date, grade
+  list exam
+    topic
+    date
+    grade
 
-data session
-  topic, date, hours
+  list session
+    topic
+    date
+    hours
 
-data homework
-  what, deadline, subject_name, details
-  done: no, yes
-  late = not done and deadline < today
+  list homework
+    what
+    deadline
+    subject_name
+    details
+    done: yes or no
+    late = not done and deadline < today
 
-total homework_left = count(homework where not done)
-total hours_this_month = sum(session.hours where month(date) == month(today))
+  total homework_left = count(homework where not done)
+  total hours_this_month = sum(session.hours where month(date) is month(today))
 
-screen "Homework"
-  number: homework_left
-  number: hours_this_month
-  table: homework(what, done, subject_name, deadline)
-  search: what, subject_name
-  sort: deadline
-  highlight: late
+display
+  screen "Homework"
+    number: homework_left
+    number: hours_this_month
+    table: homework
+      show: what done subject_name deadline
+      search: what subject_name
+      sort: deadline
+      highlight: late
 
-screen "Subjects"
-  table: subject(name, teacher, grade, hours)
-  sort: name
-  highlight: at_risk
+  screen "Subjects"
+    table: subject
+      show: name teacher grade hours
+      sort: name
+      highlight: at_risk
 
-screen "Exams"
-  calendar: exam(topic, grade) by date
+  screen "Exams"
+    calendar: exam by date
+      show: topic grade

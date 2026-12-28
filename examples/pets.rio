@@ -1,29 +1,45 @@
 app "Pets"
 
-data pet
-  name, birthday, breed, microchip, vaccines, comments
-  animal: Cat, Dog, Bird, Other
-  next_vaccine = min(vaccines.next_date where next_date >= today)
-  vaccine_late = count(vaccines where next_date < today and not renewed) > 0
+memory
+  list pet
+    name
+    birthday
+    breed
+    microchip
+    vaccines
+    comments
+    animal: "Cat" "Dog" "Bird" "Other"
+    next_vaccine = min(vaccines.next_date where next_date >= today)
+    vaccine_late = count(vaccines where next_date < today and not renewed) > 0
 
-data vaccine
-  name, date, next_date
-  renewed: no, yes
+  list vaccine
+    name
+    date
+    next_date
+    renewed: yes or no
 
-data vet_visit
-  pet_name, date, reason, cost, comments
+  list vet_visit
+    pet_name
+    date
+    reason
+    cost
+    comments
 
-total spent_this_year = sum(vet_visit.cost where year(date) == year(today))
+  total spent_this_year = sum(vet_visit.cost where year(date) is year(today))
 
-screen "Pets"
-  cards: pet(name, animal, breed, birthday, next_vaccine)
-  highlight: vaccine_late
+display
+  screen "Pets"
+    cards: pet
+      show: name animal breed birthday next_vaccine
+      highlight: vaccine_late
 
-screen "Vet"
-  number: spent_this_year
-  table: vet_visit(pet_name, date, reason, cost)
-  search: pet_name, reason
-  sort: date down
+  screen "Vet"
+    number: spent_this_year
+    table: vet_visit
+      show: pet_name date reason cost
+      search: pet_name reason
+      sort: date down
 
-screen "Vaccines"
-  calendar: vaccine(name) by next_date
+  screen "Vaccines"
+    calendar: vaccine by next_date
+      show: name

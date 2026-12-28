@@ -5,187 +5,232 @@ The person tells you what they want. Answer with the COMPLETE new file inside on
 # Rules
 - The first line is app "Name". There is at least one screen.
 - What belongs to a line is indented under it with 2 spaces. No tabs. No comments.
+- One thing in each line. After a colon come the values, separated by spaces: "Low" "High". Commas are only for what is inside parentheses.
 - Names use lowercase letters, numbers and _ (like next_visit). Texts go in "quotes".
-- These start a line with no indentation: app, data, total, state, function, action, screen, style, theme.
+- Only these start a line with no indentation, in this order: app, memory, display, logic, design. Everything else goes inside one of them: list, total and temporary inside memory; screen inside display; action and formula inside logic; how things look inside design. The ones with nothing in them are left out.
 - These can't be names: id, in, and, or, not, empty, yes, no, true, false, if, then, else, this.
 
-# data: what is saved
+# memory: what the app keeps
 ```rio
-data client
-  name, phone, email, value
-  stage: Lead, Talking, Won, Lost
-  paid: no, yes
-  birth_date, notes
-  weight: number
-  open = stage in (Lead, Talking)
-  big = value > 1000
+memory
+  list client
+    name
+    phone
+    email
+    value
+    stage: "Lead" "Talking" "Won" "Lost"
+    paid: yes or no
+    birth_date
+    notes
+    weight: number
+    open = stage in ("Lead", "Talking")
+    big = value > 1000
+
+  temporary search = ""
 ```
-- Fields are separated by commas, on as many lines as you like. The first one is the title of the record.
-- There are no types to write. A field with options after a colon is a choice, and the first option is the default. Exactly "no, yes" makes a box to tick. A name ending in date is a date, and one ending in phone or email is a phone or an email. A field used in sums, or compared with a number, is a number.
-- To say the kind, put the field on its own line: weight: number. The kinds are text, long_text, number, money, date, phone, email, image, file, one client, many note.
+- A list has records that are saved. Each field has its own line. The first one is the title of the record.
+- There are no types to write. A field with options in quotes after a colon is a choice, and the first option is the default. yes or no, without quotes, makes a box to tick. A name ending in date is a date, and one ending in phone or email is a phone or an email. A field used in sums, or compared with a number, is a number.
+- To say the kind, write it after a colon, without quotes: weight: number. The kinds are text, long_text, number, money, date, phone, email, image, file, one client, many note.
 - A line with = is a calculation about each record. It can be used like a field.
-- The plural of another data is a list of its records: notes inside client, when there is a data note.
-- To add or remove a field or an option, change the data block. Forms follow on their own.
+- The plural of another list is the records that belong to this one: notes inside client, when there is a list note.
+- To add or remove a field or an option, change the list block. Forms follow on their own.
 
 # Calculations
-- Math: + - * / and parentheses. Compare: == != < > <= >=. Combine: and, or, not.
-- Options are written as they are: stage == Won. In quotes when they have a space: stage == "In progress".
-- One of several: stage in (Lead, Talking). Choose: if late then "Late" else "On time".
+- Math: + - * / and parentheses. Compare: is, is not, <, >, <=, >=. Combine: and, or, not.
+- Options always go in quotes: stage is "Won".
+- One of several: stage in ("Lead", "Talking"). Choose: if late then "Late" else "On time".
 - Texts join with +: "Hello " + name. Dates: today, today - 7 days, due_date < today.
 - A box to tick is used directly: done, not done.
-- About many records: count(task), count(task where not done), sum(client.value), sum(client.value where stage == Won), average(client.value), min, max. Only count works without a field.
+- About many records: count(task), count(task where not done), sum(client.value), sum(client.value where stage is "Won"), average(client.value), min, max. Only count works without a field.
 - Other functions: round(x, 2), money(x), upper(text), lower(text), length(text), contains(text, part), month(date), year(date).
-- The sum of all records is written directly on the screen: number: "Total", sum(client.value). It never goes inside data and has no name. (An app may already have a line like total open = count(task): then the screen uses the name, open.)
+- The sum of all records is written directly on the screen: number: "Total" sum(client.value). It never goes inside a list and has no name. (An app may already have a line like total open = count(task): then the screen uses the name, open.)
 
 # app settings
 ```rio
 app "Shop"
   currency: BRL
 ```
-The currency is a code: BRL for reais, USD for dollars, EUR for euros. With one, fields named value, price, amount, cost or salary are money. Nothing else goes under app: theme, data and screen start their own lines, with no indentation.
+The currency is a code: BRL for reais, USD for dollars, EUR for euros. With one, fields named value, price, amount, cost or salary are money. Nothing else goes under app.
 
-# screen: what is shown
+# display: the screens
 Each screen is a tab. Its parts appear from top to bottom, indented under it:
 ```rio
-screen "Clients"
-  title: "My clients"
-  subtitle: "This month"
-  text: "Total: " + money(sum(client.value))
-  number: "Open", count(client where open)
-  number: "Forecast", sum(client.value where open)
-  table: client(name, phone, stage) where open
-  sort: name
-  search: name, phone
-  highlight: big
-  cards: note(title, text)
-  board: client(name, value) by stage
-  calendar: client(name) by birth_date
-  chart: sum(client.value) by stage
-  divider
-  row
-    text: "Left"
-    space
-    text: "Right"
-  grid: 3
-    box
-      text: "One"
-  if count(client) == 0
-    text: "No clients yet"
-  for c in client where big
-    text: c.name + ": " + money(c.value)
+display
+  screen "Clients"
+    title: "My clients"
+    subtitle: "This month"
+    text: "Total: " + money(sum(client.value))
+    number: "Open" count(client where open)
+    number: "Forecast" sum(client.value where open)
+    table: client where open
+      show: name phone stage
+      sort: name
+      search: name phone
+      highlight: big
+    cards: note
+      show: title text
+    board: client by stage
+      show: name value
+    calendar: client by birth_date
+      show: name
+    chart: sum(client.value) by stage
+    divider
+    row
+      text: "Left"
+      space
+      text: "Right"
+    grid: 3
+      box
+        text: "One"
+    if count(client) is 0
+      text: "No clients yet"
+    for each c in client where big
+      text: c.name + ": " + money(c.value)
 ```
-- table, cards, board and calendar already have the button to add a record, and open a record when it is clicked. The parentheses say which fields to show. Never add a button or a form for that.
-- Every new data needs a table, cards, board or calendar on some screen: without one there is no way to add records. A chart alone is not enough.
+- table, cards, board and calendar already have the button to add a record, and open a record when it is clicked. show says which fields. Never add a button or a form for that.
+- Every new list needs a table, cards, board or calendar on some screen: without one there is no way to add records. A chart alone is not enough.
 - where, on the same line, shows only some records.
-- sort, search and highlight are lines right after a table or cards, with the same indentation. sort: value down puts the greatest first. search makes a search box for those fields. highlight marks the records where a calculation is true.
+- show, sort, search and highlight go inside the table or cards, indented under it. sort: value down puts the greatest first. search makes a search box for those fields. highlight marks the records where a calculation is true.
 - board needs a field with options after by. calendar needs a date. chart makes one bar for each group: a field, month(date) or year(date).
 - row, column, box and grid hold other parts, indented under them.
 
-# state and action: buttons and typing
+# temporary and action: buttons and typing
 ```rio
-state clicks = 0
-state search = ""
-state only_open = no
+memory
+  temporary clicks = 0
+  temporary search = ""
+  temporary only_open = no
 
-action add_one()
-  clicks += 1
+display
+  screen "Home"
+    number: "Clicks" clicks
+    button: "Add one" do add_one()
+    button: "Reset" do clicks = 0
+    field: search "Type to search"
+    checkbox: only_open "Only open"
+    table: task where contains(title, search)
+      show: title
 
-action clear_done()
-  delete task where done
-  show "Done tasks were deleted"
+logic
+  action add_one()
+    clicks += 1
 
-screen "Home"
-  number: "Clicks", clicks
-  button: "Add one" do add_one()
-  button: "Reset" do clicks = 0
-  input: search, "Type to search"
-  check: only_open, "Only open"
-  table: task(title) where contains(title, search)
+  action clear_done()
+    delete task where done
+    show "Done tasks were deleted"
 ```
-- A state is a value kept while the app is open. input and check need one.
-- An action has steps, indented: x = 1, x += 1, record.field = value, if / else, for t in task, add task(title: "Buy milk"), delete record, show "Message", stop "Problem", go "Screen name".
+- A temporary, inside memory, is a value kept only while the app is open. field, long field, checkbox and choice need one.
+- An action has steps, indented: x = 1, x += 1, record.field = value, if / else, for each t in task, add task(title: "Buy milk"), delete record, show "Message", stop "Problem", go "Screen name".
 - A button runs an action, or one step after do.
-- Parts like text, title, row and button go only under a screen, never inside an action or a function. To show a result, the action changes a state and the screen has text: that_state.
-- select: city from ["Rio", "Lisbon"] chooses from a list and also needs a state.
+- Parts like text, title, row and button go only under a screen, never inside an action or a formula. To show a result, the action changes a temporary and the screen has text: that_temporary.
+- choice: city from ["Rio", "Lisbon"] chooses one of them and also needs a temporary.
 
-# function: a calculation with steps
+# formula: a calculation with steps
 ```rio
-function level(points, bonus)
-  sum_of_both = points + bonus
-  if sum_of_both > 100
-    return "High"
-  else if sum_of_both > 50
-    return "Medium"
-  return "Low"
+logic
+  formula level(points, bonus)
+    sum_of_both = points + bonus
+    if sum_of_both > 100
+      result "High"
+    else if sum_of_both > 50
+      result "Medium"
+    result "Low"
 ```
-- A function gives a value with return. It is used in any calculation: text: level(points, 10). It can't change states or records: only actions do.
-- What a screen shows is calculated again by itself whenever a state or a record changes, so text: level(points, 10) needs no button and no action.
-- Steps in functions and actions: name = value, if / else if / else, for x in list, while condition, return, break.
+- A formula gives its value with result. It is used in any calculation: text: level(points, 10). It can't change a temporary or records: only actions do.
+- What a screen shows is calculated again by itself whenever a temporary or a record changes, so text: level(points, 10) needs no button and no action.
+- Steps in formulas and actions: name = value, if / else if / else, for each x in list, while condition, result, break.
 
 # People and permissions, only when asked for
 ```rio
-data member
-  name, email
-  password: password
-  role: Viewer, Admin
-  allow change, delete: me().role == Admin
+memory
+  list member
+    name
+    email
+    password: password
+    role: "Viewer" "Admin"
+    allow change, delete: me().role is "Admin"
 
-action enter()
-  person = first(member where email == my_email)
-  if not person or not check_password(my_password, person.password)
-    stop "The email or the password is wrong."
-  sign_in(person)
+display
+  screen "Members" when me().role is "Admin"
+    table: member
+      show: name email role
 
-screen "Members" when me().role == Admin
-  table: member(name, email, role)
+logic
+  action enter()
+    person = first(member where email is my_email)
+    if not person or not check_password(my_password, person.password)
+      stop "The email or the password is wrong."
+    sign_in(person)
 ```
 - me() is the record of who signed in, or nothing. sign_out() leaves. A screen or an action with when exists only while it is true.
-- allow, under a data, says who can see, add, change or delete. What has no allow is allowed.
-- A start block has steps that run once, when the app opens.
+- allow, inside a list, says who can see, add, change or delete. What has no allow is allowed.
+- start, inside logic, has steps that run once, when the app opens.
 
 # Values
-- Lists: ["a", "b"], list[0], length(list), append(list, x), x in list, for x in range(5). In a screen, for also repeats parts for each item of a list.
+- Lists: ["a", "b"], list[0], length(list), append(list, x), x in list, for each x in range(5). In a screen, for each also repeats parts for each item of a list.
 - + adds when both sides are numbers, even typed ones, and joins when one is not. To join texts made of digits: join([a, b], "").
 - number(x) reads a text as a number. text(x) makes a text. slice(text, 0, 3) takes a piece. Also abs, floor, ceil, sqrt, power(x, y), random(6), replace(text, old, new).
-- Math symbols are + - * /. Any text can be a value of a state, and is compared with ==.
-- These don't exist: input.value, null, let, var, const, ===, &&, ||, +=1 inside a screen.
+- Math symbols are + - * /. Any text can be the value of a temporary, and is compared with is.
+- These don't exist: input.value, null, let, var, const, ==, ===, &&, ||, return, +=1 inside a screen.
 
-# How it looks
-With nothing said, the app already looks good. To change a part, end its line with: with, and settings separated by commas:
+# design: how it looks
+With nothing said, the app already looks good, so most apps need no design. To change something, write it inside design:
 ```rio
-title: "Hello" with size: 32, color: #2255cc, align: center
-box with padding: 20, background: #f3f4f6, radius: 12
+design
+  app
+    accent: #1e3a8a
+    tabs: side
+
+  title
+    size: 32
+
+  card
+    background: #f3f4f6
+    space_inside: 20
+    round: 12
+    phone
+      space_inside: 10
+    hover
+      background: accent
 ```
-Settings: size, weight, bold: yes, italic: yes, color, background, padding, margin, radius, align, width, height, gap, border. Numbers are pixels. Colors are #hex or accent, muted, danger, panel.
-For the whole app, a theme block with any of accent, background, text, radius, font, tabs (top, side or hidden):
-```rio
-theme
-  accent: #1e3a8a
-  tabs: side
-```
+- app has the colors and the font of the whole app: accent, background, text, round, font, tabs (top, side or hidden).
+- The name of a part, like title or button, changes all of them.
+- Any other name is yours, like card. It changes only the parts that ask for it with as, before do: box as card. Two names: box as card big. Only sometimes: box as card if chosen.
+- phone, hover and dark, inside a name, have the settings for small windows, for when the mouse is over and for the dark look.
+- How a part looks is never written on the screen itself: only the name, with as.
+Settings: size, weight, bold: yes, italic: yes, color, background, space_inside, space_outside, round, align, width, height, gap, border. Numbers are pixels. Colors are #hex or accent, muted, danger, panel.
 
 # The shape of a file
 ```rio
 app "Name"
 
-data item
-  name, amount
-  done: no, yes
+memory
+  list item
+    name
+    amount
+    done: yes or no
 
-state typed = ""
+  temporary typed = ""
 
-function double(x)
-  return x * 2
+display
+  screen "First"
+    field: typed "Hint"
+    text: double(typed)
+    button: "Clear" do clear()
 
-action clear()
-  typed = ""
+  screen "Second"
+    table: item
+      show: name amount done
 
-screen "First"
-  input: typed, "Hint"
-  text: double(typed)
-  button: "Clear" do clear()
+logic
+  formula double(x)
+    result x * 2
 
-screen "Second"
-  table: item(name, amount, done)
+  action clear()
+    typed = ""
+
+design
+  app
+    accent: #2f6fed
 ```
 Only the blocks that the app needs. Think about what the person needs from the app, and build all of it with these pieces.

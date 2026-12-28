@@ -1,27 +1,31 @@
 app "My Money"
 
-data entry
-  description: text
-  amount: number
-  date
-  type: Expense, Income
-  category: Food, Home, Transport, Health, Fun, Work, Other
-  this_month = month(date) == month(today)
+memory
+  list entry
+    description: text
+    amount: number
+    date
+    type: "Expense" "Income"
+    category: "Food" "Home" "Transport" "Health" "Fun" "Work" "Other"
+    this_month = month(date) is month(today)
 
-total income = sum(entry.amount where type == Income and this_month)
-total spent = sum(entry.amount where type == Expense and this_month)
-total left_this_month = income - spent
+  total income = sum(entry.amount where type is "Income" and this_month)
+  total spent = sum(entry.amount where type is "Expense" and this_month)
+  total left_this_month = income - spent
 
-screen "This month"
-  number: income
-  number: spent
-  number: left_this_month
-  chart: sum(entry.amount where type == Expense and this_month) by category
-  chart: sum(entry.amount where type == Expense) by month(date)
-  table: entry(description, amount, type, category, date) where this_month
-  sort: date down
+display
+  screen "This month"
+    number: income
+    number: spent
+    number: left_this_month
+    chart: sum(entry.amount where type is "Expense" and this_month) by category
+    chart: sum(entry.amount where type is "Expense") by month(date)
+    table: entry where this_month
+      show: description amount type category date
+      sort: date down
 
-screen "Everything"
-  table: entry(description, amount, type, category, date)
-  search: description
-  sort: date down
+  screen "Everything"
+    table: entry
+      show: description amount type category date
+      search: description
+      sort: date down

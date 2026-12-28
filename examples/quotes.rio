@@ -1,29 +1,39 @@
 app "Quotes"
 
-data quote
-  client, email, phone, date, items, details
-  valid_until: date
-  status: Draft, Sent, Accepted, Refused
-  subtotal = sum(items.subtotal)
-  discount: number
-  final_price = subtotal - discount
-  expired = status == Sent and valid_until < today
+memory
+  list quote
+    client
+    email
+    phone
+    date
+    items
+    details
+    valid_until: date
+    status: "Draft" "Sent" "Accepted" "Refused"
+    subtotal = sum(items.subtotal)
+    discount: number
+    final_price = subtotal - discount
+    expired = status is "Sent" and valid_until < today
 
-data item
-  description: text
-  quantity, price
-  subtotal = quantity * price
+  list item
+    description: text
+    quantity
+    price
+    subtotal = quantity * price
 
-total waiting = sum(quote.final_price where status == Sent)
-total accepted = sum(quote.final_price where status == Accepted)
+  total waiting = sum(quote.final_price where status is "Sent")
+  total accepted = sum(quote.final_price where status is "Accepted")
 
-screen "Quotes"
-  number: waiting
-  number: accepted
-  board: quote(client, final_price, date) by status
+display
+  screen "Quotes"
+    number: waiting
+    number: accepted
+    board: quote by status
+      show: client final_price date
 
-screen "All"
-  table: quote(client, date, valid_until, final_price, status)
-  search: client
-  sort: date down
-  highlight: expired
+  screen "All"
+    table: quote
+      show: client date valid_until final_price status
+      search: client
+      sort: date down
+      highlight: expired
