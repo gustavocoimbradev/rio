@@ -20,6 +20,26 @@ style wide
   gap: 0
   max_width: none
 
+style tool
+  flex: none
+  height: 38
+  padding: 0 12 0 36
+  color: muted
+  size: 15
+  line_height: 38px
+  radius: 8
+  white_space: nowrap
+  overflow: hidden
+  text_decoration: none
+  background_color: transparent
+  background_repeat: no-repeat
+  background_position: 10px 50%
+  background_size: 18px 18px
+  hover_color: ink
+  hover_background_color: page
+  phone_size: 13.5
+  phone_background_position: 5px 50%
+
 style menu
   flex: none
   color: muted
@@ -171,10 +191,11 @@ screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
       link: "Playground" to to("playground/") as menu
       link: "Under the hood" to to("under-the-hood/") as menu
     space
-    dark_switch with color: muted
-    languages with border_color: transparent, background_color: transparent, background_image: "globe.svg", background_size: 19px 19px, phone_background_size: "clamp(0px, calc((100vw - 375px) * 99), 19px) 19px", background_repeat: no-repeat, background_position: 0 50%, color: muted, size: 15, padding: "6px 24px 6px 26px", margin_right: 10, phone_size: 13.5, phone_padding: "6px 18px 6px clamp(0px, calc((100vw - 375px) * 99), 23px)", phone_margin: 0
-    link: "GitHub" to "https://github.com/gustavocoimbradev/rio" as menu with phone_display: none, padding: 7 0 7 26, margin_right: 14, background_image: "github.svg", background_repeat: no-repeat, background_position: 0 50%, overflow: hidden, max_width: "clamp(19px, calc((100vw - 1230px) * 99), 90px)", white_space: nowrap
-    link: "Download now" to to("download/") with background: "var(--button)", color: "var(--button-ink)", padding: 8 15, size: 15, phone_padding: "8px 9px", phone_size: 13, white_space: nowrap, radius: 9, weight: 650, text_decoration: none, line_height: 1.6
+    row with gap: 2, wrap: no, flex: none
+      dark_switch as tool with width: 38, padding: 0
+      languages as tool with border: none, background_image: "globe.svg", dark_background_image: "globe-dark.svg", phone_background_size: "clamp(0px, calc((100vw - 375px) * 99), 18px) 18px", phone_padding: "0 8px 0 clamp(6px, calc((100vw - 375px) * 99), 28px)"
+      link: "GitHub" to "https://github.com/gustavocoimbradev/rio" as tool with phone_display: none, background_image: "github.svg", dark_background_image: "github-dark.svg", max_width: "clamp(38px, calc((100vw - 1230px) * 99), 120px)"
+    link: "Download now" to to("download/") with background: "var(--button)", color: "var(--button-ink)", padding: 8 15, size: 15, phone_padding: "8px 9px", phone_size: 13, white_space: nowrap, margin_left: 6, phone_margin_left: 0, radius: 9, weight: 650, text_decoration: none, height: 38, line_height: 22px
 
   column as night with overflow: hidden, padding: 0, gap: 0, background: "#15173f"
     column as wide with align: center, padding: "clamp(44px, 8vh, 92px) 0 20px"
