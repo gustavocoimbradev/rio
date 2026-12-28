@@ -9,6 +9,10 @@ Describe what you need to an AI, save one file, and it runs.
 
 [Website](https://gustavocoimbradev.github.io/rio/) &nbsp;·&nbsp; [Playground](https://gustavocoimbradev.github.io/rio/playground/) &nbsp;·&nbsp; [Course](https://gustavocoimbradev.github.io/rio/course/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio/docs/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio/examples/)
 
+<br>
+
+<img src="assets/demo.gif" width="900" alt="An AI writes a small file from a request, and the app runs: a card is dragged to another stage and a client is searched.">
+
 </div>
 
 ## This is a whole app
