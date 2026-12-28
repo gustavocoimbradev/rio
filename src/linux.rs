@@ -166,6 +166,8 @@ pub mod install {
         name("rio");
         let full = |p: PathBuf| std::fs::canonicalize(&p).unwrap_or(p);
         match (std::env::current_exe(), places()) {
+            // Put there by the packages of the system, which take care of the menu and the icon.
+            (Ok(a), _) if full(a.clone()).starts_with("/usr") => false,
             (Ok(a), Some(p)) => full(a) != full(p.exe),
             _ => true,
         }

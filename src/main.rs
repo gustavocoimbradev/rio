@@ -102,6 +102,9 @@ fn main() {
             "--install" => return hub::install::run(false).unwrap_or_else(|e| stop(&e)),
             #[cfg(not(target_os = "linux"))]
             "--install" => {}
+            // For winget and other installers of programs, which can't answer a window.
+            #[cfg(windows)]
+            "--quiet" => return hub::install::run(false).unwrap_or_else(|e| stop(&e)),
             "--uninstall" => return hub::install::remove(),
             "--port" => match args.next().and_then(|p| p.parse::<u16>().ok()) {
                 Some(p) => port = Some(p),
