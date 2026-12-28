@@ -1,0 +1,76 @@
+{
+  "name": "rio-lang",
+  "displayName": "Rio Lang",
+  "description": "Colors, snippets and indentation for Rio, the small language for personal apps.",
+  "version": "0.1.0",
+  "publisher": "gustavocoimbradev",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "homepage": "https://gustavocoimbradev.github.io/rio/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gustavocoimbradev/rio.git",
+    "directory": "editors/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/gustavocoimbradev/rio/issues"
+  },
+  "galleryBanner": {
+    "color": "#3a3f86",
+    "theme": "dark"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "rio",
+    "rio lang",
+    "low-code",
+    "local-first",
+    "vibe coding"
+  ],
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "rio",
+        "aliases": [
+          "Rio",
+          "rio",
+          "Rio Lang"
+        ],
+        "extensions": [
+          ".rio"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./images/rio.svg",
+          "dark": "./images/rio.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rio",
+        "scopeName": "source.rio",
+        "path": "./syntaxes/rio.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "rio",
+        "path": "./snippets/rio.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[rio]": {
+        "editor.tabSize": 2,
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false
+      }
+    }
+  }
+}
