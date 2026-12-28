@@ -870,47 +870,42 @@ fn acts_with(s: &Session, line: &str) -> Vec<Json> {
 #[test]
 fn rules_are_explained() {
     assert!(trouble("data a\n  x\n  allow fly: yes").contains("fly"));
-    assert!(trouble("action go_in()\n  sign_in(\"a\", \"b\")").contains("supabase:"));
-    let bad = parse("app \"A\"\n  supabase: \"https://a.supabase.co\", \"sb_secret_1\"\nscreen \"s\"\n  text: \"x\"\n").unwrap_err();
+    assert!(trouble("action go_in()\n  sign_in(\"a\", \"b\")").contains("firebase:"));
+    let bad = parse("app \"A\"\n  firebase: \"a\", \"-----BEGIN PRIVATE KEY-----\"\nscreen \"s\"\n  text: \"x\"\n").unwrap_err();
     assert_eq!(bad.line, 2);
-    assert!(bad.message.contains("publishable"));
+    assert!(bad.message.contains("web API key"));
 }
 
-/// A small Supabase: one account, one table, and tokens that expire at once.
-fn supabase() -> (u16, Arc<Mutex<Vec<String>>>) {
+/// A small Firebase: one account, one collection, and tokens that expire at once.
+fn firebase() -> (u16, Arc<Mutex<Vec<String>>>) {
     let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
     let port = server.server_addr().to_ip().unwrap().port();
     let seen: Arc<Mutex<Vec<String>>> = Arc::default();
     let log = seen.clone();
     std::thread::spawn(move || {
         use base64::Engine;
-        let mut rows = vec![json!({ "id": 7, "title": "old", "done": false })];
+        let doc = |id: &str, fields: &Json| json!({ "name": format!("projects/my-app/databases/(default)/documents/tasks/{id}"), "fields": fields });
         for mut r in server.incoming_requests() {
             let mut body = String::new();
             r.as_reader().read_to_string(&mut body).unwrap();
-            let head = |n: &str| r.headers().iter().find(|h| h.field.as_str().as_str().eq_ignore_ascii_case(n)).map(|h| h.value.to_string()).unwrap_or_default();
-            log.lock().unwrap().push(format!("{} {} {} {}", r.method(), r.url(), head("authorization"), head("apikey")));
+            let who = r.headers().iter().find(|h| h.field.equiv("Authorization")).map(|h| h.value.to_string()).unwrap_or_default();
+            log.lock().unwrap().push(format!("{} {} {who} {body}", r.method(), r.url()));
             let b: Json = serde_json::from_str(&body).unwrap_or_default();
             let enter = |n: &str| {
-                let c = json!({ "sub": "u1", "email": "ana@example.com", "role": "authenticated", "app_metadata": { "role": "admin" } });
+                let c = json!({ "sub": "u1", "email": "ana@example.com", "role": "admin" });
                 let c = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(c.to_string());
-                (200, json!({ "access_token": format!("h.{c}.{n}"), "refresh_token": "again", "expires_in": 1 }))
+                (200, json!({ "idToken": format!("h.{c}.{n}"), "refreshToken": "again", "expiresIn": "1" }))
             };
             let url = r.url().to_string();
             let (status, out) = match (r.method().as_str(), url.as_str()) {
-                (_, u) if u.contains("grant_type=password") && b["password"] != "right" => (400, json!({ "error_code": "invalid_credentials", "msg": "Invalid login credentials" })),
-                (_, u) if u.contains("grant_type=password") => enter("first"),
-                (_, u) if u.contains("grant_type=refresh_token") && b["refresh_token"] == "again" => enter("renewed"),
-                (_, u) if u.contains("/logout") => (204, Json::Null),
-                ("GET", _) => (200, json!(rows)),
-                ("POST", _) => {
-                    let mut b = b.clone();
-                    b["id"] = json!(8);
-                    rows.push(b.clone());
-                    (201, json!([b]))
-                }
-                ("PATCH", u) if u.contains("id=eq.8") => (200, json!([{ "id": 8, "done": b["done"] }])),
-                _ => (200, json!([])),
+                (_, u) if u.contains("signInWithPassword?key=k1") && b["password"] == "right" => enter("first"),
+                (_, u) if u.contains("signInWithPassword") => (400, json!({ "error": { "message": "INVALID_LOGIN_CREDENTIALS" } })),
+                (_, u) if u.contains("/token?key=k1") && body.contains("refresh_token=again") => enter("renewed"),
+                (_, u) if u.ends_with("documents:runQuery") => (200, json!([{ "document": doc("t7", &json!({ "title": { "stringValue": "old" } })) }, { "readTime": "now" }])),
+                ("POST", u) if u.ends_with("/documents/tasks") => (200, doc("t8", &b["fields"])),
+                ("PATCH", u) if u.contains("/tasks/t8?currentDocument.exists=true&updateMask.fieldPaths=done") => (200, doc("t8", &b["fields"])),
+                ("DELETE", _) => (403, json!({ "error": { "status": "PERMISSION_DENIED" } })),
+                _ => (404, json!({ "error": { "status": "NOT_FOUND" } })),
             };
             let json = tiny_http::Header::from_bytes("Content-Type", "application/json").unwrap();
             r.respond(tiny_http::Response::from_string(out.to_string()).with_status_code(status).with_header(json)).unwrap();
@@ -920,9 +915,9 @@ fn supabase() -> (u16, Arc<Mutex<Vec<String>>>) {
 }
 
 #[test]
-fn accounts_and_data_in_supabase() {
-    let (port, log) = supabase();
-    let code = format!("app \"Cloud\"\n  supabase: \"http://localhost:{port}\", \"sb_publishable_x\"\nscreen \"In\" when not me()\n  text: \"x\"\nscreen \"Admin\" when me().role == \"admin\"\n  text: me().email\n");
+fn accounts_and_data_in_firebase() {
+    let (port, log) = firebase();
+    let code = format!("app \"Cloud\"\n  firebase: \"localhost:{port}/my-app\", \"k1\"\nscreen \"In\" when not me()\n  text: \"x\"\nscreen \"Admin\" when me().role == \"admin\"\n  text: me().email\n");
     let root = temp("cloud");
     let s = open_in(&root, "app.rio", &code);
     let say = |s: &Session, line: &str| acts_with(s, line).first().map(|e| e["text"].as_str().unwrap_or("").to_string());
@@ -939,13 +934,13 @@ fn accounts_and_data_in_supabase() {
         (out, told)
     };
     let (list, _) = run("cloud_list(\"tasks\", filter: {done: no}, sort: \"title\", down: yes, limit: 5)");
-    assert_eq!(list.items()[0].key("title"), Some(&t("old")));
-    let asked = log.lock().unwrap().iter().rev().find(|l| l.contains("/rest/")).unwrap().clone();
-    assert!(asked.contains("done=eq.false&order=title.desc&limit=5"), "{asked}");
-    assert!(asked.contains(".renewed sb_publishable_x"), "an old token is made new first: {asked}");
-    assert_eq!(run("cloud_add(\"tasks\", {title: \"new\"})").0.key("id"), Some(&n(8.0)));
-    assert_eq!(run("cloud_change(\"tasks\", 8, {done: yes})").0.key("done"), Some(&Value::Bool(true)));
-    assert!(run("cloud_change(\"tasks\", 9, {done: yes})").1[0]["text"].as_str().unwrap().starts_with("Nothing was changed"));
+    assert_eq!((list.items().len(), list.items()[0].key("title"), list.items()[0].key("id")), (1, Some(&t("old")), Some(&t("t7"))));
+    let asked = log.lock().unwrap().iter().rev().find(|l| l.contains(":runQuery")).unwrap().clone();
+    assert!(asked.contains(".renewed ") && asked.contains("DESCENDING") && asked.contains("\"limit\":5"), "an old token is made new first: {asked}");
+    assert_eq!(run("cloud_add(\"tasks\", {title: \"new\"})").0.key("id"), Some(&t("t8")));
+    assert_eq!(run("cloud_change(\"tasks\", \"t8\", {done: yes})").0.key("done"), Some(&Value::Bool(true)));
+    assert_eq!(run("cloud_get(\"tasks\", \"none\")").0, Value::Empty);
+    assert!(run("cloud_delete(\"tasks\", \"t8\")").1[0]["text"].as_str().unwrap().starts_with("The rules of the service"));
 
     // Opening again keeps the person, and leaving forgets them.
     drop(s);

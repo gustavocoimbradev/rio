@@ -14,9 +14,11 @@ struct Memory {
     last: HashMap<String, i64>,
     notes: HashMap<String, String>,
     files: HashMap<String, (String, String, Vec<u8>)>,
-    /// Who is signed in to Firebase or Supabase, and whether the browser should remember it.
+    /// Who is signed in to Firebase, and whether the browser should remember it.
     person: Option<String>,
     remember: bool,
+    /// An example of the site, where pretend services answer: any key does.
+    pretend: bool,
 }
 
 static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
@@ -31,6 +33,10 @@ pub fn clear() {
 
 pub fn kept(remember: bool, person: Option<&str>) {
     memory(|m| (m.remember, m.person) = (remember, person.map(String::from)));
+}
+
+pub fn pretend() {
+    memory(|m| m.pretend = true);
 }
 
 pub fn is_plain(_: &Path) -> bool {
@@ -73,7 +79,10 @@ impl Store {
         Ok(())
     }
     pub fn secret(&self, name: &str) -> Option<String> {
-        memory(|m| m.person.clone().filter(|_| name == crate::cloud::KEPT))
+        memory(|m| match name == crate::cloud::KEPT {
+            true => m.person.clone(),
+            false => m.pretend.then(|| "demo".to_string()),
+        })
     }
     pub fn set_secret(&self, name: &str, value: &str) -> Result<(), String> {
         if name == crate::cloud::KEPT && memory(|m| {

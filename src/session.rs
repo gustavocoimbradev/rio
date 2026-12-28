@@ -154,7 +154,7 @@ impl Session {
         // Who was signed in to the same service goes on signed in.
         let kept: Json = store.secret(cloud::KEPT).and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_default();
         *lock(&self.gate) = Gate::Open(store);
-        if self.app.options.cloud.as_ref().is_some_and(|c| kept["place"] == c.place.as_str()) {
+        if self.app.options.cloud.as_ref().is_some_and(|c| kept["place"] == c.project.as_str()) {
             self.set_state(cloud::ME, crate::value::from_json(&kept["me"]));
             self.set_state(cloud::REFRESH, crate::value::from_json(&kept["refresh"]));
         }

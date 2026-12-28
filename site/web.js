@@ -35,7 +35,12 @@ const web = (() => {
     }
     if (what === "visit") return void open(body, "_blank", "noopener"), 0n;
     // The code of an app goes on only when the answer arrives, so this request waits for it.
-    const r = JSON.parse(body), x = new XMLHttpRequest();
+    const r = JSON.parse(body), made = typeof demo === "undefined" ? null : demo.answer(r);
+    if (made) {
+      const [to, n] = give(bytes(JSON.stringify({ status: made.status, headers: made.headers }) + "\n"), bytes(made.body));
+      return (BigInt(to) << 32n) | BigInt(n);
+    }
+    const x = new XMLHttpRequest();
     let head = { status: 0 }, came = new Uint8Array();
     try {
       x.open(r.method, r.url, false);
@@ -121,6 +126,18 @@ const web = (() => {
     }
     return list;
   }
+  /** The pictures, films and songs of the samples, written as @file:name. */
+  async function files(list) {
+    const names = JSON.stringify(list).match(/@file:[\w.-]+/g) ?? [], out = {};
+    await Promise.all([...new Set(names)].map(async n => {
+      const name = n.slice(6), b = await (await real(`${name.endsWith(".svg") ? "../pictures" : "media"}/${name}`)).blob();
+      const read = new FileReader();
+      await new Promise(done => { read.onload = done; read.readAsDataURL(b); });
+      const kinds = { svg: "image/svg+xml", webm: "video/webm", mp3: "audio/mpeg" };
+      out[name] = [kinds[name.split(".").pop()], read.result.slice(read.result.indexOf(",") + 1)];
+    }));
+    return out;
+  }
   const EMPTY = `app "${t("My app")}"\n\nscreen "${t("Home")}"\n  title: "${t("rio, lovely as ever")}"\n`;
   async function app() {
     if (page_) return { source: page_.source, seed: [] };
@@ -138,7 +155,10 @@ const web = (() => {
   const ready = (async () => {
     const [a] = await Promise.all([app(), load()]);
     opened = a.source;
-    answer("/start", { "X-Language": tongue.locale }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed), on_web: !!page_, tongue: document.documentElement.dataset.tongue ?? tongue.id, kept: page_ && kept() })));
+    const sent = await files(a.seed);
+    if (a.demo) demo.on = demo.opening = true;
+    answer("/start", { "X-Language": tongue.locale }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed), files: sent, demo: a.demo, on_web: !!page_, tongue: document.documentElement.dataset.tongue ?? tongue.id, kept: page_ && kept() })));
+    if (a.demo) demo.opening = false;
     document.body.classList.add("started");
   })();
 

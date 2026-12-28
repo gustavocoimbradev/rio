@@ -4,6 +4,11 @@
 .web main { transition: opacity .2s; }
 .web:not(.started) main { opacity: 0; }
 :root:has(#drawn) .web main { opacity: 1; }
+/* A page on the web scrolls as any other, so going back and reloading keep the place. */
+html:has(.page:not([data-tabs=side])), .page:not([data-tabs=side]) { height: auto; }
+.page:not([data-tabs=side]) { min-height: 100vh; overflow: visible; overflow-x: clip; }
+.page:not([data-tabs=side]) :is(#work, #main) { overflow: visible; }
+.page:not([data-tabs=side]) #tabs { position: sticky; top: 0; z-index: 4; }
 .only #top, .only #editbar, .only #code, .page #top, .page #editbar, .page #code { display: none !important; }
 .only main { padding: 20px 22px 24px; }
 .quiet { pointer-events: none; }

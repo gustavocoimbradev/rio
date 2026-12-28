@@ -53,3 +53,10 @@ const near = new IntersectionObserver(all => {
   }
 }, { rootMargin: "250px" });
 for (const f of document.querySelectorAll("iframe.live")) near.observe(f);
+
+// The download page shows which system the person is on.
+const system = document.querySelector(`[data-system="${/Windows/.test(navigator.userAgent) ? "windows" : /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) ? "linux" : ""}"]`);
+if (system) {
+  system.classList.add("mine");
+  system.querySelector("h2").append(" ", el("small", {}, words["Your system"]));
+}

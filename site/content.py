@@ -1,7 +1,7 @@
 """What the site says about each example and each component, with the sample records they open with.
 
 Samples: "kind = fields" gives the order of the values, and "kind: values" is one record. A record
-indented under another belongs to it. @-3 is a date three days ago.
+indented under another belongs to it. @-3 is a date three days ago, and @file:sea.mp3 is a file of site/media.
 """
 
 # (file, group, title, description, sample)
@@ -29,6 +29,17 @@ deal: Class schedule app | 4 | 3900 | Proposal | @-3 | Me
 deal: Loyalty cards | 1 | 1800 | Won | @-4 | Me
 deal: Staff portal | 3 | 15400 | Won | @-34 | Partner
 deal: Newsletter | 4 | 900 | Lost | @-12 | Me
+company: Tiny Planet Toys | tinyplanet.example | 555-0163 | Small
+company: Lumen Labs | lumen.example | 555-0178 | Medium
+person: Rita Moss | Founder | rita@tinyplanet.example | 555-0164 | 5
+person: Omar Aziz | Marketing | omar@lumen.example | 555-0179 | 6
+person: Sofia Lind | Reception | sofia@pinestreet.example | 555-0128 | 4
+deal: Online toy shop | 5 | 9600 | Qualified | @16 | Partner
+  activity: Sent examples of other shops | @-3 | Email
+deal: Product videos | 6 | 7400 | New | @30 | Me
+  activity: Met at the design fair | @-4 | Meeting
+deal: Brand book | 6 | 5200 | Won | @-9 | Me
+deal: Gift catalog | 5 | 2300 | Won | @-65 | Partner
 """),
 ("clients", "Business", "Client tracker", "A small client list with a board by stage, notes for each client, a sales forecast and a mark on who you haven't talked to in two weeks.", """
 client = name | phone | value | stage
@@ -43,6 +54,14 @@ client: Diego Alves | 555-0148 | 2100 | Lead
   note: Call after lunch | @-1
 client: Emma Stone | 555-0152 | 950 | Lost
   note: Chose someone else | @-30
+client: Felix Young | 555-0166 | 1700 | Talking
+  note: Loved the second version | @-3
+client: Grace Kim | 555-0171 | 2600 | Won
+  note: Paid the first half | @-9
+client: Hugo Martin | 555-0183 | 600 | Lead
+  note: Found us online | @-5
+client: Iris Lopes | 555-0194 | 4300 | Talking
+  note: Decides next Monday | @-1
 """),
 ("invoices", "Business", "Invoice tracker", "Invoices with their lines, hours and rates added up by themselves, and a clear list of who is late.", """
 invoice = number | client | date | due_date | status
@@ -56,6 +75,14 @@ invoice: 2043 | Harbor Hotels | @-2 | @28 | Draft
   line: Menu design | 25 | 55
 invoice: 2040 | Pine Street Gym | @-60 | @-30 | Paid
   line: Logo | 12 | 60
+invoice: 2044 | Lumen Labs | @-20 | @10 | Sent
+  line: Product videos | 14 | 70
+invoice: 2039 | Harbor Hotels | @-85 | @-55 | Paid
+  line: Photos of the rooms | 16 | 65
+invoice: 2038 | Blue Oven Bakery | @-110 | @-80 | Paid
+  line: Packaging | 20 | 55
+invoice: 2045 | Tiny Planet Toys | @-1 | @29 | Draft
+  line: Catalog | 9 | 60
 """),
 ("quotes", "Business", "Quote maker", "Quotes with items, discount and final price, and a warning when one expires before the client answers.", """
 quote = client | email | phone | date | valid_until | status | discount
@@ -67,6 +94,15 @@ quote: Marcus Lee | marcus@example.com | 555-0145 | @-25 | @-5 | Sent | 0
   item: Office desk | 6 | 310
 quote: Julia Reyes | julia@example.com | 555-0191 | @-1 | @14 | Draft | 100
   item: Bookcase | 2 | 520
+quote: Diego Alves | diego@example.com | 555-0148 | @-18 | @12 | Accepted | 80
+  item: Dining table | 1 | 1280
+  item: Chairs | 6 | 140
+quote: Clara Nunes | clara@example.com | 555-0133 | @-30 | @0 | Accepted | 0
+  item: Wardrobe | 1 | 1950
+quote: Hugo Martin | hugo@example.com | 555-0183 | @-22 | @-2 | Refused | 0
+  item: Bunk bed | 1 | 890
+quote: Grace Kim | grace@example.com | 555-0171 | @-3 | @12 | Sent | 40
+  item: Reception desk | 1 | 2100
 """),
 ("orders", "Business", "Order manager", "Orders for a small kitchen or workshop: what to make, for when, who paid, and what is late.", """
 order = client | phone | pickup_date | status | paid
@@ -80,6 +116,16 @@ order: Clara Nunes | 555-0133 | @-1 | Ready | yes
   item: Cupcakes | 24 | 3
 order: Diego Alves | 555-0148 | @-8 | Delivered | yes
   item: Apple pie | 2 | 22
+order: Grace Kim | 555-0171 | @2 | New | yes
+  item: Cinnamon rolls | 18 | 3.5
+order: Felix Young | 555-0166 | @0 | Making | no
+  item: Carrot cake | 1 | 42
+order: Iris Lopes | 555-0194 | @0 | Ready | yes
+  item: Cookies | 40 | 1.5
+order: Hugo Martin | 555-0183 | @-4 | Delivered | yes
+  item: Lemon tart | 2 | 26
+order: Emma Stone | 555-0152 | @6 | New | no
+  item: Wedding cake | 1 | 280
 """),
 ("inventory", "Business", "Inventory control", "Products with stock, cost and price. It shows what is running low, what the stock is worth and the profit of each item.", """
 product = name | code | supplier | location | quantity | minimum | cost | price | category
@@ -88,6 +134,10 @@ product: Paper cups | PC-12 | PackCo | Shelf C | 850 | 300 | 0.06 | 0.15 | Packa
 product: Oat milk | OM-07 | Green Dairy | Fridge | 24 | 12 | 1.4 | 2.6 | Product
 product: Filter papers | FP-03 | PackCo | Shelf C | 40 | 50 | 0.09 | 0.2 | Material
 product: Gift mug | GM-09 | Clay Studio | Window | 18 | 5 | 6 | 14 | Product
+product: Green tea | GT-02 | Hill Farm | Shelf A | 31 | 15 | 4.5 | 9 | Product
+product: Kraft bags | KB-21 | PackCo | Shelf B | 420 | 200 | 0.1 | 0.25 | Packaging
+product: Croissants | CR-05 | Blue Oven | Counter | 9 | 20 | 1.1 | 2.9 | Product
+product: Cleaning tablets | CT-08 | Forte | Shelf D | 60 | 25 | 0.4 | 0.9 | Material
 """),
 ("appointments", "Business", "Appointment book", "A calendar of appointments for a salon or a studio, with the day's list, prices and who missed.", """
 appointment = client | phone | date | time | service | status | price
@@ -96,6 +146,14 @@ appointment: Emma Stone | 555-0152 | @0 | 11:00 | Color | Booked | 120
 appointment: Julia Reyes | 555-0191 | @1 | 14:00 | Nails | Confirmed | 30
 appointment: Clara Nunes | 555-0133 | @3 | 16:30 | Massage | Booked | 80
 appointment: Diego Alves | 555-0148 | @-2 | 10:00 | Haircut | Done | 45
+appointment: Felix Young | 555-0166 | @0 | 14:30 | Haircut | Booked | 45
+appointment: Iris Lopes | 555-0194 | @0 | 16:00 | Nails | Confirmed | 30
+appointment: Grace Kim | 555-0171 | @-1 | 15:00 | Color | Done | 120
+appointment: Rita Moss | 555-0164 | @-3 | 11:00 | Massage | Done | 80
+appointment: Hugo Martin | 555-0183 | @-6 | 09:00 | Haircut | Done | 45
+appointment: Sofia Lind | 555-0128 | @5 | 10:30 | Color | Booked | 120
+appointment: Omar Aziz | 555-0179 | @7 | 13:00 | Massage | Confirmed | 80
+appointment: Clara Nunes | 555-0133 | @-10 | 17:00 | Nails | Done | 30
 """),
 ("projects", "Business", "Project tracker", "Projects with tasks, hours and budget, and a warning when one costs more than was agreed.", """
 project = name | client | deadline | status | budget | hourly_rate
@@ -111,9 +169,33 @@ project: Clinic booking | Northside | @35 | Active | 1500 | 70
   task: Calendar | no
   hours_log: Research | @-9 | 24
 project: Hotel menus | Harbor | @60 | Planned | 8000 | 55
+project: Toy catalog | Tiny Planet | @5 | Waiting | 2600 | 50
+  task: Photos of the toys | yes
+  task: Prices from the client | no
+  hours_log: Layout | @-11 | 18
+project: Gym schedule | Pine Street | @-8 | Finished | 3900 | 65
+  task: Launch | yes
+  hours_log: App | @-32 | 30
+  hours_log: Changes | @-14 | 12
+project: Product videos | Lumen Labs | @28 | Active | 7400 | 80
+  task: Script | yes
+  task: Filming | no
+  hours_log: Script | @-4 | 9
 """),
-("team", "Business", "Team tasks with login", "Each person signs in with an email and a password. Viewers look, editors add, and only admins see the overview and take care of the members.", ""),
-("supabase", "Business", "Shared tasks with Supabase", "Accounts and tasks on the internet with Supabase: sign up, sign in, get a new password, and see the same list on any computer.", ""),
+("team", "Business", "Team tasks with login", "Each person signs in with an email and a password. Viewers look, editors add, and only admins see the overview and take care of the members.", """
+member = name | email | password | role
+task = title | member | due_date | stage
+member: Ana Costa | ana@example.com | demo1234 | Admin
+member: Bruno Dias | bruno@example.com | demo1234 | Editor
+member: Clara Nunes | clara@example.com | demo1234 | Viewer
+task: Prepare the spring menu | 1 | @3 | Doing
+task: Photos of the new room | 2 | @-1 | Doing
+task: Answer the reviews | 2 | @1 | To do
+task: Order the flowers | 3 | @5 | To do
+task: Update the prices | 1 | @-4 | To do
+task: Train the new team | 3 | @-9 | Done
+task: Paint the sign | 2 | @-6 | Done
+"""),
 ("firebase", "Business", "Shared tasks with Firebase", "Accounts and tasks on the internet with Firebase: sign up, sign in, get a new password, and see the same list on any computer.", ""),
 ("jobs", "Personal", "Job search tracker", "Every application on a board, with interviews, contacts and a reminder of who never answered.", """
 application = company | role | salary | applied_date | contact | stage
@@ -124,6 +206,11 @@ application: Harbor Hotels | Web designer | 64000 | @-9 | Julia | Interview
 application: Tiny Planet | Illustrator | 58000 | @-3 | Sam | Applied
 application: Northwind | Design lead | 92000 | @-31 | Omar | Offer
   interview: Omar | @-7 | Went well
+application: Blue Oven | Brand designer | 52000 |  | Ana | Interested
+application: Clay Studio | Art director | 88000 |  | Iris | Interested
+application: Pine Street | Product designer | 71000 | @-6 | Sofia | Interview
+  interview: Sofia Lind | @4 | Talk about the mobile app
+application: City Tech | UX designer | 69000 | @-26 | Hugo | Applied
 """),
 ("money", "Money", "Personal budget", "What came in, what went out and where it went, month by month, with a chart for each category.", """
 entry = description | amount | date | type | category
@@ -136,6 +223,16 @@ entry: Pharmacy | 31.5 | @-1 | Expense | Health
 entry: Dinner out | 48 | @-1 | Expense | Food
 entry: Freelance logo | 350 | @-33 | Income | Work
 entry: Groceries | 128 | @-35 | Expense | Food
+entry: Water and power | 96.4 | @-3 | Expense | Home
+entry: Birthday gift | 35 | @-3 | Expense | Fun
+entry: Bakery | 12.8 | @0 | Expense | Food
+entry: Salary | 3200 | @-37 | Income | Work
+entry: Rent | 1100 | @-36 | Expense | Home
+entry: Concert | 55 | @-40 | Expense | Fun
+entry: Salary | 3200 | @-67 | Income | Work
+entry: Rent | 1100 | @-66 | Expense | Home
+entry: Groceries | 210 | @-62 | Expense | Food
+entry: Dentist | 140 | @-58 | Expense | Health
 """),
 ("bills", "Money", "Bill reminder", "The bills of the month on a calendar, what is late, what is due this week and how much is left to pay.", """
 bill = name | amount | due_date | category | paid
@@ -145,6 +242,12 @@ bill: Credit card | 380.4 | @-2 | Card | no
 bill: Music | 11 | @9 | Subscription | no
 bill: Electricity | 72.9 | @-6 | Home | yes
 bill: Car tax | 210 | @20 | Tax | no
+bill: Water | 38.5 | @6 | Home | no
+bill: Phone | 29.9 | @12 | Home | no
+bill: Movies online | 15 | @15 | Subscription | no
+bill: Rent | 1100 | @-27 | Home | yes
+bill: Credit card | 512 | @-32 | Card | yes
+bill: Gym | 40 | @-9 | Subscription | yes
 """),
 ("calculator", "Money", "Loan calculator", "How much a loan really costs: the payment each month, the total and the interest, updated while you type.", ""),
 ("todo", "Personal", "To-do list", "Today, late and coming up. A simple list of tasks with days, and boxes to tick.", """
@@ -154,6 +257,12 @@ task: Call the bank | About the card | @-1 | no
 task: Buy a gift for Ana | She likes tea | @2 | no
 task: Book the dentist |  | @0 | yes
 task: Clean the desk |  | @5 | no
+task: Pay the electricity bill |  | @0 | no
+task: Reply to Marcus | He asked about Saturday | @0 | no
+task: Return the library books |  | @3 | no
+task: Fix the kitchen lamp | Buy the bulb first | @7 | no
+task: Send the photos to Mom |  | @-2 | yes
+task: Water the balcony |  | @-3 | yes
 """),
 ("kanban", "Personal", "Kanban board", "Tasks as cards to drag from To do to Done, with priorities and deadlines.", """
 task = title | details | deadline | status | priority
@@ -162,6 +271,11 @@ task: Choose the photos |  | @4 | To do | Normal
 task: Fix the contact form |  | @-1 | Doing | High
 task: Send the invoice |  | @1 | To do | Normal
 task: Buy the domain |  | @-5 | Done | Low
+task: Plan the launch party |  | @12 | To do | Low
+task: Translate the site | Portuguese and Spanish | @8 | To do | High
+task: Test on phones |  | @3 | Doing | Normal
+task: Draw the logo |  | @-10 | Done | High
+task: Pick the colors |  | @-8 | Done | Normal
 """),
 ("notes", "Personal", "Private notes", "A notebook with folders, search and pinned notes, kept encrypted on your own computer.", """
 note = title | text | date | folder | pinned
@@ -169,6 +283,11 @@ note: Ideas for the shop | A corner with books and good light. Ask Ana about the
 note: Wi-Fi for guests | Network: Garden. The password is on the fridge. | @-12 | Personal | no
 note: Meeting with Julia | She wants the menus before summer. | @-3 | Work | no
 note: Gift list | Tea, a plant, the blue notebook. | @-7 | Personal | no
+note: Book quotes | "The dark was only a room with the lamp off." | @-2 | Personal | yes
+note: Packing for Lisbon | Comfortable shoes, the camera, a light coat. | @-5 | Personal | no
+note: Name for the newsletter | Slow Mornings? The Corner? Ask the team. | @-4 | Ideas | no
+note: Weekly meeting | Move it to Tuesday. Shorter, and standing up. | @-6 | Work | no
+note: App for the plants | Shows who is thirsty today. | @-9 | Ideas | yes
 """),
 ("habits", "Personal", "Habit tracker", "Check in each day and see which habits are on track this week, with a calendar of the whole history.", """
 habit = name | reason | times_a_week
@@ -185,6 +304,24 @@ habit: Walk | Fresh air | 4
 habit: No phone in bed | Rest | 6
   check_in: @0
   check_in: @-2
+habit: Drink water | Feel better | 7
+  check_in: @0
+  check_in: @-1
+  check_in: @-2
+  check_in: @-3
+  check_in: @-4
+  check_in: @-5
+  check_in: @-6
+  check_in: @-9
+  check_in: @-12
+  check_in: @-33
+habit: Stretch | Back pain | 3
+  check_in: @-1
+  check_in: @-2
+  check_in: @-6
+  check_in: @-8
+  check_in: @-15
+  check_in: @-36
 """),
 ("chores", "Home", "Chore planner", "Who does what at home, how often, and what is due today.", """
 chore = what | who | room | every_days
@@ -196,6 +333,16 @@ chore: Wash the dishes | Anyone | Kitchen | 1
 chore: Clean the bathroom | Parent | Bathroom | 7
   time: @-3 | Leo
 chore: Water the garden | Child | Outside | 2
+chore: Take out the trash | Anyone | Kitchen | 2
+  time: @-2 | Mia
+  time: @-5 | Leo
+chore: Make the beds | Child | Bedroom | 1
+  time: @-1 | Theo
+  time: @-2 | Theo
+chore: Laundry | Parent | Bathroom | 4
+  time: @-1 | Mia
+chore: Dust the shelves | Anyone | Living room | 14
+  time: @-6 | Leo
 """),
 ("shopping", "Home", "Shopping list", "The list for the market, by aisle, with boxes to tick and the total so far.", """
 item = name | quantity | aisle | bought | price
@@ -204,6 +351,11 @@ item: Bread | 1 | Bakery | yes | 4
 item: Milk | 2 | Dairy | no | 2.8
 item: Rice | 1 | Pantry | no | 5.5
 item: Dish soap | 1 | Cleaning | yes | 2.1
+item: Eggs | 12 | Dairy | no | 3.6
+item: Bananas | 8 | Produce | yes | 1.9
+item: Coffee | 1 | Pantry | no | 7.4
+item: Lettuce | 1 | Produce | no | 1.5
+item: Rolls | 6 | Bakery | no | 2.4
 """),
 ("meals", "Home", "Meal planner", "The meals of the week on a calendar and the groceries they need.", """
 meal = dish | date | when | cooked
@@ -215,6 +367,17 @@ meal: Pancakes | @-1 | Breakfast | yes
 grocery: Lentils | 500 g | yes
 grocery: Basil | 1 bunch | no
 grocery: Tortillas | 12 | no
+meal: Omelette | @0 | Breakfast | yes
+meal: Roast chicken | @3 | Dinner | no
+meal: Mushroom risotto | @4 | Dinner | no
+meal: Green salad | @1 | Lunch | no
+meal: Homemade pizza | @5 | Dinner | no
+meal: Fish and rice | @-2 | Dinner | yes
+meal: Vegetable curry | @-4 | Dinner | yes
+grocery: Mushrooms | 300 g | no
+grocery: Rice | 1 kg | yes
+grocery: Eggs | 6 | yes
+grocery: Flour | 1 kg | no
 """),
 ("recipes", "Home", "Recipe box", "Your recipes with ingredients, time and favorites, and a list of the ones ready in 30 minutes.", """
 recipe = name | minutes | servings | description | type | favorite
@@ -225,6 +388,15 @@ recipe: Tomato pasta | 25 | 2 | Cook the garlic slowly, add the tomatoes, then t
 recipe: Banana bread | 70 | 8 | Use very ripe bananas. | Dessert | yes
   ingredient: Bananas | 3
 recipe: Green salad | 10 | 2 | Lemon, oil and salt. | Side | no
+recipe: Pancakes | 20 | 4 | Let the batter rest for five minutes. | Breakfast | yes
+  ingredient: Flour | 200 g
+  ingredient: Eggs | 2
+recipe: Mushroom risotto | 40 | 3 | Add the broth slowly and never stop stirring. | Main | no
+  ingredient: Rice | 250 g
+recipe: Roast potatoes | 50 | 4 | Hot oven, rosemary and patience. | Side | yes
+  ingredient: Potatoes | 1 kg
+recipe: Overnight oats | 5 | 1 | Make it before bed. | Breakfast | no
+  ingredient: Oats | 60 g
 """),
 ("plants", "Home", "Plant care", "Which plants are thirsty today, by how often each one likes water.", """
 plant = name | place | light | every_days
@@ -237,6 +409,15 @@ plant: Snake plant | Bedroom | Low | 20
   watering: @-6
 plant: Fern | Bathroom | Medium | 3
   watering: @-5
+plant: Orchid | Office | Medium | 8
+  watering: @-3
+  watering: @-11
+plant: Cactus | Window | High | 25
+  watering: @-14
+plant: Mint | Kitchen | High | 2
+  watering: @-3
+plant: Peace lily | Living room | Low | 6
+  watering: @-2
 """),
 ("pets", "Home", "Pet health record", "Vaccines, vet visits and birthdays of your pets, with what is coming and what is late.", """
 pet = name | birthday | breed | animal
@@ -247,6 +428,13 @@ pet: rio | 2021-05-04 | Tuxedo | Cat
 pet: Bento | 2019-09-12 | Beagle | Dog
   vaccine: Distemper | @-380 | @-15 | no
 vet_visit: rio | @-40 | Yearly check | 60
+pet: Luna | 2022-02-18 | Mixed | Dog
+  vaccine: Rabies | @-200 | @8 | no
+pet: Mango | 2023-07-30 | Siamese | Cat
+  vaccine: Triple | @-90 | @275 | no
+vet_visit: Bento | @-12 | Ear infection | 85
+vet_visit: Luna | @-75 | Vaccine | 40
+vet_visit: Mango | @-90 | First visit | 55
 """),
 ("belongings", "Home", "Home inventory", "What you own, where it is, until when it has a warranty and who borrowed it.", """
 belonging = name | brand | store | bought_date | warranty_date | room | price | lent_to
@@ -254,6 +442,10 @@ belonging: Laptop | Lumen | City Tech | @-400 | @20 | Office | 1190 |
 belonging: Drill | Forte | Tool Barn | @-200 | @500 | Garage | 89 | Bruno
 belonging: Coffee maker | Moka | Home Shop | @-900 | @-170 | Kitchen | 130 | 
 belonging: Camera | Optik | City Tech | @-100 | @630 | Bedroom | 640 | Ana
+belonging: Bicycle | Vento | Wheel House | @-320 | @45 | Garage | 520 | 
+belonging: Sofa | Nube | Home Shop | @-610 | @120 | Living room | 980 | 
+belonging: Tent | Trail | Outdoor Co | @-150 | @580 | Garage | 210 | Clara
+belonging: Headphones | Optik | City Tech | @-60 | @670 | Office | 180 | 
 """),
 ("books", "Personal", "Reading list", "Books to read, being read and finished, with your rating and the quotes you want to keep.", """
 book = title | author | pages | finished_date | status | rating
@@ -263,6 +455,12 @@ book: The Night Garden | L. Moreau | 320 | @-20 | Finished | 9
 book: Small Machines | T. Okafor | 210 |  | Reading | 
 book: Salt and Paper | I. Lind | 280 |  | Want to read | 
 book: A Year of Bread | M. Rossi | 190 | @-70 | Finished | 7
+book: The Lighthouse Letters | P. Adeyemi | 264 | @-45 | Finished | 8
+  quote: Every storm arrives with its own mail. | 31
+book: Maps for Walking | T. Okafor | 156 | @-110 | Finished | 9
+book: How Rivers Think | C. Duarte | 240 |  | Reading | 
+book: The Quiet Kitchen | M. Rossi | 198 |  | Want to read | 
+book: Blue Hour | L. Moreau | 344 |  | Want to read | 
 """),
 ("studies", "Personal", "Study planner", "Subjects with grades and study hours, homework with deadlines, and a warning on the subjects at risk.", """
 subject = name | teacher
@@ -277,6 +475,16 @@ subject: Math | Mr. Silva
   session: Derivatives | @-1 | 1.5
 homework: Lab report | @2 | Biology | no
 homework: Exercise list 4 | @-1 | Math | no
+subject: History | Mr. Amari
+  exam: Revolutions | @-9 | 9
+  session: Reading | @-3 | 2.5
+subject: Chemistry | Ms. Vale
+  exam: Bonds | @-6 | 6.5
+  exam: Solutions | @11 | 
+  session: Exercises | @-4 | 1
+homework: Essay on cities | @5 | History | no
+homework: Lab notes | @-4 | Chemistry | yes
+homework: Read chapter 6 | @1 | Biology | no
 """),
 ("workouts", "Health", "Workout log", "Workouts of the week with sets, reps and weight, and how the volume grows.", """
 workout = name | date | minutes | type
@@ -288,6 +496,16 @@ workout: Morning run | @-3 | 32 | Running
 workout: Upper body | @-5 | 50 | Strength
   exercise: Bench press | 4 | 8 | 45
 workout: Yoga | @-9 | 40 | Yoga
+workout: Legs | @-8 | 50 | Strength
+  exercise: Squat | 4 | 8 | 55
+  exercise: Leg press | 3 | 12 | 90
+workout: Long run | @-12 | 58 | Running
+workout: Back and arms | @-2 | 45 | Strength
+  exercise: Deadlift | 4 | 6 | 80
+  exercise: Rowing | 3 | 10 | 40
+workout: Upper body | @-33 | 48 | Strength
+  exercise: Bench press | 4 | 8 | 40
+workout: Yoga | @-38 | 40 | Yoga
 """),
 ("health", "Health", "Health log", "Symptoms, medicines and doctor visits in one private place, ready to show in the next appointment.", """
 symptom = what | date | time | possible_cause | how_strong
@@ -298,6 +516,14 @@ symptom: Back pain | @-4 | 09:00 | Long day sitting | 7
 symptom: Headache | @-9 | 18:30 | Bright screen | 4
 medicine: Vitamin D | 1 pill | Morning | @60
 visit: Dr. Amaral | @12 | Yearly check
+symptom: Allergy | @-6 | 08:15 | Dust | 5
+symptom: Headache | @-14 | 16:00 | Little sleep | 5
+symptom: Sore throat | @-18 | 07:40 | Cold weather | 3
+symptom: Back pain | @-24 | 20:10 | Long day sitting | 6
+medicine: Allergy pill | 1 pill | Night | @14
+medicine: Eye drops | 2 drops | Morning and night | @5
+visit: Dr. Lane | @-30 | Allergy
+visit: Dr. Osei | @34 | Eye exam
 """),
 ("trips", "Personal", "Trip planner", "Trips with budget and expenses, a packing list and the plan of each day.", """
 trip = place | start_date | end_date | budget | status
@@ -312,44 +538,106 @@ packing_item: Shirts | 5 | no
 packing_item: Charger | 1 | yes
 plan: Tram 28 | @21 | 10:00 | Martim Moniz
 plan: Pastries in Belém | @22 | 16:00 | Belém
+trip: Paraty | @-60 | @-55 | 900 | Done
+  expense: Bus | 80 | @-60 | Transport
+  expense: Boat tour | 65 | @-58 | Tours
+  expense: Restaurants | 190 | @-57 | Food
+packing_item: Comfortable shoes | 1 | no
+packing_item: Sunscreen | 1 | no
+packing_item: Passport | 1 | yes
+plan: Oceanarium | @23 | 11:00 | Parque das Nações
+plan: Sunset at the castle | @24 | 18:30 | Castelo de S. Jorge
 """),
-("launch", "Landing pages", "Product launch page", "A dark page for a product that is coming: a glowing headline, a waiting list kept in Supabase, plans with a yearly discount and questions that open.", ""),
+("launch", "Landing pages", "Product launch page", "A dark page for a product that is coming: a glowing headline, a waiting list kept in Firebase, plans with a yearly discount and questions that open.", ""),
 ("cafe", "Landing pages", "Café website", "A warm page for a place on the corner, with a drawn cup of coffee, a menu in tabs, the address and the hours.", ""),
 ("portfolio", "Landing pages", "Designer portfolio", "Huge type, projects in a colorful grid that filters by kind of work, and a second page about the person.", ""),
 ("landing", "Landing pages", "Studio page", "A page with a layout of its own: a colorful header, a grid of numbers, plans with a yearly discount and questions that open.", ""),
-("gallery", "Design", "Media library", "Photos, videos and music kept inside the encrypted data, in albums. Add a picture and see it in the grid.", ""),
+("gallery", "Design", "Media library", "Photos, videos and music kept inside the encrypted data, in albums. Add a picture and see it in the grid.", """
+photo = caption | picture | taken | album
+clip = name | film | notes
+song = name | artist | sound
+photo: Sunset at the bay | @file:hero.svg | @-3 | Trips
+photo: The arches at night | @file:arches.svg | @-5 | Trips
+photo: Houses on the hill | @file:houses.svg | @-6 | Trips
+photo: A morning at the beach | @file:beach.svg | @-20 | Family
+photo: The colorful steps | @file:steps.svg | @-22 | Family
+photo: Sailing alone | @file:lost.svg | @-41 | Work
+clip: The bay at the end of the day | @file:bay.webm | Boats, birds and the cable car
+clip: Kites over the hill | @file:kites.webm | A windy Sunday
+song: Slow Morning | Aurora | @file:morning.mp3
+song: By the Sea | Aurora | @file:sea.mp3
+"""),
 ("hello", "First steps", "Hello World", "The smallest app there is: one screen and one text.", ""),
 ("weather", "Online services", "Weather", "Looks for a city and shows the weather of the next days, asking a free service on the internet.", ""),
-("assistant", "Online services", "Chat with Claude", "A chat with Claude that keeps the conversations on your computer. It asks for your own key when it is installed.", ""),
+("assistant", "Online services", "Chat with Claude", "A chat with Claude that keeps the conversations on your computer. It asks for your own key when it is installed.", """
+chat = title
+message = role | content
+chat: Dinner with what I have
+  message: user | I have eggs, tomatoes and old bread. What can I cook?
+  message: assistant | Shakshuka with toast. Cook the tomatoes with garlic until they are thick, open the eggs on top, cover for five minutes, and toast the bread to go with it.
+chat: A name for my café
+  message: user | Give me three short names for a café on a corner.
+  message: assistant | 1. Aurora: it opens early. 2. The Corner: people already call it that. 3. Second Cup: nobody stops at one.
+chat: Explain compound interest
+  message: user | Explain compound interest in two sentences.
+  message: assistant | You earn interest on your money, and then interest on that interest. That is why time matters more than the amount: 100 a month for 30 years beats 200 a month for 12.
+"""),
 ("whatsapp", "Online services", "WhatsApp desk", "Receives and answers messages of the WhatsApp Business service, checking that each one is genuine.", """
 contact = name | phone
-message = text | date | direction | seen
+message = text | direction | seen
 contact: Ana Costa | 15550110
-  message: Hi, is the cake ready? | @0 | received | no
+  message: Hi! Do you make cakes for Saturday? | received | yes
+  message: We do! For how many people? | sent | yes
+  message: About twenty. Chocolate, please. | received | yes
+  message: Done. It will be ready at 10. | sent | yes
+  message: Hi, is the cake ready? | received | no
 contact: Bruno Dias | 15550121
-  message: See you tomorrow! | @-1 | sent | yes
+  message: Can I pick it up tomorrow? | received | yes
+  message: See you tomorrow! | sent | yes
+contact: Clara Nunes | 15550133
+  message: The cupcakes were a success. Thank you! | received | no
+contact: Hugo Martin | 15550183
+  message: How much is the lemon tart? | received | yes
+  message: It is 26. Would you like one? | sent | yes
 """),
 ("facebook", "Online services", "Page posts", "Writes drafts and publishes them on a Facebook page.", """
 draft = message | link | posted
 draft: We open on Saturday at 9. Come for coffee! |  | no
 draft: Thank you for the first hundred visits. |  | yes
+draft: New on the menu: carrot cake, only on Fridays. |  | no
+draft: We are looking for someone to join the morning team. Write to us! | https://aurora.example/jobs | no
 """),
 ("api", "Online services", "Tasks API", "An app that answers other programs on your computer: it lists, creates, changes and deletes tasks over HTTP.", """
 task = title | due_date | done
 task: Renew the certificate | @5 | no
 task: Clean the logs | @-1 | no
 task: Update the docs | @-3 | yes
+task: Call the bank | @1 | no
+task: Send the report | @0 | no
+task: Back up the server | @3 | no
+task: Order new keyboards | @-6 | yes
 """),
 ]
-# These need what a page can't have: keys, or answering other programs.
+# These use a service or a key. On the site, a pretend one answers most of them.
 LIMITED = {
-    "supabase": "Here you can see the first screen. Signing in needs the installed rio and your own Supabase project.",
-    "firebase": "Here you can see the first screen. Signing in needs the installed rio and your own Firebase project.",
-    "launch": "Joining the list needs your own Supabase project. Everything else works right here.",
-    "assistant": "Here you can see the screens. Sending messages needs the installed rio and your own key.",
-    "whatsapp": "Here you can see the screens. Talking to WhatsApp needs the installed rio and your own keys.",
-    "facebook": "Here you can see the screens. Publishing needs the installed rio and your own key.",
+    "firebase": "In this demo a pretend service answers. To use it for real, put your Firebase project in the code.",
+    "launch": "Joining the list needs your own Firebase project. Everything else works right here.",
+    "assistant": "In this demo the answers are ready-made. To talk to Claude, install rio and use your own key.",
+    "whatsapp": "In this demo nothing is really sent. To talk to WhatsApp, install rio and use your own keys.",
+    "facebook": "In this demo nothing is really published. To use your page, install rio and use your own key.",
+    "weather": "The first forecast here is an example. Search for a city and the answer comes from the real service.",
     "api": "Here you can see the screen. Answering other programs needs the installed rio.",
+}
+# The examples that open with the pretend services of demo.js, and what each does when it opens.
+DEMO = {
+    "team": ["sign_in(first(member))"],
+    "firebase": ['sign_in("ana@example.com", "demo1234")', "load()"],
+    "launch": [],
+    "assistant": ["choose(first(chat))"],
+    "whatsapp": ["choose(first(contact))"],
+    "facebook": ["refresh()"],
+    "weather": ["look()"],
+    "api": [],
 }
 
 PEOPLE = """

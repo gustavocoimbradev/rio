@@ -1,5 +1,5 @@
 app "Drift"
-  supabase: "https://your-project.supabase.co", "sb_publishable_your-key"
+  firebase: "your-project-id", "your-web-api-key"
 
 state email = ""
 state joined = no

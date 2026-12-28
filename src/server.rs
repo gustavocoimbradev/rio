@@ -602,7 +602,7 @@ fn export(opened: &Mutex<Opened>, b: &Json) -> Result<Json, String> {
             let rio = program::rio_for(program::WINDOWS)?;
             (format!("{title}.exe"), if pictures.is_empty() { rio } else { program::with_icon(rio, &pictures)? })
         }
-        "linux" => (title, program::rio_for(program::LINUX)?),
+        "linux" => (format!("{title}.AppImage"), crate::appimage::build(program::rio_for(program::LINUX)?, &app)?),
         _ => return Err("rio doesn't know this request.".into()),
     };
     let ready = json!({ "ready": name });

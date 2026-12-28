@@ -7,6 +7,7 @@ mod ai;
 mod answers;
 mod cloud;
 mod api;
+mod appimage;
 mod help;
 mod home;
 mod hub;
@@ -32,7 +33,7 @@ mod wire;
 mod words;
 
 use lang::{App, Kind};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{exit, Command, Stdio};
 
 const HELP: &str = "rio: describe a personal app in one file and run it on your computer.
@@ -65,9 +66,19 @@ fn join_terminal() {
 #[cfg(not(windows))]
 fn join_terminal() {}
 
+/// This program. Some tools for AppImages open only its first part, and say where the whole file is.
+fn me() -> Option<PathBuf> {
+    let whole = std::env::var_os("TARGET_APPIMAGE").filter(|_| cfg!(target_os = "linux"));
+    whole.map(PathBuf::from).filter(|p| p.is_file()).or_else(|| std::env::current_exe().ok())
+}
+
 fn main() {
     lang::set_tongue(words::tag());
-    if let Some((exe, app)) = std::env::current_exe().ok().and_then(|e| program::embedded(&e).map(|s| (e, s))) {
+    if let Some((exe, app)) = me().and_then(|e| program::embedded(&e).map(|s| (e, s))) {
+        #[cfg(target_os = "linux")]
+        if appimage::answer(&exe, &app) {
+            return;
+        }
         #[cfg(target_os = "linux")]
         linux::settle(&exe, &app);
         return show(Ok(server::Opened::embedded(exe, app)), false);

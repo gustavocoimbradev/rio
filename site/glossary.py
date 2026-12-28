@@ -27,7 +27,6 @@ connects | connects: api.example.com | The internet addresses the app may talk t
 secrets | secrets: service_key | Keys that rio asks the person for and keeps encrypted, out of the code. | Chaves que o rio pede à pessoa e guarda criptografadas, fora do código. | Claves que rio pide a la persona y guarda cifradas, fuera del código.
 api | api: 8080 | Turns on the app's own API, at that port. | Liga a API do próprio app, nessa porta. | Activa la API de la propia app, en ese puerto.
 firebase | firebase: "my-project", "AIza..." | Keeps accounts and records online, with Firebase. | Guarda contas e registros online, com o Firebase. | Guarda cuentas y registros en línea, con Firebase.
-supabase | supabase: "https://abc.supabase.co", "sb_publishable_..." | Keeps accounts and records online, with Supabase. | Guarda contas e registros online, com o Supabase. | Guarda cuentas y registros en línea, con Supabase.
 language | language: en | The language the app is written in, when it has words in others. | A língua em que o app foi escrito, quando ele tem words em outras. | El idioma en que se escribió la app, cuando tiene words en otros.
 site | site: "https://example.com" | Where the app will be on the web, for search engines and shared links. | Onde o app vai ficar na web, para buscadores e links compartilhados. | Dónde estará la app en la web, para buscadores y enlaces compartidos.
 about | about: "Plans and prices" | What search engines show about the app, or about one screen. | O que os buscadores mostram sobre o app, ou sobre uma tela. | Lo que los buscadores muestran sobre la app, o sobre una pantalla.
@@ -188,14 +187,14 @@ minutes_between | minutes_between(start, now) | How many minutes from one time t
 # People and accounts | Pessoas e contas | Personas y cuentas
 me | me().name | Who is using the app, or nothing when nobody signed in. | Quem está usando o app, ou nada quando ninguém entrou. | Quien está usando la app, o nada cuando nadie ha entrado.
 sign_in | sign_in(person) | From here on, me() is this person. | Daqui em diante, me() é essa pessoa. | De aquí en adelante, me() es esta persona.
-sign_up | sign_up(email, password) | Creates an account in Firebase or Supabase. | Cria uma conta no Firebase ou no Supabase. | Crea una cuenta en Firebase o Supabase.
+sign_up | sign_up(email, password) | Creates an account in Firebase. | Cria uma conta no Firebase. | Crea una cuenta en Firebase.
 sign_out | sign_out() | Nobody is signed in anymore. | Ninguém mais está conectado. | Ya no hay nadie conectado.
 reset_password | reset_password(email) | Sends an email to choose a new password. | Envia um email para escolher uma nova senha. | Envía un email para elegir una nueva contraseña.
 hash_password | hash_password(text) | Scrambles a password, so it can be kept. | Embaralha uma senha, para poder ser guardada. | Cifra una contraseña, para poder guardarla.
 check_password | check_password(typed, person.password) | Whether the password is right. | Se a senha está certa. | Si la contraseña es correcta.
 
 # Records online | Registros online | Registros en línea
-cloud_list | cloud_list("tasks") | The records of a table in Firebase or Supabase. | Os registros de uma tabela no Firebase ou no Supabase. | Los registros de una tabla en Firebase o Supabase.
+cloud_list | cloud_list("tasks") | The records of a collection in Firebase. | Os registros de uma coleção no Firebase. | Los registros de una colección en Firebase.
 cloud_get | cloud_get("tasks", id) | One record. | Um registro. | Un registro.
 cloud_add | cloud_add("tasks", {title: "Hi"}) | Creates a record. | Cria um registro. | Crea un registro.
 cloud_change | cloud_change("tasks", id, {done: yes}) | Changes a record. | Muda um registro. | Cambia un registro.

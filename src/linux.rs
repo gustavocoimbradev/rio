@@ -1,5 +1,6 @@
 //! What Linux needs: a place in the menu, an icon for the window, and to know whether it can draw one.
 
+use crate::appimage::{entry_of, plain, ICON};
 use crate::program::Bundle;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -9,14 +10,6 @@ use std::process::{Command, Stdio};
 #[cfg(window)]
 pub fn draws() -> bool {
     std::env::var_os("RIO_NO_WINDOW").is_none() && ["DISPLAY", "WAYLAND_DISPLAY"].iter().any(|n| std::env::var_os(n).is_some())
-}
-
-/// The name that joins a window to its entry in the menu.
-fn entry_of(app: Option<&Bundle>) -> String {
-    match app {
-        Some(app) => format!("rio-app-{}", app.id.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>()),
-        None => "rio".into(),
-    }
 }
 
 /// Gives the same name to the windows, once there is something to draw them.
@@ -82,7 +75,6 @@ fn name(entry: &str) {
     let _ = entry;
 }
 
-const ICON: &str = include_str!("../assets/rio.svg");
 const KIND: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-rio">
@@ -115,10 +107,6 @@ fn quoted(path: &Path) -> String {
     out + "\""
 }
 
-fn plain(text: &str) -> String {
-    text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().replace('\\', "\\\\")
-}
-
 /// Runs a program of the system that may not be there.
 fn tell(program: &str, args: &[&str]) {
     let _ = Command::new(program).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
@@ -127,7 +115,7 @@ fn tell(program: &str, args: &[&str]) {
 /// Puts a program made with rio in the menu, with its own icon, the first time it opens or when it changes place.
 /// The menu stops showing it by itself when the file is deleted.
 pub fn settle(exe: &Path, app: &Bundle) {
-    let entry = entry_of(Some(app));
+    let entry = entry_of(app);
     name(&entry);
     let Some(shares) = shares() else { return };
     let title = crate::lang::parse(&app.source).map_or_else(|_| "rio".into(), |a| a.name);

@@ -214,8 +214,8 @@ LESSONS[-1]["answer"] = LESSONS[-1]["start"].replace("accent: #0b7a75", "accent:
 
 SAYS = {
     "learn": ("Learn", "Aprender", "Aprender"),
-    "title": ("Learn rio", "Aprenda rio", "Aprende rio"),
-    "tab": ("Learn rio: a free, hands-on course in 10 short lessons", "Aprenda rio: um curso prático e grátis em 10 lições curtas", "Aprende rio: un curso práctico y gratis en 10 lecciones cortas"),
+    "title": ("Introductory rio course", "Curso introdutório de rio", "Curso introductorio de rio"),
+    "tab": ("Introductory rio course: free, hands-on, in 10 short lessons", "Curso introdutório de rio: prático e grátis, em 10 lições curtas", "Curso introductorio de rio: práctico y gratis, en 10 lecciones cortas"),
     "about": ("A free course to learn the rio language from zero. You make a real app, step by step, right in the browser, and see it change as you type.",
               "Um curso grátis para aprender a linguagem rio do zero. Você faz um app de verdade, passo a passo, no navegador, e vê tudo mudar enquanto digita.",
               "Un curso gratis para aprender el lenguaje rio desde cero. Haces una app de verdad, paso a paso, en el navegador, y la ves cambiar mientras escribes."),

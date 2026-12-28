@@ -50,7 +50,7 @@ The [examples](examples) are complete apps. Start from the closest one:
 | Pictures, videos and sounds | [`gallery.rio`](examples/gallery.rio) |
 | Using a service on the internet | [`weather.rio`](examples/weather.rio), [`assistant.rio`](examples/assistant.rio) (Claude), [`whatsapp.rio`](examples/whatsapp.rio), [`facebook.rio`](examples/facebook.rio) |
 | People who sign in, private screens and permissions | [`team.rio`](examples/team.rio) |
-| Accounts and data shared on the internet | [`supabase.rio`](examples/supabase.rio), [`firebase.rio`](examples/firebase.rio) |
+| Accounts and data shared on the internet | [`firebase.rio`](examples/firebase.rio) |
 | Being an API for other programs | [`api.rio`](examples/api.rio) |
 
 ## Rules
@@ -514,15 +514,15 @@ screen "Members" when me().role == Admin
 - Routes of the API and `every` aren't a person, so the rules of `allow` don't apply to them.
 - Someone has to be the first: create the first account with a screen that appears while `count(member) == 0`, as [`team.rio`](examples/team.rio) does.
 
-These accounts live on one computer and organize who does what in an app that several people use there. Whoever owns the computer can change the `.rio` file, so they don't keep a secret from that person. When people are on different computers, or can't trust each other, use Firebase or Supabase, where the rules are kept by the service.
+These accounts live on one computer and organize who does what in an app that several people use there. Whoever owns the computer can change the `.rio` file, so they don't keep a secret from that person. When people are on different computers, or can't trust each other, use Firebase, where the rules are kept by the service.
 
-## Firebase and Supabase
+## Firebase
 
-An app can keep accounts and data on the internet, to share them between people and computers. Put the service under `app`, with its public key:
+An app can keep accounts and data on the internet, to share them between people and computers. Put your Firebase project under `app`, with its public key:
 
 ```text
 app "Shared Tasks"
-  supabase: "https://your-project.supabase.co", "sb_publishable_your-key"
+  firebase: "your-project-id", "your-web-api-key"
 
 state email = ""
 state password = ""
@@ -567,23 +567,13 @@ screen "Tasks" when me()
   button: "Sign out" do sign_out()
 ```
 
-With Firebase only the line under `app` changes:
-
-```text
-app "Shared Tasks"
-  firebase: "your-project-id", "your-web-api-key"
-
-screen "Home"
-  text: "The rest of the code is the same."
-```
-
 | Write | What it does |
 |---|---|
-| `sign_up(email, password)` | Creates an account and signs in. If the service asks to confirm the email first, `me()` stays empty |
+| `sign_up(email, password)` | Creates an account and signs in |
 | `sign_in(email, password)`, `sign_out()` | The person stays signed in the next time the app opens |
 | `reset_password(email)` | The service sends an email to choose a new password |
 | `me()` | Has `id`, `email` and `role` |
-| `cloud_list("tasks", filter: {done: no}, sort: "title", down: yes, limit: 50)` | The rows of a table or collection. In `filter` each field is equal to the value, or to one of a list. All but the name can be left out |
+| `cloud_list("tasks", filter: {done: no}, sort: "title", down: yes, limit: 50)` | The rows of a collection. In `filter` each field is equal to the value, or to one of a list. All but the name can be left out |
 | `cloud_get("tasks", id)` | One row, or nothing |
 | `cloud_add("tasks", {title: "Hi"})` | Creates a row and gives it, with its `id` |
 | `cloud_change("tasks", id, {done: yes})` | Changes only these fields |
@@ -591,26 +581,8 @@ screen "Home"
 
 - They work in actions, `start`, `every` and routes. Keep what comes in a `state` to show it. Nothing arrives by itself: load again after a change, and with `every 30 seconds` to see what others did.
 - The address of the service is allowed by itself, with no `connects`. What is in the service isn't in the encrypted data of the app, and needs internet.
-- An app uses only one of them.
 
-**The key in the code is public, and that is fine.** It only says which project it is. What protects the data are the rules of the service, so they have to be written before anyone uses the app. Secret keys (`sb_secret_…`, `service_role`, or the private key of a service account) go around the rules, and rio refuses them.
-
-**To connect Supabase:** create a project at supabase.com. The address and the publishable key (`sb_publishable_…`) are in the project's API settings. In the SQL Editor, create the table with its rules, so each person only reaches their own rows:
-
-```sql
-create table tasks (
-  id bigint generated always as identity primary key,
-  owner uuid not null default auth.uid(),
-  title text not null,
-  done boolean not null default false
-);
-
-alter table tasks enable row level security;
-
-create policy "own rows" on tasks for all to authenticated
-  using ((select auth.uid()) = owner)
-  with check ((select auth.uid()) = owner);
-```
+**The key in the code is public, and that is fine.** It only says which project it is. What protects the data are the rules of the service, so they have to be written before anyone uses the app. The private key of a service account goes around the rules, and rio refuses it.
 
 **To connect Firebase:** create a project at console.firebase.google.com and add a web app: the `projectId` and the `apiKey` it shows are the two values. In Authentication, turn on the Email/Password provider. Create a Firestore database, and in its Rules put:
 
@@ -628,9 +600,9 @@ service cloud.firestore {
 
 In Firestore a list has to ask only for what the rules allow, so the `filter: {owner: me().id}` is needed.
 
-**Roles:** `me().role` comes from what only you can change: `role` in the `app_metadata` of the user in Supabase, or a custom claim named `role` in Firebase. Use it in `when` to hide screens, and in the rules of the service to really protect the data.
+**Roles:** `me().role` comes from what only you can change: a custom claim named `role`. Use it in `when` to hide screens, and in the rules of the service to really protect the data.
 
-The complete apps are [`supabase.rio`](examples/supabase.rio) and [`firebase.rio`](examples/firebase.rio).
+The complete app is [`firebase.rio`](examples/firebase.rio).
 
 ## Being an API
 
@@ -698,20 +670,20 @@ In **File**, **Export the app**, rio makes something that opens without rio, for
 | For | What you get | What it can use |
 |---|---|---|
 | Windows | One `.exe` that opens with a double-click | Everything |
-| Linux | One file that opens in its own window | Everything |
+| Linux | One `.AppImage` that opens in its own window | Everything |
 | Web | One `index.html` with everything inside. With more than one screen, a `.zip` with a page for each | Everything, except what lives in a computer |
 
 The code and the files next to it go along. Data, passwords and keys never do. To send a Linux program to someone, know that a download may lose the permission to run: in its properties, allow it to run as a program.
 
 **For the web**, put the `index.html`, or what is inside the `.zip`, on Vercel, Netlify, GitHub Pages or any host. There is nothing to build and no server to run. The page runs in the browser of each visitor, so it can't have three things:
 
-- **`data`**: what is kept with it lives in one computer. On the web, each visitor would only see their own records, and lose them. Keep them online with [Firebase or Supabase](#firebase-and-supabase): `cloud_list`, `cloud_add`, `cloud_change` and `cloud_delete`.
-- **`secrets`**: whoever opens the page could read them. The key of Firebase and Supabase is public, so it can stay in the code. What protects the data are the rules of the service.
+- **`data`**: what is kept with it lives in one computer. On the web, each visitor would only see their own records, and lose them. Keep them online with [Firebase](#firebase): `cloud_list`, `cloud_add`, `cloud_change` and `cloud_delete`.
+- **`secrets`**: whoever opens the page could read them. The key of Firebase is public, so it can stay in the code. What protects the data are the rules of the service.
 - **`api` and `route`**: no program is running to answer.
 
 `state`, `function`, `action`, `every`, `sign_up`, `sign_in`, screens and all the looks work the same. Who signs in stays signed in. Each screen is a page with its own address, title and description, like `/plans/` for `screen "Plans"`, so search engines find all of them. The first screen is the start of the site. Links to a page, going back and reloading work on any host. `get` and `post` work with services that accept requests from web pages.
 
-A landing page needs none of that: only screens. See [`cafe.rio`](examples/cafe.rio), and [`launch.rio`](examples/launch.rio), which keeps a waiting list in Supabase.
+A landing page needs none of that: only screens. See [`cafe.rio`](examples/cafe.rio), and [`launch.rio`](examples/launch.rio), which keeps a waiting list in Firebase.
 
 ## What rio does on its own
 

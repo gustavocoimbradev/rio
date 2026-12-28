@@ -814,19 +814,12 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
                 break;
             }
         },
-        "firebase" | "supabase" => {
-            let example = match name.as_str() {
-                "firebase" => "firebase: \"my-project\", \"AIza...\"",
-                _ => "supabase: \"https://abc.supabase.co\", \"sb_publishable_...\"",
-            };
-            let part = |p: &mut Parser| p.text("the address and the key").or_else(|_| fail(l.no, format!("Write it like: {example}")));
+        "firebase" => {
+            let part = |p: &mut Parser| p.text("the project and the key").or_else(|_| fail(l.no, "Write it like: firebase: \"my-project\", \"AIza...\""));
             let place = part(&mut p)?;
             p.expect(",")?;
             let key = part(&mut p)?;
-            if o.cloud.is_some() {
-                return fail(l.no, "An app uses one of them: firebase or supabase.");
-            }
-            let cloud = Cloud::new(name == "firebase", &place, &key).or_else(|e| fail(l.no, e))?;
+            let cloud = Cloud::new(&place, &key).or_else(|e| fail(l.no, e))?;
             o.connects.extend(cloud.hosts());
             o.cloud = Some(cloud);
         }
@@ -858,7 +851,7 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
         }
         "about" => o.about = Some(p.text("what the app is, in one or two sentences")?),
         "picture" => o.picture = Some(p.text("the name of a picture next to the app")?),
-        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "firebase", "supabase", "api", "language", "site", "about", "picture"].into_iter())),
+        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "firebase", "api", "language", "site", "about", "picture"].into_iter())),
     }
     p.end()
 }
@@ -1260,7 +1253,7 @@ impl<'a> Scope<'a> {
         }
         let online = f.starts_with("cloud_") || matches!(f, "sign_up" | "reset_password") || (f == "sign_in" && plain.len() == 2);
         if online && self.app.options.cloud.is_none() {
-            return fail(self.line, "Say where the accounts and the data are, in a line under app, like: supabase: \"https://abc.supabase.co\", \"sb_publishable_...\"");
+            return fail(self.line, "Say where the accounts and the data are, in a line under app, like: firebase: \"my-project\", \"AIza...\"");
         }
         Ok(Expr::Call(f.to_string(), self.many_exprs(plain)?, self.named(named)?))
     }
@@ -2289,7 +2282,7 @@ pub fn expression(app: &App, text: &str) -> Res<Expr> {
 }
 
 /// The same, for something that only an action can do.
-#[cfg(test)]
+#[cfg(any(test, target_arch = "wasm32"))]
 pub fn action(app: &App, text: &str) -> Res<Expr> {
     let mut p = Parser::new(crate::syntax::tokens(text, 1)?, 1);
     let raw = p.full()?;

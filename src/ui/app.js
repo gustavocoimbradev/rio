@@ -69,6 +69,11 @@ function shown(data, r, name) {
 const monthName = v => /^\d{4}-\d{2}$/.test(v)
   ? new Date(v.slice(0, 4), v.slice(5) - 1, 1).toLocaleDateString(tongue.locale, { month: "short", year: "numeric" }) : v;
 const untitled = data => t("Untitled {}", words(data));
+// A record without a name of its own goes by the one it belongs to: a check in, by its habit.
+const around = r => {
+  const [data, id] = Object.entries(r.owners ?? {})[0] ?? [], owner = S.records?.[data]?.find(x => x.id === id);
+  return owner && show(data, owner, fieldsOf(data)[0].name);
+};
 const title = (data, r) => show(data, r, fieldsOf(data)[0].name) || untitled(data);
 
 let hide;
@@ -167,6 +172,7 @@ async function call(path, body) {
 function goTo(i) {
   screen = i;
   $("main").scrollTop = 0;
+  scrollTo({ top: 0, behavior: "instant" });
   return call("/api/state");
 }
 function download(blob, name) {
@@ -312,7 +318,7 @@ async function apiKey(renew) {
 const TARGETS = [
   ["windows", "Windows", "One .exe that opens with a double-click, on Windows 10 and 11.",
     '<path d="M1 3.2 7.2 2.300v5.500H1zM8 2.2 15 1.200v6.600H8zM1 8.600h6.200v5.500L1 13.200zM8 8.600h7v6.600l-7-1z"/>'],
-  ["linux", "Linux", "One file that opens in its own window, on Ubuntu, Fedora, Mint and others.",
+  ["linux", "Linux", "One .AppImage that opens in its own window, on Ubuntu, Fedora, Mint and others.",
     '<path d="M1.5 2.500h13v11h-13zM3 4v8h10V4zM4 5.3 6.8 8 4 10.700l-.8-.9L5.1 8 3.2 6.200zM7.3 9.800h4v1.200h-4z" fill-rule="evenodd"/>'],
   ["web", "Web", "A site ready for Vercel, Netlify, GitHub Pages or any host. Each screen is a page.",
     '<path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm4.9 4.300h-2.200a9 9 0 0 0-.9-2.3 5.6 5.6 0 0 1 3.1 2.300zM8 2.400c.5.7 1 1.6 1.3 2.900H6.700C7 4 7.5 3.1 8 2.400zM2.6 9.300a5.5 5.5 0 0 1 0-2.600h2.500a14 14 0 0 0 0 2.600zm.5 1.400h2.200c.2.9.5 1.7.9 2.300a5.6 5.6 0 0 1-3.1-2.300zM5.3 5.300H3.100A5.6 5.6 0 0 1 6.2 3c-.4.6-.7 1.4-.9 2.300zM8 13.600c-.5-.7-1-1.6-1.3-2.900h2.600C9 12 8.5 12.9 8 13.600zm1.5-4.300h-3a12 12 0 0 1 0-2.600h3a12 12 0 0 1 0 2.600zm.3 3.700c.4-.6.7-1.4.9-2.300h2.200A5.6 5.6 0 0 1 9.8 13zm1.1-3.700a14 14 0 0 0 0-2.600h2.500a5.5 5.5 0 0 1 0 2.600z" fill-rule="evenodd"/>'],
@@ -665,7 +671,7 @@ const blocks = {
               onclick: e => { if (field && e.target === e.currentTarget) edit(b.data, null, { [b.by]: date }); } },
               el("span", {}, String(d.getDate())),
               ...list.filter(r => (r.values[b.by] ?? r.calcs[b.by]) === date).map(r =>
-                el("button", { onclick: () => pick(b, r.id) }, b.columns.slice(0, 2).filter(c => c !== b.by).map(c => show(b.data, r, c)).filter(Boolean).join(" · ") || untitled(b.data))));
+                el("button", { onclick: () => pick(b, r.id) }, b.columns.slice(0, 2).filter(c => c !== b.by).map(c => show(b.data, r, c)).filter(Boolean).join(" · ") || around(r) || untitled(b.data))));
           })));
     };
     fill();

@@ -36,6 +36,7 @@ use base64::Engine;
 use run::{Host, Kept};
 use serde_json::{json, Value as Json};
 use session::{lock, Session};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -47,6 +48,8 @@ struct Opened {
     session: Result<Arc<Session>, String>,
     /// A page made to be put on the web, that shows only its app.
     page: bool,
+    /// What an example of the site does when it opens, so it doesn't start empty.
+    demo: Option<Vec<String>>,
 }
 
 static OPENED: Mutex<Option<Opened>> = Mutex::new(None);
@@ -65,14 +68,31 @@ fn start(source: &str, again: bool) -> Result<Arc<Session>, String> {
     }
 }
 
+/// Opens the way of an example. After a change in the code, a line may not fit anymore.
+fn show(o: &Opened) {
+    let (Ok(s), Some(demo)) = (&o.session, &o.demo) else { return };
+    let _ = s.permit(true);
+    for line in demo {
+        if let Ok(e) = lang::action(&s.app, line) {
+            s.act(|run| drop(run.eval(&e)));
+        }
+    }
+}
+
 /// Puts the sample records in: a list of { data, values, under: [...] }.
-fn fill(s: &Session, list: &Json, owner: Option<(&str, i64)>) -> Result<(), String> {
+fn fill(s: &Session, list: &Json, files: &Json, owner: Option<(&str, i64)>) -> Result<(), String> {
     for r in list.as_array().into_iter().flatten() {
         let data = r["data"].as_str().unwrap_or("");
         let values = r["values"].as_object().into_iter().flatten();
-        let values = values.map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect();
+        let mut values: BTreeMap<_, _> = values.map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect();
+        // @file:name is one of the files that came along: its kind and its bytes in base64.
+        for v in values.values_mut() {
+            let Some(name) = v.strip_prefix("@file:").map(String::from) else { continue };
+            let bytes = base64::engine::general_purpose::STANDARD.decode(files[&name][1].as_str().unwrap_or("")).unwrap_or_default();
+            *v = format!("{}{}", value::FILE, s.keep(Kept { name: name.clone(), kind: files[&name][0].as_str().unwrap_or("").into(), bytes })?);
+        }
         let id = s.save(data, None, &values, owner)?;
-        fill(s, &r["under"], Some((data, id)))?;
+        fill(s, &r["under"], files, Some((data, id)))?;
     }
     s.touch();
     Ok(())
@@ -129,14 +149,19 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
         lang::set_tongue(b["tongue"].as_str().unwrap_or(""));
         let session = start(&source, false);
         if let Ok(s) = &session {
-            fill(s, &b["seed"], None)?;
+            fill(s, &b["seed"], &b["files"], None)?;
             // Who opens a page already chose to talk to where it talks.
             if page {
                 let _ = s.permit(true);
             }
             api::start(s);
         }
-        *opened = Some(Opened { source, draft: None, session, page });
+        let demo = b["demo"].as_array().map(|l| l.iter().filter_map(|x| x.as_str().map(String::from)).collect());
+        if demo.is_some() {
+            store::pretend();
+        }
+        let o = opened.insert(Opened { source, draft: None, session, page, demo });
+        show(o);
         return Ok(json!({}));
     }
     let o = opened.as_mut().ok_or("Nothing is open.")?;
@@ -155,6 +180,7 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
             if draft != o.draft || o.session.is_err() {
                 o.draft = draft;
                 o.session = start(&source, true);
+                show(o);
             }
             return Ok(json!({ "problem": null }));
         }
@@ -162,11 +188,13 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
             o.source = text(&b, "source")?;
             o.draft = None;
             o.session = start(&o.source, true);
+            show(o);
             return Ok(json!({ "revision": home::fingerprint(&o.source) }));
         }
         "/api/tongue" => {
             lang::set_tongue(&text(&b, "tongue")?);
             o.session = start(o.draft.as_ref().unwrap_or(&o.source), true);
+            show(o);
         }
         "/api/news" => {
             let s = o.session.clone()?;
