@@ -12,7 +12,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Record {
     pub id: i64,
     pub values: BTreeMap<String, String>,
@@ -44,6 +44,8 @@ pub trait Host {
     /// Whether the person let this app talk to the internet.
     fn online(&self) -> Result<(), String>;
     fn log(&self, text: String);
+    /// Reads the records again, when they live in a service.
+    fn refresh(&self) -> Result<(), String>;
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -169,6 +171,17 @@ impl<'a> Run<'a> {
     }
     pub fn exists(&self, data: &str, id: i64) -> bool {
         row(&self.records, data, id).is_some()
+    }
+    /// Goes on with the records of who just came in.
+    pub fn bring_records(&mut self) {
+        let Some(h) = self.host.filter(|_| self.halt.is_none()) else { return };
+        match h.refresh() {
+            Ok(()) => {
+                self.records = h.records();
+                self.links.clear();
+            }
+            Err(e) => drop(self.fail(e)),
+        }
     }
     /// Goes on with other records.
     pub fn see(&mut self, records: Records) {

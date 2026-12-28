@@ -220,6 +220,55 @@ function unlock() {
   f.querySelector("input").focus();
 }
 
+/** Rio's own sign in, for an app whose data is in Firebase, and what may come before its first screen. */
+let joining = false;
+function account() {
+  const a = S.account, main = $("main");
+  $("tabs").replaceChildren();
+  const post = v => call("/api/account", v);
+  const show = (...parts) => main.replaceChildren(el("div", { class: "choose", id: "account" }, ...parts));
+  if (a.needs === "permission") {
+    show(el("h2", {}, t("This app keeps its data in Firebase")), el("p", { class: "note" }, t("To open it, let the app use the internet.")),
+      el("button", { class: "main-button", onclick: () => permission(true) }, t("Permissions…")));
+    return wonder();
+  }
+  if (a.needs === "again") return show(el("h2", {}, t("Could not open your data")), el("p", {}, told(a.problem)),
+    a.rules && el("p", { class: "note" }, t("If this app is yours, put these rules in Firebase, in Firestore Database, Rules:")),
+    a.rules && el("pre", {}, a.rules),
+    el("div", { class: "actions" },
+      el("button", { class: "main-button", onclick: () => post({ what: "again" }) }, t("Try again")),
+      a.rules && el("button", { class: "plain", onclick: () => effects.copy({ text: a.rules }) }, t("Copy the rules")),
+      el("button", { class: "plain", onclick: () => post({ what: "out" }) }, t("Sign out"))));
+  if (a.needs === "move") return show(el("h2", {}, t("Send your data to this account?")),
+    el("p", { class: "note" }, t("Records on this computer: {}. They can go to Firebase, so you see them wherever you sign in. They also stay here, encrypted.", a.count)),
+    el("button", { class: "card", onclick: () => post({ what: "move" }) }, el("b", {}, t("Yes, send them"))),
+    el("button", { class: "card", onclick: () => post({ what: "stay" }) }, el("b", {}, t("No, start without them")), el("span", {}, t("They stay only on this computer"))));
+  // What was typed stays when only something else changed.
+  if ($("account")?.dataset.joining === String(joining)) return;
+  const f = el("form", { onsubmit: async e => {
+    e.preventDefault();
+    const [email, password] = [...f.querySelectorAll("input")].map(i => i.value);
+    if (!await post({ what: joining ? "up" : "in", email, password })) f.querySelector("[type=password]").select();
+  } }, el("label", {}, el("span", {}, t("Email")), el("input", { type: "email", name: "email", autocomplete: "username", required: true, value: main.querySelector("[name=email]")?.value ?? "" })),
+    el("label", {}, el("span", {}, t("Password")), el("input", { type: "password", name: "password", autocomplete: joining ? "new-password" : "current-password", required: true })),
+    el("div", { class: "actions" }, el("button", { class: "main-button", type: "submit" }, t(joining ? "Create account" : "Sign in")),
+      el("button", { class: "plain", type: "button", onclick: () => { joining = !joining; account(); } }, t(joining ? "I already have an account" : "Create account")),
+      !joining && el("button", { class: "plain", type: "button", onclick: async () => {
+        const email = f.querySelector("[type=email]");
+        if (email.reportValidity() && await post({ what: "reset", email: email.value })) say(t("Open the message sent to your email to choose another password."));
+      } }, t("I forgot my password"))));
+  show(el("h2", {}, t(joining ? "Create your account" : "Sign in to {}", S.app)), el("p", { class: "note" }, t("Your data is yours alone, on any computer where you sign in.")), f);
+  $("account").dataset.joining = String(joining);
+  f.querySelector("input").focus();
+}
+
+const signOut = async () => await ask(t("Sign out of {}?", S.signed), t("Sign out")) && call("/api/account", { what: "out" });
+/** A page on the web has no menu, so who is signed in shows above the app. */
+function drawWho() {
+  document.getElementById("who")?.remove();
+  if (S.signed && document.body.classList.contains("page")) $("tabs").before(el("div", { id: "who" }, el("span", {}, S.signed), el("button", { class: "plain", onclick: signOut }, t("Sign out"))));
+}
+
 // ---- the top bar
 const native = !!window.ipc;
 const tell = what => window.ipc.postMessage(what);
@@ -420,7 +469,7 @@ function about() {
       el("button", { class: "plain", onclick: () => call("/api/site", {}) }, t("Open the website"))));
   present(d);
 }
-const ready = () => S && !S.hub && !S.problem && !S.choices && !S.locked;
+const ready = () => S && !S.hub && !S.problem && !S.choices && !S.locked && !S.account;
 const inApp = () => S && !S.hub;
 const MENUS = {
   File: () => [
@@ -433,13 +482,14 @@ const MENUS = {
     ready() && !S.program && "-",
     ready() && !S.program && ["Export the app…", share],
     ready() && "-",
-    ready() && ["Save a copy of the data…", saveCopy],
-    ready() && ["Restore a copy…", restore],
+    ready() && !S.online && ["Save a copy of the data…", saveCopy],
+    ready() && !S.online && ["Restore a copy…", restore],
     ready() && ["Open the data folder", () => call("/api/folder", {})],
     ready() && "-",
     ready() && [S.password ? "Change the password…" : "Create a password…", password],
     ready() && S.secrets.length > 0 && ["Keys for services…", keys],
-    ready() && S.permission && ["Permissions…", () => permission(true)],
+    (ready() || S?.account) && S.permission && ["Permissions…", () => permission(true)],
+    ready() && S.signed && ["Sign out", signOut],
     ready() && S.api && ["API key…", () => apiKey()],
     native && "-",
     native && ["Exit", () => tell("close"), "Alt+F4"],
@@ -561,7 +611,7 @@ let wondered = false, place = null;
 /** Draws what there is now. Only a place that wasn't on the screen moves in: the rest changes where it is. */
 function draw() {
   drawPlace();
-  const now = S.hub ? "hub" : S.problem ? "problem" : S.choices ? "choices" : S.locked ? "locked" : `screen ${S.at}`;
+  const now = S.hub ? "hub" : S.problem ? "problem" : S.choices ? "choices" : S.locked ? "locked" : S.account ? `account ${S.account.needs}` : `screen ${S.at}`;
   if (now === place) return;
   // A page that came already drawn doesn't move when rio takes over.
   const still = place === null && window.web?.drawn;
@@ -573,6 +623,7 @@ function drawPlace() {
   if (native) tell(`title:${S.app ?? "rio"}`);
   const tabs = (S.screens ?? []).map((s, i) => [s, i]).filter(([s]) => !s.hidden);
   $("tabs").hidden = tabs.length < 2;
+  drawWho();
   $("main").removeAttribute("class");
   if (S.hub) return hub();
   if (S.problem) return problem();
@@ -582,11 +633,16 @@ function drawPlace() {
   looks.theme(S.theme ?? {});
   if (S.choices) return choose();
   if (S.locked) return unlock();
+  if (S.account) return account();
   screen = S.at;
   $("tabs").replaceChildren(...tabs.map(([s, i]) =>
     el("button", { "aria-current": i === screen && "page", onclick: () => goTo(i) }, s.name)));
   document.getElementById("drawn")?.remove();
   drawScreen(S.screen);
+  wonder();
+}
+/** Asks for the permission the first time. */
+function wonder() {
   if (S.permission?.answer === null && !wondered) {
     wondered = true;
     setTimeout(permission);

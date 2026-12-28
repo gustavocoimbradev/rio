@@ -297,8 +297,12 @@ impl Store {
     }
     pub fn keep(&self, file: &Kept) -> Result<String, String> {
         let id = uuid::Uuid::new_v4().to_string();
-        let done = self.db.execute("INSERT INTO _files VALUES (?1, ?2, ?3, ?4)", (&id, &file.name, &file.kind, &file.bytes));
-        done.map(|_| id).map_err(|e| format!("Could not save the file: {e}"))
+        self.keep_as(&id, file).map(|_| id)
+    }
+    /// The same, for a file that already has an id.
+    pub fn keep_as(&self, id: &str, file: &Kept) -> Result<(), String> {
+        let done = self.db.execute("INSERT OR REPLACE INTO _files VALUES (?1, ?2, ?3, ?4)", (id, &file.name, &file.kind, &file.bytes));
+        done.map(|_| ()).map_err(|e| format!("Could not save the file: {e}"))
     }
 
     /// Files that no record mentions anymore, even in fields the app no longer shows.

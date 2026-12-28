@@ -11,6 +11,9 @@ html:has(.page:not([data-tabs=side])), .page:not([data-tabs=side]) { height: aut
 .page:not([data-tabs=side]) #tabs { position: sticky; top: 0; z-index: 4; }
 .only #top, .only #editbar, .only #code, .page #top, .page #editbar, .page #code { display: none !important; }
 .only main { padding: 20px 22px 24px; }
+#who { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 8px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); }
+#who span { overflow: hidden; text-overflow: ellipsis; }
+#who button { padding: 4px 10px; font-size: 13px; }
 .quiet { pointer-events: none; }
 .quiet main { overflow: hidden; }
 @media (min-width: 860px) {

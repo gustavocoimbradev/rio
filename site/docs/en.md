@@ -94,6 +94,7 @@ screen "Home"
 | `currency: USD` | Shows money in this currency |
 | `connects: api.example.com` | Addresses the app can talk to. See [Online services](services) |
 | `secrets: service_key` | Keys that rio asks the person for |
+| `database: firebase` | Keeps the records of `data` in Firebase. See [Database](database) |
 | `firebase:` | Accounts and data on the internet. See [Firebase](firebase) |
 | `api: 8080` | Turns on the app's own [API](api) |
 
@@ -689,6 +690,50 @@ What has no `allow` is allowed to everyone.
 
 A complete example: [`team.rio`](examples/team.rio).
 
+## database | Database | The database of a rio app: local or Firebase
+
+Records live in an encrypted database on the computer. One line under `app` keeps them in Firebase, and the rest of the code stays the same.
+
+```text
+app "My Clients"
+  database: firebase "your-project-id", "your-web-api-key"
+
+data client
+  name, phone, value
+
+screen "Clients"
+  table: client(name, phone, value)
+```
+
+### What changes
+
+- rio shows its own sign in, with email and password.
+- Each account sees its own records, on any computer.
+- The app needs internet, and can be [exported for the web](export).
+- rio asks before sending the records that were on this computer. They also stay there.
+
+To share the same records, use the same account. For records of different people, use [`cloud_list`](firebase).
+
+### Set it up once
+
+1. Create a project at console.firebase.google.com and add a web app.
+2. Copy its `projectId` and `apiKey` into the line. The key is public.
+3. In Authentication, turn on Email/Password.
+4. Create a Firestore database, and put this in its Rules:
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /people/{person}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == person;
+    }
+  }
+}
+```
+
+These rules let each person reach only what is theirs. Use one project for each app. Files can have up to 10 MB.
+
 ## firebase | Firebase | Connect a rio app to Firebase
 
 Accounts and data on the internet, shared between people and computers.
@@ -928,7 +973,7 @@ Each screen has its own address, like `/plans/`, and search engines find all of 
 
 | Not on the web | Why, and what to use |
 |---|---|
-| `data` | It lives in one computer. Use [Firebase](firebase) |
+| `data` | It lives in one computer. Add [`database: firebase`](database) |
 | `secrets` | Anyone could read them in the page |
 | `api`, `route` | No program is running to answer |
 

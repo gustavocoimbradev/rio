@@ -73,6 +73,7 @@ Un archivo es una lista de bloques. Solo `app` y una `screen` son obligatorios.
 | `currency: MXN` | Muestra el dinero en esta moneda |
 | `connects: api.example.com` | Direcciones con las que la app puede hablar. Mira [Servicios en línea](services) |
 | `secrets: service_key` | Claves que rio pide a la persona |
+| `database: firebase` | Guarda los registros de `data` en Firebase. Mira [Base de datos](database) |
 | `firebase:` | Cuentas y datos en internet. Mira [Firebase](firebase) |
 | `api: 8080` | Activa la [API](api) de la propia app |
 
@@ -467,6 +468,32 @@ Lo que no tiene `allow` está permitido a todos.
 
 Un ejemplo completo: [`team.rio`](examples/team.rio).
 
+## database | Base de datos | La base de datos de una app rio: local o Firebase
+
+Los registros viven en una base cifrada en la computadora. Una línea debajo de `app` guarda todo en Firebase, y el resto del código sigue igual.
+
+@code
+
+### Qué cambia
+
+- rio muestra su propia pantalla de inicio de sesión, con email y contraseña.
+- Cada cuenta ve sus propios registros, en cualquier computadora.
+- La app necesita internet, y se puede [exportar para la web](export).
+- rio pregunta antes de enviar los registros que estaban en esta computadora. También se quedan en ella.
+
+Para compartir los mismos registros, usa la misma cuenta. Para registros de personas distintas, usa [`cloud_list`](firebase).
+
+### Configurarla una vez
+
+1. Crea un proyecto en console.firebase.google.com y añade una app web.
+2. Copia su `projectId` y su `apiKey` en la línea. La clave es pública.
+3. En Authentication, activa Email/Password.
+4. Crea una base Firestore, y pon esto en sus Rules:
+
+@code
+
+Estas reglas dejan que cada persona alcance solo lo suyo. Usa un proyecto para cada app. Los archivos pueden tener hasta 10 MB.
+
 ## firebase | Firebase | Conectar una app rio a Firebase
 
 Cuentas y datos en internet, compartidos entre personas y computadoras.
@@ -599,7 +626,7 @@ Cada pantalla tiene su dirección, como `/plans/`, y los buscadores las encuentr
 
 | No funciona | Por qué, y qué usar |
 |---|---|
-| `data` | Vive en una computadora. Usa [Firebase](firebase) |
+| `data` | Vive en una computadora. Añade [`database: firebase`](database) |
 | `secrets` | Cualquiera podría leerlas en la página |
 | `api`, `route` | No hay un programa en marcha para responder |
 

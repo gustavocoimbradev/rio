@@ -401,6 +401,8 @@ fn answer(req: &mut Request, port: u16, opened: &Mutex<Opened>) -> Reply {
     respond(opened, &ask)
 }
 
+const ELSEWHERE: &str = "The data of this app is in Firebase, not in this computer.";
+
 /// Everything the page can ask for.
 pub fn respond(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
     let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| deep(|| route(opened, ask))));
@@ -472,6 +474,9 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
                 let password = Zeroizing::new(text(&b, "password")?);
                 vault::check_new(&password)?;
                 let s = session()?;
+                if s.remote() {
+                    return Err(ELSEWHERE.into());
+                }
                 let plain = s.store(|x| x.copy(&s.app.name))?;
                 vault::lock_copy(&plain, &password)
             });
@@ -798,6 +803,9 @@ fn act(opened: &Mutex<Opened>, s: &Arc<Session>, path: &str, body: &[u8]) -> Res
         }
         "/api/password" => s.set_password(b["now"].as_str().unwrap_or(""), b["new"].as_str().filter(|p| !p.is_empty()))?,
         "/api/import" => {
+            if s.remote() {
+                return Err(ELSEWHERE.into());
+            }
             let parcel = lock(opened).parcel.clone().ok_or("Choose the copy first.")?;
             let plain = vault::open_copy(&parcel, text("password")?)?;
             s.store(|x| x.restore(&plain, &s.app))?;

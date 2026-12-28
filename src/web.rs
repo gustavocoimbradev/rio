@@ -8,13 +8,13 @@ use crate::lang::{App, Expr, Node, What};
 use base64::Engine;
 use serde_json::{json, Value as Json};
 
-pub const DATA: &str = "An app for the web can't keep records with \"data\": each visitor would only see their own, and lose them. Keep them online with Firebase, using cloud_list and cloud_add.";
+pub const DATA: &str = "An app for the web can't keep records with \"data\": each visitor would only see their own, and lose them. Keep them online with Firebase, in a line under app: database: firebase \"my-project\", \"AIza...\"";
 pub const SECRETS: &str = "An app for the web can't have \"secrets\": anyone who opens the page could read them. Firebase works with a public key, which can stay in the code.";
 pub const ROUTES: &str = "An app for the web can't have an API of its own, because there is no program running to answer. Take out \"api\" and the routes.";
 
 /// Why this app can't be a page, if it can't.
 pub fn problem(app: &App) -> Option<&'static str> {
-    if !app.data.is_empty() {
+    if !app.data.is_empty() && !app.options.database {
         return Some(DATA);
     }
     if !app.options.secrets.is_empty() {

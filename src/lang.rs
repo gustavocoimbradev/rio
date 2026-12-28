@@ -307,6 +307,10 @@ pub struct Options {
     pub connects: Vec<String>,
     pub secrets: Vec<String>,
     pub cloud: Option<Cloud>,
+    /// The records of `data` live in the service too, and not in this computer.
+    pub database: bool,
+    /// The code has no sign in with email, so rio asks for the account itself.
+    pub asks: bool,
     pub api: Option<u16>,
     /// Other computers can reach the API, not only this one.
     pub network: bool,
@@ -345,6 +349,11 @@ pub struct App {
 impl App {
     pub fn data(&self, name: &str) -> Option<&Data> {
         self.data.iter().find(|d| d.name == name)
+    }
+
+    /// Where who is signed in to the service is remembered.
+    pub fn who(&self) -> &'static str {
+        if self.options.asks { crate::cloud::ACCOUNT } else { crate::cloud::ME }
     }
 
     /// The field of `child` that points to `owner`, when the relation is kept there.
@@ -509,8 +518,34 @@ pub fn parse_in(source: &str, tongue: &str) -> Res<App> {
         d.app.tongue = now.unwrap_or_else(|| own.clone());
         d.app.tongues.insert(0, own);
     }
+    d.app.options.asks = d.app.options.database && !all.iter().any(signs_in);
     relate(&mut d.app)?;
     resolve_all(d)
+}
+
+/// Whether the code has a sign in with email of its own: sign_up, or sign_in with two values.
+fn signs_in(l: &Line) -> bool {
+    let sym = |i: usize, s: &str| matches!(l.toks.get(i), Some(Tok::Sym(x)) if *x == s);
+    let one = |i: usize| match &l.toks[i] {
+        Tok::Word(w) if w == "sign_up" => sym(i + 1, "("),
+        Tok::Word(w) if w == "sign_in" && sym(i + 1, "(") => {
+            let mut open = 0;
+            for t in &l.toks[i + 1..] {
+                match t {
+                    Tok::Sym("(" | "[" | "{") => open += 1,
+                    Tok::Sym(")" | "]" | "}") => open -= 1,
+                    Tok::Sym(",") if open == 1 => return true,
+                    _ => {}
+                }
+                if open == 0 {
+                    break;
+                }
+            }
+            false
+        }
+        _ => false,
+    };
+    (0..l.toks.len()).any(one) || l.under.iter().any(signs_in)
 }
 
 /// Puts the texts of a language in the place of the ones in the code. They are whole texts between quotes, so a
@@ -814,14 +849,26 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
                 break;
             }
         },
-        "firebase" => {
-            let part = |p: &mut Parser| p.text("the project and the key").or_else(|_| fail(l.no, "Write it like: firebase: \"my-project\", \"AIza...\""));
+        "firebase" | "database" => {
+            let database = name == "database";
+            if database && p.eat_word("local") {
+                return p.end();
+            }
+            if o.cloud.is_some() {
+                return fail(l.no, "Say where the data is only once: \"database\" already connects to Firebase.");
+            }
+            let right = if database { "Write it like: database: firebase \"my-project\", \"AIza...\"" } else { "Write it like: firebase: \"my-project\", \"AIza...\"" };
+            if database && !p.eat_word("firebase") {
+                return fail(l.no, right);
+            }
+            let part = |p: &mut Parser| p.text("the project and the key").or_else(|_| fail(l.no, right));
             let place = part(&mut p)?;
             p.expect(",")?;
             let key = part(&mut p)?;
             let cloud = Cloud::new(&place, &key).or_else(|e| fail(l.no, e))?;
             o.connects.extend(cloud.hosts());
             o.cloud = Some(cloud);
+            o.database = database;
         }
         "api" => {
             let Some(Tok::Num(n)) = p.next().filter(|t| matches!(t, Tok::Num(n) if *n >= 1.0 && *n <= 65535.0)) else {
@@ -851,7 +898,7 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
         }
         "about" => o.about = Some(p.text("what the app is, in one or two sentences")?),
         "picture" => o.picture = Some(p.text("the name of a picture next to the app")?),
-        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "firebase", "api", "language", "site", "about", "picture"].into_iter())),
+        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "database", "firebase", "api", "language", "site", "about", "picture"].into_iter())),
     }
     p.end()
 }

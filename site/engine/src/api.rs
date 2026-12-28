@@ -13,6 +13,13 @@ static LAST: Mutex<Vec<i64>> = Mutex::new(Vec::new());
 /// The page calls this from time to time, and what is due runs.
 pub fn tick(s: &Session) {
     let now = chrono::Utc::now().timestamp();
+    if now % 30 == 0 {
+        s.look();
+    }
+    if !s.ready() {
+        return;
+    }
+    s.begin();
     let mut last = lock(&LAST);
     last.resize(s.app.timers.len(), now);
     for (i, t) in s.app.timers.iter().enumerate() {

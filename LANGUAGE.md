@@ -516,9 +516,47 @@ screen "Members" when me().role == Admin
 
 These accounts live on one computer and organize who does what in an app that several people use there. Whoever owns the computer can change the `.rio` file, so they don't keep a secret from that person. When people are on different computers, or can't trust each other, use Firebase, where the rules are kept by the service.
 
+## Database
+
+The records of `data` live in an encrypted database on the computer, with nothing to set up. One line under `app` keeps them in Firebase instead, and the rest of the code stays the same:
+
+```text
+app "My Clients"
+  database: firebase "your-project-id", "your-web-api-key"
+
+data client
+  name, phone, value
+
+screen "Clients"
+  table: client(name, phone, value)
+```
+
+- rio shows its own sign in, with email and password, before the app. Each account has its own records, and sees them on any computer where it signs in. Sign out is in the File menu.
+- Everything about `data` works the same: forms, tables, totals, actions, pictures and files of up to 10 MB. It needs internet. What was changed on another computer arrives within half a minute.
+- It also lets an app with `data` be [exported for the web](#exporting-an-app).
+- If there were records on this computer, rio asks whether to send them to the account. They also stay here, so taking the line out shows them again.
+- To share the same records, people use the same account. For records that belong to different people, use `cloud_list` and the others [below](#firebase).
+- If the code has its own `sign_up` or `sign_in(email, password)`, rio doesn't show its sign in, and `data` is empty until someone signs in.
+- `database: local` is the same as having no line.
+
+**To connect it once:** create a project at console.firebase.google.com and add a web app: the `projectId` and the `apiKey` it shows are the two values. In Authentication, turn on the Email/Password provider. Create a Firestore database, and in its Rules put this, which works for every rio app and lets each person reach only what is theirs:
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /people/{person}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == person;
+    }
+  }
+}
+```
+
+The key in the code is public, and that is fine: it only says which project it is, and the rules protect the data. Use one project for each app.
+
 ## Firebase
 
-An app can keep accounts and data on the internet, to share them between people and computers. Put your Firebase project under `app`, with its public key:
+For data that people share, an app can also have accounts and collections of its own. Put your Firebase project under `app`, with its public key. An app that has `database: firebase` already has it, and can use all of this too:
 
 ```text
 app "Shared Tasks"
@@ -677,7 +715,7 @@ The code and the files next to it go along. Data, passwords and keys never do. T
 
 **For the web**, put the `index.html`, or what is inside the `.zip`, on Vercel, Netlify, GitHub Pages or any host. There is nothing to build and no server to run. The page runs in the browser of each visitor, so it can't have three things:
 
-- **`data`**: what is kept with it lives in one computer. On the web, each visitor would only see their own records, and lose them. Keep them online with [Firebase](#firebase): `cloud_list`, `cloud_add`, `cloud_change` and `cloud_delete`.
+- **`data`**: what is kept with it lives in one computer. On the web, each visitor would only see their own records, and lose them. Keep them online with one line, [`database: firebase`](#database), and `data` works on the web too.
 - **`secrets`**: whoever opens the page could read them. The key of Firebase is public, so it can stay in the code. What protects the data are the rules of the service.
 - **`api` and `route`**: no program is running to answer.
 

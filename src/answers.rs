@@ -21,6 +21,13 @@ pub fn change(s: &Arc<Session>, path: &str, b: &Json) -> Result<Json, String> {
             s.permit(b["yes"] == true)?;
             api::start(s);
         }
+        "/api/account" => {
+            s.use_account(text("what")?, b["email"].as_str().unwrap_or(""), b["password"].as_str().unwrap_or(""))?;
+            // What the app does when it opens waits for the account.
+            if s.account().is_none() {
+                api::start(s);
+            }
+        }
         "/api/secret" => {
             let name = text("name")?;
             if !s.app.options.secrets.iter().any(|n| n == name) {
@@ -121,7 +128,7 @@ pub fn state(s: &Session, at: &str, seen: &str) -> Result<Json, String> {
         return Ok(w);
     }
     let changes = s.changes.load(Ordering::Relaxed);
-    let all = s.store(|x| x.records(&s.app))?;
+    let all = if s.remote() { s.records() } else { s.store(|x| x.records(&s.app))? };
     let mut run = Run::new(&s.app, all, Some(s));
     run.only_visible();
     // A screen the person can't open gives its place to the first one they can.
@@ -138,7 +145,8 @@ pub fn state(s: &Session, at: &str, seen: &str) -> Result<Json, String> {
     let mut j = json!({
         "app": s.app.name, "screens": screens, "at": if at == usize::MAX { asked } else { at }, "screen": shown, "changes": changes, "currency": o.currency,
         "theme": screen::theme(&mut run), "secrets": secrets, "permission": s.permission(), "password": s.has_password(),
-        "api": o.api, "api_problem": problem, "live": live
+        "signed": o.asks.then(|| s.state(crate::cloud::ACCOUNT).key("email").map(crate::value::stored)).flatten(), "online": s.remote(),
+        "api": o.api, "api_problem": problem, "live": live || s.remote()
     });
     if seen != changes.to_string() {
         j["data"] = screen::data(&mut run);

@@ -35,7 +35,7 @@ screen "Clients"
 ```
 
 - **One file.** No project, no server and no setup.
-- **Your data stays with you.** It is encrypted, on your computer, and works offline. Firebase is there if you want it online.
+- **Your data stays with you.** It is encrypted, on your computer, and works offline. Want it online? Add one line, `database: firebase "project", "key"`, and the rest of the code stays the same.
 - **Export it** as an `.exe` for Windows, an `.AppImage` for Linux or a site for the web.
 
 ## Make your first app

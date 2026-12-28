@@ -950,3 +950,111 @@ fn accounts_and_data_in_firebase() {
     drop(s);
     assert_eq!(tabs(&seen(&open_in(&root, "app.rio", &code))), ["In"]);
 }
+
+#[test]
+fn a_database_is_one_line() {
+    let with = |line: &str| parse(&CRM.replacen('\n', &format!("\n  {line}\n"), 1));
+    let o = with("database: firebase \"my-app\", \"k\"").unwrap().options;
+    assert!(o.database && o.asks && o.cloud.is_some() && o.connects.len() == 3);
+    assert!(!with("database: local").unwrap().options.database);
+    assert!(with("database: other").unwrap_err().message.contains("database: firebase"));
+    assert!(with("firebase: \"a\", \"k\"\n  database: firebase \"a\", \"k\"").unwrap_err().message.contains("only once"));
+    // Without the line, records stay out of the web. With it, they can go.
+    assert!(crate::web::problem(&parse(CRM).unwrap()).is_some());
+    assert!(crate::web::problem(&with("database: firebase \"my-app\", \"k\"").unwrap()).is_none());
+    // An app with its own sign in goes on with it, and signing in with a record isn't one.
+    let own = |steps: &str| parse(&format!("app \"A\"\n  database: firebase \"a\", \"k\"\ndata member\n  name\naction enter()\n  {steps}\nscreen \"s\"\n  table: member\n")).unwrap().options.asks;
+    assert!(!own("sign_in(\"a\", \"b\")") && !own("sign_up(\"a\", \"b\")"));
+    assert!(own("sign_in(first(member where name == trim(\"a, b\")))"));
+}
+
+/// Needs the emulators of Firebase, with the rules of `online::RULES`, behind one address that looks like the
+/// services: RIO_FIREBASE=localhost:9000/demo-rio cargo test -- --ignored
+#[test]
+#[ignore]
+fn records_live_in_firebase() {
+    let place = std::env::var("RIO_FIREBASE").unwrap();
+    let line = format!("\n  database: firebase \"{place}\", \"k\"");
+    let code = "app \"Shop\"\ndata client\n  name, photo, notes, orders\ndata note\n  text\ndata order\n  value: number\n  client: one client\ntotal sold = sum(order.value)\naction many()\n  for i in range(30)\n    add client(name: \"c\" + i)\naction half()\n  add client(name: \"half\")\n  stop \"enough\"\nscreen \"s\"\n  number: sold\n";
+    let online = code.replacen('\n', &format!("{line}\n"), 1);
+    let email = format!("{}@example.com", uuid::Uuid::new_v4());
+    let names = |s: &Session| s.records().get("client").into_iter().flatten().map(|r| r.values["name"].clone()).collect::<Vec<_>>();
+    let needs = |s: &Session| seen(s)["account"]["needs"].as_str().unwrap_or("").to_string();
+
+    // Records from before the line, with everything that links them.
+    let root = temp("fb-one");
+    let s = open_in(&root, "app.rio", code);
+    let photo = s.keep(Kept { name: "a.png".into(), kind: "image/png".into(), bytes: (0..1_600_000u32).map(|i| (i % 251) as u8).collect() }).unwrap();
+    let ana = add(&s, "client", &[("name", "Ana"), ("photo", &format!("{}{photo}", crate::value::FILE))]);
+    let bia = add(&s, "client", &[("name", "Bia")]);
+    s.save("note", None, &vals(&[("text", "of bia")]), Some(("client", bia))).unwrap();
+    add(&s, "order", &[("value", "10"), ("client", &ana.to_string())]);
+    drop(s);
+
+    let s = open_in(&root, "app.rio", &online);
+    assert_eq!(needs(&s), "permission");
+    s.permit(true).unwrap();
+    assert_eq!(needs(&s), "sign in");
+    assert!(s.save("client", None, &vals(&[("name", "x")]), None).is_err());
+    assert_eq!(s.use_account("in", &email, "secret12").unwrap_err(), "The email or the password is wrong.");
+    s.use_account("up", &email, "secret12").unwrap();
+    assert_eq!((needs(&s).as_str(), seen(&s)["account"]["count"].as_i64()), ("move", Some(4)));
+    s.use_account("move", "", "").unwrap();
+    assert_eq!(needs(&s), "");
+    assert_eq!(names(&s), ["Ana", "Bia"]);
+
+    // Another computer, that has only the file and the account.
+    let other = temp("fb-two");
+    let b = open_in(&other, "app.rio", &online);
+    b.permit(true).unwrap();
+    b.use_account("in", &email, "secret12").unwrap();
+    assert_eq!(needs(&b), "");
+    assert_eq!(calc(&b, "sold"), n(10.0));
+    assert_eq!(calc(&b, "first(order).client.name"), t("Ana"));
+    assert_eq!(calc(&b, "count(client where count(notes) == 1 and name == \"Bia\")"), n(1.0));
+    let got = b.file(&photo).unwrap();
+    assert_eq!((got.name.as_str(), got.bytes.len(), got.bytes[1_500_000]), ("a.png", 1_600_000, (1_500_000u32 % 251) as u8));
+
+    // What one changes, the other sees. An action sends everything together.
+    let bia = b.records()["client"][1].id;
+    b.save("client", Some(bia), &vals(&[("name", "Beatriz")]), None).unwrap();
+    assert!(acts_with(&b, "many()").is_empty());
+    assert_eq!(acts_with(&b, "half()")[0]["text"], "enough");
+    s.look();
+    assert_eq!((names(&s).len(), names(&s)[1].as_str(), names(&s)[2].as_str(), names(&s)[31].as_str(), names(&s)[32].as_str()), (33, "Beatriz", "c1", "c30", "half"));
+    let changes = s.changes.load(std::sync::atomic::Ordering::Relaxed);
+    s.look();
+    assert_eq!(s.changes.load(std::sync::atomic::Ordering::Relaxed), changes, "nothing new, nothing to draw");
+    // Deleting takes what belongs to it, here and there.
+    s.delete("client", bia).unwrap();
+    b.look();
+    assert!(!names(&b).contains(&"Beatriz".to_string()) && b.records()["note"].is_empty());
+    assert!(b.save("client", Some(bia), &vals(&[("name", "x")]), None).is_err());
+
+    // Without the service nothing is lost or half done.
+    let get = |p: &str| crate::wire::send("GET", &format!("http://{}{p}", place.split('/').next().unwrap()), &[], None, 5.0).unwrap();
+    get("/down");
+    let before = names(&s);
+    assert!(s.save("client", None, &vals(&[("name", "lost")]), None).is_err());
+    assert!(!acts_with(&s, "many()").is_empty());
+    assert_eq!(names(&s), before);
+    get("/down");
+    add(&s, "client", &[("name", "back")]);
+    assert_eq!(names(&s).last().unwrap(), "back");
+
+    // Opening again goes straight in. Leaving forgets everything.
+    drop(s);
+    let s = open_in(&root, "app.rio", &online);
+    assert_eq!(needs(&s), "");
+    assert_eq!(names(&s).last().unwrap(), "back");
+    s.use_account("out", "", "").unwrap();
+    assert_eq!(needs(&s), "sign in");
+    assert!(names(&s).is_empty());
+    // Someone else doesn't see any of it.
+    s.use_account("up", &format!("other-{email}"), "secret12").unwrap();
+    assert_eq!(needs(&s), "");
+    assert!(names(&s).is_empty());
+    // Taking the line out shows what always stayed here.
+    drop(s);
+    assert_eq!(names(&open_in(&root, "app.rio", code)), ["Ana", "Bia"]);
+}

@@ -98,8 +98,11 @@ impl Store {
     }
     pub fn keep(&self, f: &Kept) -> Result<String, String> {
         let id = uuid::Uuid::new_v4().to_string();
-        memory(|m| m.files.insert(id.clone(), (f.name.clone(), f.kind.clone(), f.bytes.clone())));
-        Ok(id)
+        self.keep_as(&id, f).map(|_| id)
+    }
+    pub fn keep_as(&self, id: &str, f: &Kept) -> Result<(), String> {
+        memory(|m| m.files.insert(id.into(), (f.name.clone(), f.kind.clone(), f.bytes.clone())));
+        Ok(())
     }
 
     /// Fields that the code doesn't have now stay in memory, and only don't show.

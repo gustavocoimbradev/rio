@@ -73,6 +73,7 @@ Um arquivo é uma lista de blocos. Só `app` e uma `screen` são obrigatórios.
 | `currency: BRL` | Mostra o dinheiro nesta moeda |
 | `connects: api.example.com` | Endereços com que o app pode falar. Veja [Serviços online](services) |
 | `secrets: service_key` | Chaves que o rio pede à pessoa |
+| `database: firebase` | Guarda os registros de `data` no Firebase. Veja [Banco de dados](database) |
 | `firebase:` | Contas e dados na internet. Veja [Firebase](firebase) |
 | `api: 8080` | Liga a [API](api) do próprio app |
 
@@ -467,6 +468,32 @@ O que não tem `allow` é permitido a todos.
 
 Um exemplo completo: [`team.rio`](examples/team.rio).
 
+## database | Banco de dados | O banco de dados de um app rio: local ou Firebase
+
+Os registros moram em um banco criptografado no computador. Uma linha abaixo de `app` guarda tudo no Firebase, e o resto do código continua igual.
+
+@code
+
+### O que muda
+
+- O rio mostra uma tela de entrada pronta, com email e senha.
+- Cada conta vê os seus próprios registros, em qualquer computador.
+- O app precisa de internet, e pode ser [exportado para a web](export).
+- O rio pergunta antes de enviar os registros que estavam neste computador. Eles também continuam nele.
+
+Para dividir os mesmos registros, use a mesma conta. Para registros de pessoas diferentes, use [`cloud_list`](firebase).
+
+### Configurar uma vez
+
+1. Crie um projeto em console.firebase.google.com e adicione um app da web.
+2. Copie o `projectId` e a `apiKey` para a linha. A chave é pública.
+3. Em Authentication, ative Email/Password.
+4. Crie um banco Firestore, e ponha isto nas Rules dele:
+
+@code
+
+Essas regras deixam cada pessoa alcançar só o que é dela. Use um projeto para cada app. Arquivos podem ter até 10 MB.
+
 ## firebase | Firebase | Conectar um app rio ao Firebase
 
 Contas e dados na internet, divididos entre pessoas e computadores.
@@ -599,7 +626,7 @@ Cada tela tem endereço próprio, como `/plans/`, e os buscadores encontram toda
 
 | Não funciona | Por quê, e o que usar |
 |---|---|
-| `data` | Mora em um computador. Use [Firebase](firebase) |
+| `data` | Mora em um computador. Adicione [`database: firebase`](database) |
 | `secrets` | Qualquer pessoa poderia ler na página |
 | `api`, `route` | Não há um programa rodando para responder |
 

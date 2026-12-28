@@ -213,7 +213,7 @@ const web = (() => {
     };
     addEventListener("popstate", back);
     // What the app does from time to time.
-    if (/^every /m.test(page_.source)) ready.then(() => setInterval(() => answer("/tick", {}, bytes("{}")), 1000));
+    if (/^every |^ +database:/m.test(page_.source)) ready.then(() => setInterval(() => answer("/tick", {}, bytes("{}")), 1000));
   }
 
   // Files of the data become addresses the page can show.

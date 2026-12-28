@@ -67,6 +67,7 @@ pub struct Session {
     pub changes: AtomicU64,
     pub handles: Mutex<Handles>,
     pub services: Mutex<Option<Services>>,
+    pub online: Mutex<crate::online::Online>,
     started: AtomicBool,
 }
 
@@ -112,6 +113,7 @@ impl Session {
             changes: AtomicU64::new(FIRST.fetch_add(1_000_000, Ordering::Relaxed)),
             handles: Mutex::default(),
             services: Mutex::default(),
+            online: Mutex::default(),
             started: AtomicBool::new(false),
         });
         let states = {
@@ -155,7 +157,7 @@ impl Session {
         let kept: Json = store.secret(cloud::KEPT).and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_default();
         *lock(&self.gate) = Gate::Open(store);
         if self.app.options.cloud.as_ref().is_some_and(|c| kept["place"] == c.project.as_str()) {
-            self.set_state(cloud::ME, crate::value::from_json(&kept["me"]));
+            self.set_state(self.app.who(), crate::value::from_json(&kept["me"]));
             self.set_state(cloud::REFRESH, crate::value::from_json(&kept["refresh"]));
         }
         self.touch();
@@ -218,6 +220,9 @@ impl Session {
 
     /// What the page shows while the data isn't open.
     pub fn waiting(&self) -> Option<Json> {
+        if self.is_open() {
+            return self.account();
+        }
         match &*lock(&self.gate) {
             Gate::Open(_) => None,
             Gate::Locked(_) => Some(json!({ "app": self.app.name, "locked": true })),
@@ -279,8 +284,11 @@ impl Session {
 
     /// Does what `start` says, once, as soon as the app can do it.
     pub fn begin(&self) {
-        let ready = self.is_open() && (self.app.options.connects.is_empty() || self.permitted());
-        if ready && !self.app.start.is_empty() && !self.started.swap(true, Ordering::Relaxed) {
+        if self.app.start.is_empty() || self.started.load(Ordering::Relaxed) || !self.is_open() || !self.ready() || self.left_here() > 0 {
+            return;
+        }
+        let ready = self.app.options.connects.is_empty() || self.permitted();
+        if ready && !self.started.swap(true, Ordering::Relaxed) {
             self.act(|run| drop(run.act(&run.app.start)));
         }
     }
@@ -288,7 +296,9 @@ impl Session {
     /// Runs something that may change the data. Gives what the page has to do next.
     pub fn act(&self, f: impl FnOnce(&mut Run)) -> Vec<Json> {
         let mut run = Run::new(&self.app, self.records(), Some(self));
-        f(&mut run);
+        if let ((), Err(message)) = self.together(|| f(&mut run)) {
+            run.halt = Some(Halt { message, meant: false });
+        }
         let mut effects = std::mem::take(&mut run.effects);
         if let Some(Halt { message, meant }) = run.halt.take() {
             if !meant {
@@ -305,6 +315,9 @@ impl Session {
 
 impl Host for Session {
     fn records(&self) -> Arc<Records> {
+        if self.remote() {
+            return self.online_records();
+        }
         self.store(|s| s.records(&self.app)).unwrap_or_else(|e| {
             if e != CLOSED {
                 self.log(e);
@@ -320,17 +333,32 @@ impl Host for Session {
         if let (true, Some(id)) = (values.is_empty(), id) {
             return Ok(id);
         }
+        if self.remote() {
+            return self.save_online(data, id, &values, owner);
+        }
         self.store(|s| s.save(&self.app, data, id, &values, owner))
     }
     fn delete(&self, data: &str, id: i64) -> Result<(), String> {
+        if self.remote() {
+            return self.delete_online(data, id);
+        }
         self.store(|s| s.delete(&self.app, data, id))
     }
     fn state(&self, name: &str) -> Value {
         lock(&self.states).get(name).cloned().unwrap_or(Value::Empty)
     }
     fn set_state(&self, name: &str, value: Value) {
-        lock(&self.states).insert(name.into(), value);
-        if name == cloud::ME {
+        let id = |v: Option<&Value>| v.and_then(|v| v.key("id")).cloned();
+        let new = id(Some(&value));
+        let old = lock(&self.states).insert(name.into(), value);
+        if self.app.options.database && name == self.app.who() && id(old.as_ref()) != new {
+            self.forget_records();
+            // With its own sign in, the code decides what to do after it.
+            if self.app.options.asks {
+                self.started.store(false, Ordering::Relaxed);
+            }
+        }
+        if name == cloud::ME || name == cloud::ACCOUNT {
             // What another person had on the screen can't be used any more.
             lock(&self.handles).all.clear();
         }
@@ -342,7 +370,8 @@ impl Host for Session {
         self.store(|s| s.set_secret(name, value))
     }
     fn file(&self, id: &str) -> Option<Kept> {
-        self.store(|s| Ok(s.file(id))).ok().flatten()
+        let here = self.store(|s| Ok(s.file(id))).ok().flatten();
+        here.or_else(|| self.remote().then(|| self.bring_file(id)).flatten())
     }
     fn keep(&self, file: Kept) -> Result<String, String> {
         self.store(|s| s.keep(&file))
@@ -362,6 +391,9 @@ impl Host for Session {
         }
         drop(logs);
         self.touch();
+    }
+    fn refresh(&self) -> Result<(), String> {
+        if self.remote() { self.pull().map(|_| ()) } else { Ok(()) }
     }
 }
 

@@ -19,9 +19,12 @@ pub struct Cloud {
 pub const ME: &str = " me";
 const TOKEN: &str = " token";
 pub const REFRESH: &str = " refresh";
+/// Who is signed in with rio's own screen, which the code of the app doesn't see.
+pub const ACCOUNT: &str = " account";
 const EXPIRES: &str = " expires";
 pub const KEPT: &str = " cloud";
 
+pub const RULE: &str = "The rules of the service don't let this person do this.";
 const DENIED: &str = "You don't have permission to do this.";
 
 impl Cloud {
@@ -70,7 +73,15 @@ impl Cloud {
     /// The address of a collection, which may be inside a document: teams/1/tasks.
     fn table(&self, name: &str) -> String {
         let path = name.split('/').map(net::encode).collect::<Vec<_>>().join("/");
-        format!("{}/projects/{}/databases/(default)/documents/{path}", self.at("firestore"), self.project)
+        self.documents(&format!("/{path}"))
+    }
+
+    /// Where the documents are, inside the service.
+    pub fn root(&self) -> String {
+        format!("projects/{}/databases/(default)/documents", self.project)
+    }
+    pub fn documents(&self, end: &str) -> String {
+        format!("{}/{}{end}", self.at("firestore"), self.root())
     }
 }
 
@@ -102,6 +113,9 @@ fn packed(j: &Json) -> Json {
         Json::Object(m) => json!({ "mapValue": { "fields": fields(m) } }),
     }
 }
+pub fn packed_text(t: &str) -> Json {
+    json!({ "stringValue": t })
+}
 fn fields(m: &Map<String, Json>) -> Json {
     Json::Object(m.iter().filter(|(k, _)| *k != "id").map(|(k, v)| (k.clone(), packed(v))).collect())
 }
@@ -121,7 +135,7 @@ fn document(d: &Json) -> Json {
     out.extend(d["fields"].as_object().into_iter().flatten().map(|(k, v)| (k.clone(), unpacked(v))));
     Json::Object(out)
 }
-fn path_of(field: &str) -> String {
+pub fn path_of(field: &str) -> String {
     let simple = field.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !field.starts_with(|c: char| c.is_ascii_digit());
     if simple { field.into() } else { format!("`{}`", field.replace('\\', "\\\\").replace('`', "\\`")) }
 }
@@ -230,7 +244,9 @@ impl Run<'_> {
         match (f, a.first()) {
             ("me", _) => return self.me(),
             ("sign_in", Some(Value::Rec(..))) if a.len() == 1 => {
-                self.forget();
+                if !self.app.options.asks {
+                    self.forget();
+                }
                 self.keep_state(ME, a[0].clone());
                 return a[0].clone();
             }
@@ -239,26 +255,46 @@ impl Run<'_> {
         }
         let Some(c) = self.app.options.cloud.clone() else {
             if f == "sign_out" {
-                self.forget();
+                self.leave();
                 return Value::Empty;
             }
             return self.fail("This app doesn't say which service it uses.");
         };
         match f {
             "sign_in" | "sign_up" => {
-                let body = json!({ "email": text(0).trim(), "password": text(1), "returnSecureToken": true });
-                let Some(j) = self.auth(&c, if f == "sign_in" { "in" } else { "up" }, body) else { return Value::Empty };
-                self.enter(&c, &j)
+                let me = self.come_in(&c, if f == "sign_in" { "in" } else { "up" }, &text(0), &text(1));
+                self.bring_records();
+                me
             }
             "sign_out" => {
-                self.forget();
+                self.leave();
                 Value::Empty
             }
             "reset_password" => {
-                self.auth(&c, "reset", json!({ "email": text(0).trim(), "requestType": "PASSWORD_RESET" }));
+                self.new_password(&c, &text(0));
                 Value::Empty
             }
             _ => self.rows(&c, f, &text(0), a, named).unwrap_or(Value::Empty),
+        }
+    }
+
+    fn come_in(&mut self, c: &Cloud, how: &str, email: &str, password: &str) -> Value {
+        let body = json!({ "email": email.trim(), "password": password, "returnSecureToken": true });
+        self.auth(c, how, body).map_or(Value::Empty, |j| self.enter(c, &j))
+    }
+
+    fn new_password(&mut self, c: &Cloud, email: &str) {
+        self.auth(c, "reset", json!({ "email": email.trim(), "requestType": "PASSWORD_RESET" }));
+    }
+
+    /// What rio's own sign in asks for.
+    pub fn account(&mut self, what: &str, email: &str, password: &str) {
+        let Some(c) = self.app.options.cloud.clone() else { return };
+        match what {
+            "in" | "up" => drop(self.come_in(&c, what, email, password)),
+            "reset" => self.new_password(&c, email),
+            "out" => self.forget(),
+            _ => drop(self.fail("Unknown request.")),
         }
     }
 
@@ -285,13 +321,22 @@ impl Run<'_> {
         self.keep_state(TOKEN, Value::Text(token));
         self.keep_state(REFRESH, Value::Text(refresh));
         self.keep_state(EXPIRES, Value::Num(now() + lasts.unwrap_or(3600.0)));
-        self.keep_state(ME, me.clone());
+        self.keep_state(self.app.who(), me.clone());
         self.remember(KEPT, &kept.to_string());
         me
     }
 
+    /// Signs out the person the app knows. With rio's own sign in, the account goes on open, unless nobody else
+    /// was signed in.
+    fn leave(&mut self) {
+        match self.app.options.asks && self.me() != Value::Empty {
+            true => self.keep_state(ME, Value::Empty),
+            false => self.forget(),
+        }
+    }
+
     fn forget(&mut self) {
-        for n in [TOKEN, REFRESH, EXPIRES, ME] {
+        for n in [TOKEN, REFRESH, EXPIRES, ME, ACCOUNT] {
             self.keep_state(n, Value::Empty);
         }
         if self.app.options.cloud.is_some() {
@@ -300,7 +345,7 @@ impl Run<'_> {
     }
 
     /// The proof of who is signed in, made new when it is about to expire.
-    fn token(&mut self, c: &Cloud) -> Option<String> {
+    pub fn token(&mut self, c: &Cloud) -> Option<String> {
         if let (Value::Text(t), Some(end)) = (self.state_of(TOKEN), as_num(&self.state_of(EXPIRES))) {
             if end > now() + 60.0 {
                 return Some(t);
@@ -325,6 +370,18 @@ impl Run<'_> {
     }
 
     // ------------------------------------------------------------ data in the service
+
+    /// Stops with what the service said, in plain words when they are known.
+    pub fn no(&mut self, status: u16, body: &Value) {
+        let j = to_json(body, false);
+        match j.to_string().contains("PERMISSION_DENIED") {
+            true => self.deny(RULE),
+            false => match reason(&j) {
+                Some(why) => self.deny(why),
+                None => self.refused(status, body),
+            },
+        };
+    }
 
     fn rows(&mut self, c: &Cloud, f: &str, name: &str, a: Vec<Value>, named: Pairs) -> Option<Value> {
         let fine = |ch: char| ch.is_alphanumeric() || "_-/".contains(ch);
@@ -393,15 +450,7 @@ impl Run<'_> {
             return Some(Value::Empty);
         }
         if status >= 400 {
-            let j = to_json(&body, false);
-            let text = j.to_string();
-            match text.contains("PERMISSION_DENIED") {
-                true => self.deny("The rules of the service don't let this person do this."),
-                false => match reason(&j) {
-                    Some(why) => self.deny(why),
-                    None => self.refused(status, &body),
-                },
-            };
+            self.no(status, &body);
             return None;
         }
         let j = to_json(&body, false);

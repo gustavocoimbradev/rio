@@ -18,6 +18,8 @@ use tiny_http::{Header, Request, Response, Server};
 
 const BODY: u64 = 20_000_000;
 const WORKERS: usize = 8;
+/// How often to see what other computers changed, in seconds.
+const LOOK: u64 = 30;
 /// How many requests one address can make in a minute.
 const RATE: u32 = 600;
 
@@ -69,6 +71,22 @@ pub fn start(session: &Arc<Session>) {
     }
     let me = session.clone();
     std::thread::spawn(move || deep(|| me.begin()));
+    if session.remote() {
+        let (me, stop) = (Arc::downgrade(session), out.stop.clone());
+        std::thread::spawn(move || {
+            for i in 1u64.. {
+                std::thread::sleep(Duration::from_millis(500));
+                if stop.load(Ordering::Relaxed) {
+                    return;
+                }
+                let Some(s) = me.upgrade() else { return };
+                deep(|| s.begin());
+                if i % (2 * LOOK) == 0 {
+                    s.look();
+                }
+            }
+        });
+    }
     for i in 0..session.app.timers.len() {
         let (me, stop) = (Arc::downgrade(session), out.stop.clone());
         std::thread::spawn(move || timer(i, me, stop));
@@ -95,6 +113,9 @@ fn timer(i: usize, me: Weak<Session>, stop: Arc<AtomicBool>) {
             continue;
         }
         let Some(s) = me.upgrade() else { return };
+        if !s.ready() {
+            continue;
+        }
         deep(|| {
             s.act(|run| {
                 run.free = true;
@@ -205,11 +226,17 @@ fn answer(req: &mut Request, s: &Session) -> Answer {
         ("headers".into(), Value::map(headers.clone())),
     ]);
 
+    if !s.ready() {
+        return text(503, "The app is waiting for someone to sign in.");
+    }
     let mut run = Run::new(&s.app, s.records(), Some(s));
     run.free = true;
     run.locals = names.clone();
     run.locals.push(("request".into(), request));
-    let value = run.act(&route.body);
+    let (value, sent) = s.together(|| run.act(&route.body));
+    if let Err(message) = sent {
+        run.halt = Some(crate::run::Halt { message, meant: false });
+    }
     let value = run.export(&value);
     s.touch();
     if let Some(h) = run.halt.take() {

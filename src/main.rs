@@ -17,6 +17,7 @@ mod linux;
 #[cfg(all(windows, target_env = "gnu"))]
 mod loader;
 mod net;
+mod online;
 mod program;
 mod run;
 mod screen;
