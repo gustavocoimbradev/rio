@@ -440,6 +440,13 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
         "/api/write" => {
             return json(body().and_then(|b| lock(opened).write(&text(&b, "source")?, &text(&b, "base")?, b["force"] == true)))
         }
+        "/api/tongue" => {
+            return json(body().and_then(|b| {
+                lang::set_tongue(&text(&b, "tongue")?);
+                lock(opened).restart();
+                Ok(json!({}))
+            }))
+        }
         "/api/news" => {
             return json(session().map(|s| {
                 let seen = body().ok().and_then(|b| b["log"].as_u64()).unwrap_or(0);

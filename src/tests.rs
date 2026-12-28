@@ -130,6 +130,23 @@ fn explains_mistakes() {
 }
 
 #[test]
+fn a_rio_word_can_be_a_name() {
+    let words = [
+        "table", "text", "date", "number", "form", "list", "screen", "app", "data", "state", "action", "function", "total", "count", "sum",
+        "first", "last", "day", "days", "month", "year", "today", "now", "where", "by", "with", "as", "for", "while", "return", "sort",
+        "limit", "find", "get", "copy", "me", "language", "add", "open", "show", "delete", "do", "words", "theme", "link", "new", "one", "many",
+    ];
+    for w in words {
+        let code = format!(
+            "app \"x\"\n\ndata {w}\n  label, {w}\n\ndata other\n  {w}: number\n\ntotal all_{w} = count({w})\n\nstate chosen = 1\n\naction go_on()\n  add {w}(label: \"a\", {w}: \"b\")\n  for {w} in {w}\n    {w}.label = \"c\"\n\nscreen \"s\"\n  table: {w}(label, {w})\n  text: count({w} where {w} == \"b\")\n  number: \"n\", sum(other.{w})\n  for x in {w} sort {w}\n    text: x.{w}\n"
+        );
+        assert!(parse(&code).is_ok(), "data {w}: {:?}", parse(&code).err());
+        let code = format!("app \"x\"\n\nstate {w} = 1\n\naction change()\n  {w} = {w} + 1\n\nscreen \"s\"\n  text: {w}\n  input: {w}\n  text: if {w} > 1 then {w} else 2\n  button: \"b\" do {w} = {w} + 2\n");
+        assert!(parse(&code).is_ok(), "state {w}: {:?}", parse(&code).err());
+    }
+}
+
+#[test]
 fn never_panics_on_broken_files() {
     for cut in 0..CRM.len() {
         let _ = parse(&CRM[..cut]);
@@ -350,6 +367,9 @@ fn any_css_reaches_the_page() {
     assert_eq!(get("phone_padding"), json!("44px 24px 70px"));
     assert_eq!((get("padding"), get("position"), get("top"), get("color")), (json!(30.0), json!("absolute"), json!("50%"), json!("red")));
     assert_eq!(get("transform"), "rotate(3deg)");
+    let s = open("css2", "app \"x\"\nscreen \"s\"\n  box with phone_grid_column: 1 / -1, margin: 0 -18 14, padding: 20 - 4\n    text: \"x\"\n");
+    let more = seen(&s)["screen"]["nodes"][0]["css"].clone();
+    assert_eq!(more, json!([["phone_grid_column", "1 / -1"], ["margin", "0 -18px 14px"], ["padding", 16.0]]));
     assert_eq!(get("grid_area").as_str().unwrap().replace(' ', ""), "1/2/3/4");
 }
 

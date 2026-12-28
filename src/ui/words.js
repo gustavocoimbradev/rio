@@ -4,11 +4,12 @@ const tongue = (() => {
   const mine = navigator.language.toLowerCase().split("-")[0];
   const chosen = () => localStorage.getItem("language") ?? "system";
   // A page that shows rio can say which language it wants.
-  const asked = window.frameElement?.dataset.language ?? chosen();
+  const page = document.documentElement.dataset.tongue;
+  const asked = page ?? window.frameElement?.dataset.language ?? chosen();
   const id = asked in TONGUES ? asked : mine in TONGUES ? mine : "en";
   // Dates and numbers follow the person's country when it speaks the same language.
   const locale = id === mine ? navigator.language : { en: asked === "en" ? "en-US" : navigator.language, pt: "pt-BR", es: "es" }[id];
-  document.documentElement.lang = id;
+  document.documentElement.lang = page ?? id;
   return { TONGUES, id, locale, chosen, set: to => localStorage.setItem("language", to) };
 })();
 const meaning = text => tongue.id === "en" ? text : MEANINGS[text]?.[tongue.id === "pt" ? 0 : 1];

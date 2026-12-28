@@ -7,7 +7,7 @@ The person tells you what they want. Answer with the COMPLETE new file inside on
 - What belongs to a line is indented under it with 2 spaces. No tabs. No comments.
 - Names use lowercase letters, numbers and _ (like next_visit). Texts go in "quotes".
 - These start a line with no indentation: app, data, total, state, function, action, screen, style, theme.
-- These can't be names: id, today, now, days, in, and, or, not, where, by, app, screen, empty, yes, no, true, false, if, then, else, for, while, return, this, with, as, sum, count, average, min, max, first, last.
+- These can't be names: id, in, and, or, not, empty, yes, no, true, false, if, then, else, this.
 
 # data: what is saved
 ```rio

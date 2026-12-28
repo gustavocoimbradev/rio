@@ -3,6 +3,7 @@
 .web #top img { margin-right: 0; }
 .web main { transition: opacity .2s; }
 .web:not(.started) main { opacity: 0; }
+:root:has(#drawn) .web main { opacity: 1; }
 .only #top, .only #editbar, .only #code, .page #top, .page #editbar, .page #code { display: none !important; }
 .only main { padding: 20px 22px 24px; }
 .quiet { pointer-events: none; }

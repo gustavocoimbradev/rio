@@ -1,0 +1,430 @@
+app "rio lang: the programming language made for vibe coders"
+  language: en
+  site: "https://gustavocoimbradev.github.io/rio"
+  picture: "social.png"
+  about: "rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data."
+
+state shown = "crm"
+state copied = ""
+
+function to(page)
+  if language() == "en"
+    return "https://gustavocoimbradev.github.io/rio/" + page
+  return "https://gustavocoimbradev.github.io/rio/" + language() + "/" + page
+
+function app_of(name)
+  return "https://gustavocoimbradev.github.io/rio/app/?example=" + name
+
+action copy_it(name, text)
+  copy(text)
+  copied = name
+
+theme
+  font: "system-ui, 'Segoe UI', sans-serif"
+  size: 17
+  tabs: hidden
+
+style wide
+  width: "min(1180px, 100% - 40px)"
+  margin: 0 auto
+  gap: 0
+  max_width: none
+
+style menu
+  color: muted
+  size: 15.5
+  padding: 7 11
+  radius: 7
+  text_decoration: none
+  line_height: 1.6
+  hover_color: ink
+  hover_background: page
+  phone_size: 14.5
+  phone_padding: 7
+
+style night
+  background: "linear-gradient(160deg, #23265c, #4a50a8)"
+  dark_background: "linear-gradient(160deg, #171937, #30356f)"
+  color: #fbf6ec
+  border: none
+  radius: 0
+  gap: 0
+
+style golden
+  background: #f4bd57
+  color: #23265c
+
+style second
+  background: "#fbf6ec14"
+  border: "1px solid #fbf6ec55"
+  color: #fbf6ec
+
+style go
+  padding: 14 23
+  radius: 9
+  weight: 650
+  text_decoration: none
+  white_space: nowrap
+  line_height: 1.6
+
+style fine
+  color: "#fbf6ecc4"
+  size: 15
+  max_width: none
+
+style heading
+  size: "clamp(28px, 4vw, 40px)"
+  weight: 700
+  line_height: 1.15
+  letter_spacing: "-0.02em"
+  max_width: none
+
+style tab
+  flex: none
+  background: transparent
+  border: none
+  color: "#fbf6ecc4"
+  size: 15
+  weight: 600
+  radius: 8
+  padding: 7 14
+  min_height: 0
+  line_height: 1.6
+  box_shadow: none
+  white_space: nowrap
+  hover_color: #fbf6ec
+  hover_box_shadow: none
+
+style tab_on
+  background: "#fbf6ec24"
+  color: #fbf6ec
+
+style card
+  background: panel
+  border: 1px solid line
+  radius: 11
+  padding: 16 18
+  gap: 3
+  hover_border_color: muted
+
+style name
+  weight: 700
+  color: ink
+  text_decoration: none
+  line_height: 1.6
+  size: 17
+
+style small
+  size: 15
+  color: muted
+  line_height: 1.45
+  max_width: none
+
+style chip
+  background: panel
+  border: 1px solid line
+  radius: 8
+  padding: 5 12
+  size: 15
+  color: ink
+  text_decoration: none
+  hover_border_color: muted
+
+style command
+  background: #ffffff
+  dark_background: #1d1c1a
+  border: none
+  radius: 11
+  max_width: 860
+  width: 100%
+  padding: 0
+  gap: 0
+  overflow: hidden
+
+style more
+  color: #3a3f86
+  dark_color: #a9afff
+  text_decoration_color: currentColor
+  text_decoration_thickness: 1px
+
+style foot
+  size: 15
+  color: muted
+  text_decoration: none
+  hover_color: ink
+  hover_text_decoration: underline
+
+style under
+  size: 14
+  color: muted
+  text_decoration: none
+  hover_color: ink
+
+screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
+  row with position: sticky, top: 0, z_index: 5, background: panel, border: none, border_bottom: 1px solid line, radius: 0, height: 61, padding: 0 20, gap: 8, wrap: no, phone_wrap: yes, phone_height: auto, phone_padding: 10 16 0
+    image: "icon.svg" with width: 40, height: 40, radius: 0, margin_right: 20
+    row with gap: 2, wrap: no, phone_order: 9, phone_width: 100%, phone_overflow_x: auto, phone_gap: 0
+      link: "Learn" to to("learn/") as menu
+      link: "Docs" to to("docs/") as menu
+      link: "Components" to to("components/") as menu
+      link: "Examples" to to("examples/") as menu
+      link: "Playground" to to("playground/") as menu
+    space
+    dark_switch with color: muted
+    languages with border_color: transparent, background_color: transparent, color: muted, size: 15
+    link: "GitHub" to "https://github.com/gustavocoimbradev/rio" as menu with phone_display: none
+    link: "Download" to "https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe" with background: "var(--button)", color: "var(--button-ink)", padding: 8 15, size: 15, radius: 9, weight: 650, text_decoration: none, line_height: 1.6
+
+  column as night with padding: 76 0 56, phone_padding: 48 0 56
+    column as wide
+      text: "The rio programming language" with color: #f4bd57, weight: 650, margin_bottom: 10
+      title: "Made for vibe coders" with size: "clamp(44px, 8vw, 84px)", weight: 800, letter_spacing: "-0.035em", line_height: 1.15, margin_bottom: 18, max_width: none
+      text: "Tell an AI what you need and get a real app: one small file, on your computer, with your data encrypted. No servers, no setup, no subscription." with size: "clamp(19px, 2.2vw, 22px)", line_height: 1.5, max_width: 660, color: "#fbf6ecdd", margin_bottom: 24
+      row with gap: 12, margin_bottom: 14
+        link: "Download for Windows" to "https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe" as go, golden
+        link: "Try it in the browser" to to("playground/") as go, second
+      text: "Free and open source. Windows and Linux. Version 0.7.0." as fine
+      row with gap: 6, margin: 44 0 12, wrap: no, overflow_x: auto
+        for a in [{name: "crm", label: "CRM"}, {name: "habits", label: "Habits"}, {name: "money", label: "Budget"}, {name: "kanban", label: "Kanban"}, {name: "launch", label: "Landing pages"}]
+          button: a.label as tab, tab_on if shown == a.name do shown = a.name
+      frame: app_of(shown) with height: "min(620px, 78vh)", radius: 12, background: panel, box_shadow: "0 24px 70px #0b0d2b8a", margin_bottom: 14
+      text: "This is rio itself, running in this page. Change the code on the left." as fine
+
+  grid as wide with columns: "1fr 1fr", gap: 48, align: center, padding: 54 0 0, phone_columns: "minmax(0, 1fr)", phone_gap: 20
+    frame: "https://gustavocoimbradev.github.io/rio/app/?part=board&only" with height: 420, border: 1px solid line, radius: 12, box_shadow: "0 8px 26px #0000000f"
+    column with gap: 16
+      subtitle: "24 components, already good looking" as heading
+      text: "Tables, boards, calendars, charts and forms, in light and dark. Drag a card in this one. And any layout that CSS can make is there when you want it."
+      row with gap: 8
+        link: "Table" to to("components/table/") as chip
+        link: "Board" to to("components/board/") as chip
+        link: "Cards" to to("components/cards/") as chip
+        link: "Calendar" to to("components/calendar/") as chip
+        link: "Form" to to("components/form/") as chip
+        link: "Number" to to("components/number/") as chip
+        link: "Chart" to to("components/chart/") as chip
+        link: "Text" to to("components/text/") as chip
+        link: "Image, video and audio" to to("components/image/") as chip
+        link: "Link" to to("components/link/") as chip
+        link: "Button" to to("components/button/") as chip
+        link: "Input and text area" to to("components/input/") as chip
+      link: "See all the components" to to("components/") as more
+
+  column as wide with padding: 86 0 0, gap: 16
+    subtitle: "Made once, it goes anywhere" as heading
+    text: "Export with your own icon, in one click. Whoever gets it needs nothing else."
+    grid with columns: "repeat(3, minmax(0, 1fr))", gap: 16, phone_columns: "minmax(0, 1fr)", max_width: 880
+      box as card do open to("docs/export/")
+        link: "Windows" to to("docs/export/") as name
+        text: "One .exe that opens with a double-click, with the data encrypted on that computer." as small
+      box as card do open to("docs/export/")
+        link: "Linux" to to("docs/export/") as name
+        text: "One program with its own window, for Ubuntu, Fedora, Mint, Debian and others." as small
+      box as card do open to("docs/export/")
+        link: "Web" to to("docs/export/") as name
+        text: "A site ready for any host, with a page for each screen. Online records are kept with Firebase or Supabase." as small
+    link: "See landing pages made with rio" to to("examples/#landing-pages") as more
+
+  column as wide with padding: 86 0 0, gap: 16
+    subtitle: "Start from an app that works" as heading
+    text: "42 examples to use as they are, or to hand to an AI and ask for changes."
+    grid with columns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: 16
+      for x in [{name: "money", label: "Personal budget", about: "What came in, what went out and where it went, month by month, with a chart for each category."}, {name: "inventory", label: "Inventory control", about: "Products with stock, cost and price. It shows what is running low, what the stock is worth and the profit of each item."}, {name: "appointments", label: "Appointment book", about: "A calendar of appointments for a salon or a studio, with the day's list, prices and who missed."}, {name: "plants", label: "Plant care", about: "Which plants are thirsty today, by how often each one likes water."}, {name: "workouts", label: "Workout log", about: "Workouts of the week with sets, reps and weight, and how the volume grows."}, {name: "calculator", label: "Loan calculator", about: "How much a loan really costs: the payment each month, the total and the interest, updated while you type."}]
+        box as card with padding: 0 18 16, overflow: hidden do open to("examples/" + x.name + "/")
+          box with width: "calc(100% + 36px)", max_width: none, height: 210, margin: 0 -18 14, padding: 0, overflow: hidden, border: none, border_bottom: 1px solid line, background: page, radius: 0
+            frame: "https://gustavocoimbradev.github.io/rio/app/?example=" + x.name + "&only&quiet" with width: 200%, height: 420, transform: "scale(.5)", transform_origin: "0 0", pointer_events: none, max_width: none
+          link: x.label to to("examples/" + x.name + "/") as name
+          text: x.about as small
+    link: "See all the examples" to to("examples/") as more
+
+  column as night with margin_top: 90, padding: 66 0 60
+    column as wide with gap: 16
+      subtitle: "What will you make first?" as heading
+      row with gap: 12, margin: 8 0
+        link: "Download for Windows" to "https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe" as go, golden
+        link: "Open the playground" to to("playground/") as go, second
+      text: "Or paste this in PowerShell:" with color: "#fbf6ecc4"
+      column as command
+        code: "irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex" with background: transparent, border: none, size: 14.5, padding: 16 18, margin: 0
+        button: if copied == "windows" then "Copied" else "Copy" with align_self: flex-start, background: transparent, border: none, color: muted, size: 14, weight: 600, min_height: 0, padding: 5 10, margin: 6 8 do copy_it("windows", "irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex")
+      text: "On Linux, in the terminal:" with color: "#fbf6ecc4"
+      column as command
+        code: "curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.sh | sh" with background: transparent, border: none, size: 14.5, padding: 16 18, margin: 0
+        button: if copied == "linux" then "Copied" else "Copy" with align_self: flex-start, background: transparent, border: none, color: muted, size: 14, weight: 600, min_height: 0, padding: 5 10, margin: 6 8 do copy_it("linux", "curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.sh | sh")
+      text: "rio isn't digitally signed yet, so Windows may show a warning." as fine
+
+  column with background: panel, border: none, radius: 0, padding: 0, gap: 0
+    grid as wide with columns: "1fr auto auto", gap: 32 88, padding: 52 0 44, phone_columns: "1fr 1fr", phone_gap: 32
+      column with gap: 12, phone_grid_column: 1 / -1
+        image: "icon.svg" with width: 40, height: 40, radius: 0
+        text: "Made for vibe coders" with size: 15, color: muted
+        text: "Proudly made with rio" with size: 14, weight: 600, padding: 5 12, radius: 20, border: 1px solid line, margin_top: 4, width: fit-content
+      column with gap: 6
+        text: "Learn" with size: 14, weight: 700, margin_bottom: 4
+        link: "Learn rio" to to("learn/") as foot
+        link: "Docs" to to("docs/") as foot
+        link: "Glossary" to to("glossary/") as foot
+        link: "Components" to to("components/") as foot
+        link: "Examples" to to("examples/") as foot
+        link: "Playground" to to("playground/") as foot
+      column with gap: 6
+        text: "Get rio" with size: 14, weight: 700, margin_bottom: 4
+        link: "Download for Windows" to "https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe" as foot
+        link: "Install on Linux" to to("docs/#install") as foot
+        link: "Export for the web" to to("docs/export/") as foot
+        link: "Versions" to "https://github.com/gustavocoimbradev/rio/releases" as foot
+        link: "Source code" to "https://github.com/gustavocoimbradev/rio" as foot
+        link: "License" to "https://github.com/gustavocoimbradev/rio/blob/main/LICENSE" as foot
+        link: "Report a problem" to "https://github.com/gustavocoimbradev/rio/issues" as foot
+    row as wide with justify: space-between, gap: 10 28, padding: 18 0 26, border: none, border_top: 1px solid line, radius: 0
+      row with gap: 5
+        text: "Created by" with size: 14, color: muted
+        link: "Gustavo Coimbra" to "https://github.com/gustavocoimbradev" with size: 14, weight: 600, color: ink, text_decoration: none, hover_text_decoration: underline
+        text: "· © 2026" with size: 14, color: muted
+      row with gap: 18
+        link: "English" to "https://gustavocoimbradev.github.io/rio/" as under
+        link: "Português" to "https://gustavocoimbradev.github.io/rio/pt/" as under
+        link: "Español" to "https://gustavocoimbradev.github.io/rio/es/" as under
+
+words pt
+  "rio lang: the programming language made for vibe coders": "rio lang: a linguagem de programação feita para vibe coders"
+  "rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data.": "rio é uma linguagem pequena e grátis para apps pessoais escritos por IA. Descreva o que precisa, salve um arquivo e rode no seu computador, com dados criptografados."
+  "Home": "Casa"
+  "Learn": "Aprender"
+  "Components": "Componentes"
+  "Examples": "Exemplos"
+  "Download": "Baixar"
+  "The rio programming language": "A linguagem de programação rio"
+  "Made for vibe coders": "Feita para vibe coders"
+  "Tell an AI what you need and get a real app: one small file, on your computer, with your data encrypted. No servers, no setup, no subscription.": "Diga a uma IA o que você precisa e receba um app de verdade: um arquivo pequeno, no seu computador, com seus dados criptografados. Sem servidor, sem configuração, sem assinatura."
+  "Download for Windows": "Baixar para Windows"
+  "Try it in the browser": "Testar no navegador"
+  "Free and open source. Windows and Linux. Version 0.7.0.": "Grátis e de código aberto. Windows e Linux. Versão 0.7.0."
+  "Habits": "Hábitos"
+  "Budget": "Orçamento"
+  "This is rio itself, running in this page. Change the code on the left.": "Este é o próprio rio, rodando nesta página. Mude o código à esquerda."
+  "24 components, already good looking": "24 componentes, já bonitos"
+  "Tables, boards, calendars, charts and forms, in light and dark. Drag a card in this one. And any layout that CSS can make is there when you want it.": "Tabelas, quadros, calendários, gráficos e formulários, no claro e no escuro. Arraste um cartão neste aqui. E qualquer layout que o CSS faz está lá quando você quiser."
+  "Table": "Tabela"
+  "Board": "Quadro"
+  "Cards": "Cartões"
+  "Calendar": "Calendário"
+  "Form": "Formulário"
+  "Number": "Número"
+  "Chart": "Gráfico"
+  "Text": "Texto"
+  "Image, video and audio": "Imagem, vídeo e áudio"
+  "Button": "Botão"
+  "Input and text area": "Campo e área de texto"
+  "See all the components": "Ver todos os componentes"
+  "Made once, it goes anywhere": "Feito uma vez, vai para qualquer lugar"
+  "Export with your own icon, in one click. Whoever gets it needs nothing else.": "Exporte com o seu ícone, em um clique. Quem receber não precisa de mais nada."
+  "One .exe that opens with a double-click, with the data encrypted on that computer.": "Um .exe que abre com dois cliques, com os dados criptografados naquele computador."
+  "One program with its own window, for Ubuntu, Fedora, Mint, Debian and others.": "Um programa com janela própria, para Ubuntu, Fedora, Mint, Debian e outros."
+  "A site ready for any host, with a page for each screen. Online records are kept with Firebase or Supabase.": "Um site pronto para qualquer hospedagem, com uma página para cada tela. Os registros online ficam no Firebase ou no Supabase."
+  "See landing pages made with rio": "Veja landing pages feitas com rio"
+  "Start from an app that works": "Comece de um app que funciona"
+  "42 examples to use as they are, or to hand to an AI and ask for changes.": "42 exemplos para usar como estão, ou para dar a uma IA e pedir mudanças."
+  "Personal budget": "Orçamento pessoal"
+  "What came in, what went out and where it went, month by month, with a chart for each category.": "O que entrou, o que saiu e para onde foi, mês a mês, com um gráfico por categoria."
+  "Inventory control": "Controle de estoque"
+  "Products with stock, cost and price. It shows what is running low, what the stock is worth and the profit of each item.": "Produtos com estoque, custo e preço. Mostra o que está acabando, quanto vale o estoque e o lucro de cada item."
+  "Appointment book": "Agenda de horários"
+  "A calendar of appointments for a salon or a studio, with the day's list, prices and who missed.": "Um calendário de horários para um salão ou estúdio, com a lista do dia, os preços e quem faltou."
+  "Plant care": "Cuidado das plantas"
+  "Which plants are thirsty today, by how often each one likes water.": "Quais plantas estão com sede hoje, pela frequência que cada uma gosta de água."
+  "Workout log": "Registro de treinos"
+  "Workouts of the week with sets, reps and weight, and how the volume grows.": "Os treinos da semana com séries, repetições e carga, e como o volume cresce."
+  "Loan calculator": "Calculadora de empréstimo"
+  "How much a loan really costs: the payment each month, the total and the interest, updated while you type.": "Quanto um empréstimo custa de verdade: a parcela por mês, o total e os juros, atualizados enquanto você digita."
+  "See all the examples": "Ver todos os exemplos"
+  "What will you make first?": "O que você vai fazer primeiro?"
+  "Open the playground": "Abrir o playground"
+  "Or paste this in PowerShell:": "Ou cole isto no PowerShell:"
+  "Copied": "Copiado"
+  "Copy": "Copiar"
+  "On Linux, in the terminal:": "No Linux, no terminal:"
+  "rio isn't digitally signed yet, so Windows may show a warning.": "O rio ainda não tem assinatura digital, então o Windows pode mostrar um aviso."
+  "Proudly made with rio": "Feito com orgulho em rio"
+  "Learn rio": "Aprenda rio"
+  "Glossary": "Glossário"
+  "Get rio": "Obter o rio"
+  "Install on Linux": "Instalar no Linux"
+  "Export for the web": "Exportar para a web"
+  "Versions": "Versões"
+  "Source code": "Código-fonte"
+  "License": "Licença"
+  "Report a problem": "Relatar um problema"
+  "Created by": "Criado por"
+
+words es
+  "rio lang: the programming language made for vibe coders": "rio lang: el lenguaje de programación hecho para vibe coders"
+  "rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data.": "rio es un lenguaje pequeño y gratis para apps personales escritas por IA. Describe lo que necesitas, guarda un archivo y úsalo en tu computadora, con datos cifrados."
+  "Home": "Hogar"
+  "Learn": "Aprender"
+  "Components": "Componentes"
+  "Examples": "Ejemplos"
+  "Download": "Descargar"
+  "The rio programming language": "El lenguaje de programación rio"
+  "Made for vibe coders": "Hecho para vibe coders"
+  "Tell an AI what you need and get a real app: one small file, on your computer, with your data encrypted. No servers, no setup, no subscription.": "Dile a una IA lo que necesitas y recibe una app de verdad: un archivo pequeño, en tu computadora, con tus datos cifrados. Sin servidores, sin configuración, sin suscripción."
+  "Download for Windows": "Descargar para Windows"
+  "Try it in the browser": "Probar en el navegador"
+  "Free and open source. Windows and Linux. Version 0.7.0.": "Gratis y de código abierto. Windows y Linux. Versión 0.7.0."
+  "Habits": "Hábitos"
+  "Budget": "Presupuesto"
+  "This is rio itself, running in this page. Change the code on the left.": "Este es el propio rio, funcionando en esta página. Cambia el código de la izquierda."
+  "24 components, already good looking": "24 componentes, ya con buen aspecto"
+  "Tables, boards, calendars, charts and forms, in light and dark. Drag a card in this one. And any layout that CSS can make is there when you want it.": "Tablas, tableros, calendarios, gráficos y formularios, en claro y oscuro. Arrastra una tarjeta en este. Y cualquier diseño que CSS pueda hacer está ahí cuando lo quieras."
+  "Table": "Tabla"
+  "Board": "Tablero"
+  "Cards": "Tarjetas"
+  "Calendar": "Calendario"
+  "Form": "Formulario"
+  "Number": "Número"
+  "Chart": "Gráfico"
+  "Text": "Texto"
+  "Image, video and audio": "Imagen, video y audio"
+  "Link": "Enlace"
+  "Button": "Botón"
+  "Input and text area": "Campo y área de texto"
+  "See all the components": "Ver todos los componentes"
+  "Made once, it goes anywhere": "Hecho una vez, va a cualquier lugar"
+  "Export with your own icon, in one click. Whoever gets it needs nothing else.": "Exporta con tu propio icono, en un clic. Quien la reciba no necesita nada más."
+  "One .exe that opens with a double-click, with the data encrypted on that computer.": "Un .exe que se abre con doble clic, con los datos cifrados en esa computadora."
+  "One program with its own window, for Ubuntu, Fedora, Mint, Debian and others.": "Un programa con su propia ventana, para Ubuntu, Fedora, Mint, Debian y otros."
+  "A site ready for any host, with a page for each screen. Online records are kept with Firebase or Supabase.": "Un sitio listo para cualquier hosting, con una página para cada pantalla. Los registros en línea se guardan en Firebase o Supabase."
+  "See landing pages made with rio": "Mira landing pages hechas con rio"
+  "Start from an app that works": "Empieza con una app que funciona"
+  "42 examples to use as they are, or to hand to an AI and ask for changes.": "42 ejemplos para usar tal cual, o para darle a una IA y pedir cambios."
+  "Personal budget": "Presupuesto personal"
+  "What came in, what went out and where it went, month by month, with a chart for each category.": "Lo que entró, lo que salió y a dónde fue, mes a mes, con un gráfico por categoría."
+  "Inventory control": "Control de inventario"
+  "Products with stock, cost and price. It shows what is running low, what the stock is worth and the profit of each item.": "Productos con existencias, costo y precio. Muestra lo que se está acabando, cuánto vale el inventario y la ganancia de cada artículo."
+  "Appointment book": "Agenda de citas"
+  "A calendar of appointments for a salon or a studio, with the day's list, prices and who missed.": "Un calendario de citas para un salón o un estudio, con la lista del día, los precios y quién faltó."
+  "Plant care": "Cuidado de plantas"
+  "Which plants are thirsty today, by how often each one likes water.": "Qué plantas tienen sed hoy, según cada cuánto le gusta el agua a cada una."
+  "Workout log": "Registro de entrenamientos"
+  "Workouts of the week with sets, reps and weight, and how the volume grows.": "Los entrenamientos de la semana con series, repeticiones y peso, y cómo crece el volumen."
+  "Loan calculator": "Calculadora de préstamos"
+  "How much a loan really costs: the payment each month, the total and the interest, updated while you type.": "Cuánto cuesta de verdad un préstamo: el pago de cada mes, el total y los intereses, actualizados mientras escribes."
+  "See all the examples": "Ver todos los ejemplos"
+  "What will you make first?": "¿Qué vas a hacer primero?"
+  "Open the playground": "Abrir el playground"
+  "Or paste this in PowerShell:": "O pega esto en PowerShell:"
+  "Copied": "Copiado"
+  "Copy": "Copiar"
+  "On Linux, in the terminal:": "En Linux, en la terminal:"
+  "rio isn't digitally signed yet, so Windows may show a warning.": "rio aún no tiene firma digital, así que Windows puede mostrar una advertencia."
+  "Proudly made with rio": "Hecho con orgullo en rio"
+  "Learn rio": "Aprende rio"
+  "Glossary": "Glosario"
+  "Get rio": "Obtener rio"
+  "Install on Linux": "Instalar en Linux"
+  "Export for the web": "Exportar para la web"
+  "Versions": "Versiones"
+  "Source code": "Código fuente"
+  "License": "Licencia"
+  "Report a problem": "Reportar un problema"
+  "Created by": "Creado por"

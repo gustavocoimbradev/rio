@@ -44,6 +44,15 @@ fn system() -> usize {
     said.map_or(ENGLISH, |v| column(&v))
 }
 
+/// The two letters of the language of the person.
+pub fn tag() -> &'static str {
+    match system() {
+        0 => "pt",
+        1 => "es",
+        _ => "en",
+    }
+}
+
 /// A text in the language of the person.
 pub fn t(text: &str) -> &str {
     let at = match LANGUAGE.load(Ordering::Relaxed) {

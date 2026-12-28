@@ -12,7 +12,7 @@ rio es un lenguaje pequeño para apps que funcionan en la computadora de la prop
 - Lo que pertenece a una línea va debajo con una sangría de dos espacios. No se permiten tabulaciones.
 - No hay comentarios.
 - Los nombres usan letras minúsculas, números y `_`: `next_visit` se muestra como "Next visit". Los textos entre comillas pueden estar en cualquier idioma.
-- Estos no pueden ser nombres: `id today now days in and or not where by app screen empty yes no true false if then else for while return this with as`.
+- Solo estos no pueden ser nombres: `id in and or not empty yes no true false if then else this`. Cualquier otra palabra de rio solo tiene significado en su lugar, así que un data puede llamarse `table` o `date`.
 - El orden de los bloques no importa. Algo se puede usar antes de la línea que lo crea.
 - Un texto va entre comillas: `"Hola"`. Dentro, `\"` es una comilla y `\n` una línea nueva. Un texto de muchas líneas va entre `"""` y `"""`.
 - Los paréntesis y corchetes pueden ocupar varias líneas, así que una lista, mapa o llamada larga se puede cortar después de cualquier coma.

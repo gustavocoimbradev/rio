@@ -66,6 +66,7 @@ fn join_terminal() {
 fn join_terminal() {}
 
 fn main() {
+    lang::set_tongue(words::tag());
     if let Some((exe, app)) = std::env::current_exe().ok().and_then(|e| program::embedded(&e).map(|s| (e, s))) {
         #[cfg(target_os = "linux")]
         linux::settle(&exe, &app);

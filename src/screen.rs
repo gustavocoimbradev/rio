@@ -150,7 +150,7 @@ impl<'a> Drawer<'a, '_> {
     }
 
     fn node(&mut self, n: &'a Node, out: &mut Vec<Json>) {
-        let mut j = match &n.what {
+        let j = match &n.what {
             What::If(branches, other) => {
                 for (cond, inner) in branches {
                     if is_true(&self.run.eval(cond)) {
@@ -181,15 +181,25 @@ impl<'a> Drawer<'a, '_> {
             }
             What::Media(kind, e) => {
                 let v = self.run.eval(e);
+                // Another page, shown inside this one.
+                if *kind == "frame" {
+                    let to = stored(&v);
+                    let to = if to.starts_with("https://") { to } else { String::new() };
+                    let visit = self.handles.add(Handle::Visit(to.clone()));
+                    return self.finish(json!({ "t": "frame", "src": to, "visit": visit }), n, out);
+                }
                 let source = self.source(&v);
                 json!({ "t": "media", "kind": kind, "src": source })
             }
             What::Link(e, to) => {
                 let (text, to) = (self.text(e), stored(&self.run.eval(to)));
                 let go = self.run.app.screens.iter().position(|s| s.name == to);
+                let url = Some(&to).filter(|t| go.is_none() && t.contains(':')).cloned();
                 let visit = go.is_none().then(|| self.handles.add(Handle::Visit(to)));
-                json!({ "t": "link", "text": text, "go": go, "visit": visit })
+                json!({ "t": "link", "text": text, "go": go, "visit": visit, "url": url })
             }
+            What::Switch("dark") => json!({ "t": "dark" }),
+            What::Switch(_) => json!({ "t": "languages", "now": self.run.app.tongue, "all": self.run.app.tongues }),
             What::Button(e) => json!({ "t": "button", "text": self.text(e) }),
             What::Input { kind, place, hint, from } => {
                 let v = self.run.eval(place);
@@ -273,6 +283,10 @@ impl<'a> Drawer<'a, '_> {
                 json!({ "t": "rows", "cards": cards, "columns": names, "rows": rows })
             }
         };
+        self.finish(j, n, out);
+    }
+
+    fn finish(&mut self, mut j: Json, n: &'a Node, out: &mut Vec<Json>) {
         j["line"] = json!(n.line);
         j["css"] = self.look(&n.look);
         j["act"] = self.act(n);

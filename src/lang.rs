@@ -3,7 +3,8 @@
 
 use crate::cloud::Cloud;
 use crate::syntax::{fail, lines, show, unknown, Line, Parser, Raw, Res, Tok};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Mutex;
 
 // ---------------------------------------------------------------- the app
 
@@ -245,6 +246,8 @@ pub enum What {
     Text(&'static str, Expr),
     Media(&'static str, Expr),
     Link(Expr, Expr),
+    /// Something of rio itself: the choice of language, or between light and dark.
+    Switch(&'static str),
     Button(Expr),
     Input { kind: &'static str, place: Expr, hint: Option<Expr>, from: Option<Expr> },
     Layout(&'static str),
@@ -290,6 +293,9 @@ pub struct Screen {
     pub hidden: bool,
     /// Who can open it.
     pub when: Option<Expr>,
+    /// What the page of this screen says and shows in search engines and shared links.
+    pub about: Option<String>,
+    pub picture: Option<String>,
     pub look: Look,
     pub nodes: Vec<Node>,
 }
@@ -304,11 +310,21 @@ pub struct Options {
     pub api: Option<u16>,
     /// Other computers can reach the API, not only this one.
     pub network: bool,
+    /// The language the app is written in.
+    pub language: Option<String>,
+    /// Where it will be on the web, for the addresses that have to be whole.
+    pub site: Option<String>,
+    /// What search engines and shared links say about it, and show.
+    pub about: Option<String>,
+    pub picture: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct App {
     pub name: String,
+    /// The languages it has, when there is more than one, and the one it is in now.
+    pub tongues: Vec<String>,
+    pub tongue: String,
     pub options: Options,
     pub theme: Vec<(String, Expr)>,
     pub styles: Vec<(String, Vec<(String, Expr)>)>,
@@ -356,7 +372,7 @@ pub const BUILTINS: &[(&str, usize, usize, bool)] = &[
     ("minutes_between", 2, 2, false), ("format", 2, 2, false), ("money", 1, 1, false),
     ("json", 1, 1, false), ("parse_json", 1, 1, false), ("csv", 1, 1, false), ("parse_csv", 1, 1, false),
     ("url_encode", 1, 1, false), ("base64", 1, 1, false), ("from_base64", 1, 1, false),
-    ("sha256", 1, 1, false), ("hmac_sha256", 2, 2, false), ("uuid", 0, 0, false),
+    ("sha256", 1, 1, false), ("hmac_sha256", 2, 2, false), ("uuid", 0, 0, false), ("language", 0, 0, false),
     ("hash_password", 1, 1, false), ("check_password", 2, 2, false),
     ("reply", 1, 3, true), ("get", 1, 1, true), ("post", 1, 1, true), ("put", 1, 1, true),
     ("patch", 1, 1, true), ("remove", 1, 1, true), ("save_file", 2, 2, true), ("read_file", 1, 1, true),
@@ -370,10 +386,10 @@ const ALLOW: [&str; 4] = ["see", "add", "change", "delete"];
 const NETWORK: [&str; 5] = ["get", "post", "put", "patch", "remove"];
 const NETWORK_NAMES: [&str; 6] = ["headers", "query", "body", "form", "timeout", "full"];
 
-const RESERVED: [&str; 26] = [
-    "id", "today", "now", "days", "in", "and", "or", "not", "where", "by", "app", "screen", "empty", "yes", "no",
-    "true", "false", "if", "then", "else", "for", "while", "return", "this", "with", "as",
-];
+/// The only words that can't be names: the ones that join a calculation, the fixed values, and what every record has.
+/// All the others mean something only in their place, so an app can have a data called table.
+const RESERVED: [&str; 14] =
+    ["id", "in", "and", "or", "not", "empty", "yes", "no", "true", "false", "if", "then", "else", "this"];
 
 fn check_name(name: &str, line: usize) -> Res<()> {
     let letter = |c: char| c.is_alphabetic() && !c.is_uppercase();
@@ -384,7 +400,7 @@ fn check_name(name: &str, line: usize) -> Res<()> {
             format!("\"{name}\" can't be a name. Use lowercase letters, numbers and \"_\"."),
         );
     }
-    if RESERVED.contains(&name) || FUNCS.contains(&name) {
+    if RESERVED.contains(&name) {
         return fail(line, format!("\"{name}\" is a rio word. Choose another name."));
     }
     Ok(())
@@ -451,12 +467,28 @@ struct Draft {
     styles: Vec<Vec<(String, Raw, usize)>>,
 }
 
-const TOP: [&str; 12] =
-    ["app", "data", "total", "state", "function", "action", "every", "start", "route", "theme", "style", "screen"];
+const TOP: [&str; 13] =
+    ["app", "data", "total", "state", "function", "action", "every", "start", "route", "theme", "style", "screen", "words"];
+
+/// The language to show apps in, when they have more than one.
+static TONGUE: Mutex<String> = Mutex::new(String::new());
+
+pub fn set_tongue(tag: &str) {
+    *TONGUE.lock().unwrap_or_else(|e| e.into_inner()) = tag.split(['-', '_']).next().unwrap_or("").to_lowercase();
+}
 
 pub fn parse(source: &str) -> Res<App> {
-    let all = lines(source)?;
+    let tongue = TONGUE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    parse_in(source, &tongue)
+}
+
+/// Reads an app in one of its languages. When it doesn't have that one, it stays as it was written.
+pub fn parse_in(source: &str, tongue: &str) -> Res<App> {
+    let mut all = lines(source)?;
+    let mut tongues = Vec::new();
+    translate(&mut all, tongue, &mut tongues)?;
     let mut d = Draft::default();
+    d.app.tongues = tongues;
     for l in &all {
         first_look(&mut d, l)?;
     }
@@ -466,8 +498,75 @@ pub fn parse(source: &str) -> Res<App> {
     if d.screens.is_empty() && d.app.routes.is_empty() {
         return fail(source.lines().count().max(1), "The app needs at least one screen.");
     }
+    if let (false, Some(line)) = (d.app.tongues.is_empty(), all.iter().find(|l| matches!(l.toks.first(), Some(Tok::Word(w)) if w == "words")).map(|l| l.no)) {
+        let Some(own) = d.app.options.language.clone() else {
+            return fail(line, "Say which language the app is written in, under \"app\", like: language: en");
+        };
+        if d.app.tongues.contains(&own) {
+            return fail(line, format!("The app is already written in \"{own}\". Write \"words\" only for the other languages."));
+        }
+        let now = Some(tongue.to_string()).filter(|t| d.app.tongues.contains(t));
+        d.app.tongue = now.unwrap_or_else(|| own.clone());
+        d.app.tongues.insert(0, own);
+    }
     relate(&mut d.app)?;
     resolve_all(d)
+}
+
+/// Puts the texts of a language in the place of the ones in the code. They are whole texts between quotes, so a
+/// name of a screen changes in every place that uses it.
+fn translate(all: &mut [Line], tongue: &str, tongues: &mut Vec<String>) -> Res<()> {
+    fn texts(l: &Line, out: &mut HashSet<String>) {
+        out.extend(l.toks.iter().filter_map(|t| if let Tok::Str(s) = t { Some(s.clone()) } else { None }));
+        l.under.iter().for_each(|u| texts(u, out));
+    }
+    fn change(l: &mut Line, to: &HashMap<String, String>) {
+        for t in &mut l.toks {
+            if let Tok::Str(s) = t {
+                if let Some(new) = to.get(s) {
+                    *s = new.clone();
+                }
+            }
+        }
+        l.under.iter_mut().for_each(|u| change(u, to));
+    }
+    let is_words = |l: &Line| matches!(l.toks.first(), Some(Tok::Word(w)) if w == "words");
+    if !all.iter().any(is_words) {
+        return Ok(());
+    }
+    let mut used = HashSet::new();
+    all.iter().filter(|l| !is_words(l)).for_each(|l| texts(l, &mut used));
+    let mut to = HashMap::new();
+    for l in all.iter().filter(|l| is_words(l)) {
+        let mut p = l.parser();
+        p.next();
+        let tag = p.word("a language, like pt")?;
+        p.end()?;
+        if tag.len() != 2 || !tag.chars().all(|c| c.is_ascii_lowercase()) {
+            return fail(l.no, "Write the language with its two letters, like en, pt or es.");
+        }
+        if tongues.contains(&tag) {
+            return fail(l.no, format!("There is already a \"words {tag}\"."));
+        }
+        for u in &l.under {
+            let mut p = u.parser();
+            let old = p.text("the text as it is in the app")?;
+            p.expect(":")?;
+            let new = p.text("the same text in the other language")?;
+            p.end()?;
+            if !used.contains(&old) {
+                return fail(u.no, format!("The text \"{old}\" isn't in the app. Write it exactly as it is there."));
+            }
+            if tag == tongue && to.insert(old.clone(), new).is_some() {
+                return fail(u.no, format!("\"{old}\" is repeated."));
+            }
+        }
+        tongues.push(tag);
+    }
+    if !to.is_empty() {
+        all.iter_mut().filter(|l| !is_words(l)).for_each(|l| change(l, &to));
+    }
+    Ok(())
 }
 
 fn settings(under: &[Line]) -> Res<Vec<(String, Raw, usize)>> {
@@ -550,7 +649,7 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
         "function" | "action" => {
             let n = p.word("a name")?;
             check_name(&n, line)?;
-            if d.app.funcs.iter().any(|f| f.name == n) || BUILTINS.iter().any(|b| b.0 == n) {
+            if d.app.funcs.iter().any(|f| f.name == n) || BUILTINS.iter().any(|b| b.0 == n) || FUNCS.contains(&n.as_str()) {
                 return fail(line, format!("\"{n}\" already exists. Choose another name."));
             }
             let mut params = Vec::new();
@@ -656,9 +755,26 @@ fn first_look(d: &mut Draft, l: &Line) -> Res<()> {
                 return fail(line, format!("There is already a screen \"{n}\"."));
             }
             let hidden = p.eat_word("hidden");
-            d.app.screens.push(Screen { name: n, hidden, when: None, look: Look::default(), nodes: vec![] });
-            d.screens.push((p, l.under.clone()));
+            d.app.screens.push(Screen { name: n, hidden, when: None, about: None, picture: None, look: Look::default(), nodes: vec![] });
+            let mut under = l.under.clone();
+            let mut wrong = Ok(());
+            under.retain(|u| {
+                let mine = matches!((u.toks.first(), u.toks.get(1)), (Some(Tok::Word(w)), Some(Tok::Sym(":"))) if w == "about" || w == "picture");
+                if mine && wrong.is_ok() {
+                    let mut p = u.parser();
+                    let what = p.next();
+                    p.next();
+                    let s = d.app.screens.last_mut().expect("just added");
+                    let place = if what == Some(Tok::Word("about".into())) { &mut s.about } else { &mut s.picture };
+                    wrong = p.text("a text between quotes").and_then(|t| p.end().map(|_| *place = Some(t)));
+                }
+                !mine
+            });
+            wrong?;
+            d.screens.push((p, under));
         }
+        // Already read, by translate.
+        "words" => {}
         other => return fail(line, unknown(other, TOP.into_iter())),
     }
     Ok(())
@@ -726,7 +842,23 @@ fn option(o: &mut Options, l: &Line) -> Res<()> {
                 }
             }
         }
-        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "firebase", "supabase", "api"].into_iter())),
+        "language" => {
+            let tag = p.word("a language, like en")?;
+            if tag.len() != 2 || !tag.chars().all(|c| c.is_ascii_lowercase()) {
+                return fail(l.no, "Write the language with its two letters, like en, pt or es.");
+            }
+            o.language = Some(tag);
+        }
+        "site" => {
+            let at = p.text("the address of the site")?;
+            if !at.starts_with("https://") || at.contains(['?', '#', '"', '<', ' ']) {
+                return fail(l.no, "Write the address where the site will be, like: site: \"https://example.com\"");
+            }
+            o.site = Some(format!("{}/", at.trim_end_matches('/')));
+        }
+        "about" => o.about = Some(p.text("what the app is, in one or two sentences")?),
+        "picture" => o.picture = Some(p.text("the name of a picture next to the app")?),
+        other => return fail(l.no, unknown(other, ["currency", "connects", "secrets", "firebase", "supabase", "api", "language", "site", "about", "picture"].into_iter())),
     }
     p.end()
 }
@@ -1183,8 +1315,6 @@ impl<'a> Scope<'a> {
 
     fn name(&mut self, n: &str) -> Res<Expr> {
         match n {
-            "today" => return Ok(Expr::Today),
-            "now" => return Ok(Expr::Now),
             "empty" => return Ok(Expr::Empty),
             "yes" | "true" | "True" => return Ok(Expr::Bool(true)),
             "no" | "false" | "False" => return Ok(Expr::Bool(false)),
@@ -1231,6 +1361,12 @@ impl<'a> Scope<'a> {
         }
         if let Some(e) = found {
             return Ok(e);
+        }
+        // What the app calls that way comes first.
+        match n {
+            "today" => return Ok(Expr::Today),
+            "now" => return Ok(Expr::Now),
+            _ => {}
         }
         if self.app.options.secrets.iter().any(|s| s == n) {
             return fail(self.line, format!("\"{n}\" is a secret, so it only works inside an action, a route or every."));
@@ -1667,6 +1803,12 @@ impl<'a> Scope<'a> {
                 };
                 What::Text(tag, self.full(&mut p)?)
             }
+            "frame" => {
+                needs(&p)?;
+                What::Media("frame", self.full(&mut p)?)
+            }
+            "languages" => What::Switch("languages"),
+            "dark_switch" => What::Switch("dark"),
             "image" | "video" | "audio" => {
                 needs(&p)?;
                 let e = self.full(&mut p)?;
@@ -1821,7 +1963,9 @@ impl<'a> Scope<'a> {
     fn records(&mut self, word: &str, p: &mut Parser) -> Res<What> {
         let line = self.line;
         // `table: next_days()`: a list made by a function.
-        let made = matches!(p.peek_at(1), Some(Tok::Sym("(")))
+        let own = matches!(p.peek(), Some(Tok::Word(w)) if self.app.data(w).is_some() || self.local(w).is_some() || self.app.states.iter().any(|s| s.name == *w));
+        let made = !own
+            && matches!(p.peek_at(1), Some(Tok::Sym("(")))
             && matches!(p.peek(), Some(Tok::Word(w)) if self.app.funcs.iter().any(|f| f.name == *w) || BUILTINS.iter().any(|b| b.0 == w));
         let n = if made { String::new() } else { p.word("the name of a data")? };
         let columns = |s: &mut Self, p: &mut Parser, data: Option<&str>| -> Res<Vec<String>> {
@@ -1957,7 +2101,8 @@ impl<'a> Scope<'a> {
     }
 }
 
-const PARTS: [&str; 33] = [
+const PARTS: [&str; 36] = [
+    "frame", "languages", "dark_switch",
     "text", "title", "subtitle", "code", "image", "video", "audio", "link", "button", "input", "area", "check", "select", "upload",
     "row", "column", "box", "grid", "divider", "space", "dialog", "form", "number", "chart", "table", "cards", "board",
     "calendar", "search", "highlight", "sort", "click", "for",
@@ -2100,6 +2245,8 @@ fn resolve_all(d: Draft) -> Res<App> {
     for (of, rule) in rules {
         app.data[of].rules.push(rule);
     }
+    assets.extend(app.options.picture.clone());
+    assets.extend(app.screens.iter().filter_map(|s| s.picture.clone()));
     app.start = start;
     app.funcs.iter_mut().zip(funcs).for_each(|(f, body)| f.body = body);
     app.routes.iter_mut().zip(routes).for_each(|(r, body)| r.body = body);

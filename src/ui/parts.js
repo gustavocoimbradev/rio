@@ -116,6 +116,7 @@ const looks = (() => {
     const under = e => { for (; e; e = e.parentElement) if (places.has(e)) return places.get(e); return root; };
     for (const e of $("main").querySelectorAll("[data-on]")) { delete e.dataset.on; e.style.removeProperty("--here"); }
     for (const e of $("main").querySelectorAll("[data-faint]")) { delete e.dataset.faint; e.style.removeProperty("color"); }
+    for (const e of $("main").querySelectorAll("[data-kept]")) { delete e.dataset.kept; e.style.removeProperty("background-color"); }
     for (const e of [$("main"), ...$("main").querySelectorAll("[class*=look], .p-box, .numbers > section")]) {
       if (e.matches("img, video, input, select, textarea")) continue;
       const style = getComputedStyle(e), own = behind(style);
@@ -124,7 +125,10 @@ const looks = (() => {
         const dark = isDark(own);
         if (contrast(light(own), light(style.getPropertyValue("--ink"))) < 4.5 && !e.matches("button")) {
           e.style.setProperty("--here", `rgb(${own.map(Math.round)})`);
+          const was = style.backgroundColor;
           e.dataset.on = dark ? "dark" : "light";
+          // The colors inside changed, not the one it was given.
+          if (style.backgroundColor !== was) { e.dataset.kept = ""; e.style.backgroundColor = was; }
         }
       }
       const at = under(e);
@@ -135,6 +139,8 @@ const looks = (() => {
       }
     }
   }
+  /** Everything apply() wrote, as the text of a style. */
+  const written = () => [...sheet.cssRules].map(r => r.cssText).join("\n");
   new MutationObserver(() => { readable(); setTimeout(readable, 260); }).observe(document.documentElement, { attributeFilter: ["data-theme"] });
   const VARS = { accent: ["--amber", "--mark"], background: ["--bg"], panel: ["--panel"], text: ["--ink"], muted: ["--soft"], line: ["--line"],
     danger: ["--danger"], button: ["--button"], button_text: ["--button-ink"], highlight: ["--amber-bg"] };
@@ -166,7 +172,7 @@ const looks = (() => {
     theme.apply();
     document.body.dataset.tabs = [false, "no", "hidden", "none"].includes(t.tabs) ? "no" : t.tabs ?? "top";
   }
-  return { apply, readable, theme: setTheme };
+  return { written, apply, readable, theme: setTheme };
 })();
 
 // ---- changing only what is different
@@ -253,11 +259,38 @@ const parts = {
     e._sig = `${n.kind}${n.src}`;
     return e;
   },
-  link: n => el("a", { href: "#", class: "p-link", onclick: e => {
+  link: n => el("a", { href: (n.go != null ? window.web?.at?.(n.go) : window.web?.away?.(n.url)) ?? "#", class: "p-link", onclick: e => {
+    // On the web, a link to another place is a common link.
+    if (e.ctrlKey || e.metaKey || e.shiftKey || (n.go == null && window.web?.away?.(n.url))) return;
     e.preventDefault();
     if (n.go != null) goTo(n.go);
     else call("/api/use", { act: n.visit });
   } }, n.text),
+  /** Another page inside this one, only on the web. In a window it is a link. */
+  frame(n) {
+    const to = window.web?.away?.(n.src);
+    const e = to ? el("iframe", { class: "p-frame", loading: "lazy", title: new URL(to).hostname, src: to })
+      : el("a", { href: "#", class: "p-frame p-link", onclick: x => { x.preventDefault(); call("/api/use", { act: n.visit }); } }, n.src);
+    e._sig = `frame${n.src}`;
+    return e;
+  },
+  dark() {
+    const e = el("button", { type: "button", class: "p-dark", "aria-label": t("Light or dark"), title: t("Light or dark"),
+      onclick: x => { x.stopPropagation(); theme.set(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); } });
+    e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2v14a7 7 0 0 1 0-14z"/></svg>';
+    e._sig = "dark";
+    return e;
+  },
+  languages(n) {
+    const name = tag => { const w = new Intl.DisplayNames([tag], { type: "language" }).of(tag); return w[0].toUpperCase() + w.slice(1); };
+    const e = el("select", { class: "p-input p-languages", "aria-label": t("Language"), onchange: x => {
+      if (window.web?.speak?.(x.target.value)) return;
+      call("/api/tongue", { tongue: x.target.value });
+    } }, ...n.all.map(tag => el("option", { value: tag, lang: tag }, name(tag))));
+    e.value = n.now;
+    e._sig = `languages${n.now}${n.all}`;
+    return e;
+  },
   button: n => el("button", { type: "button", class: "main-button p-button", onclick: e => { e.stopPropagation(); use(() => n.act, e.currentTarget); } }, n.text),
   input(n) {
     const field = props => {

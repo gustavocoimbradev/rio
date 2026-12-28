@@ -1086,6 +1086,7 @@ impl<'a> Run<'a> {
                 Value::Text(hex(&m.finalize().into_bytes()))
             }
             "uuid" => Value::Text(uuid::Uuid::new_v4().to_string()),
+            "language" => Value::Text(self.app.tongue.clone()),
             "hash_password" => match crate::vault::hash_password(&open(&a[0])) {
                 Ok(h) => Value::Text(h),
                 Err(e) => self.fail(e),

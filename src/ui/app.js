@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 // The texts written in the page itself.
-for (const e of document.querySelectorAll("body *")) {
+for (const e of document.querySelectorAll("body *:not(#main, #main *)")) {
   for (const name of ["aria-label", "title", "placeholder"]) if (e.hasAttribute(name)) e.setAttribute(name, t(e.getAttribute(name)));
   for (const n of e.childNodes) if (n.nodeType === 3 && /[a-z]/i.test(n.data) && e.tagName !== "SCRIPT") n.data = t(n.data);
 }
@@ -557,7 +557,10 @@ function draw() {
   drawPlace();
   const now = S.hub ? "hub" : S.problem ? "problem" : S.choices ? "choices" : S.locked ? "locked" : `screen ${S.at}`;
   if (now === place) return;
+  // A page that came already drawn doesn't move when rio takes over.
+  const still = place === null && window.web?.drawn;
   place = now;
+  if (still) return;
   motion.enter(S.hub ? $("main").firstElementChild.children : $("main").children, S.hub ? { y: 16, step: 60, duration: 620 } : {});
 }
 function drawPlace() {
@@ -576,6 +579,7 @@ function drawPlace() {
   screen = S.at;
   $("tabs").replaceChildren(...tabs.map(([s, i]) =>
     el("button", { "aria-current": i === screen && "page", onclick: () => goTo(i) }, s.name)));
+  document.getElementById("drawn")?.remove();
   drawScreen(S.screen);
   if (S.permission?.answer === null && !wondered) {
     wondered = true;

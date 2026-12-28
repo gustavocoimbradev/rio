@@ -90,78 +90,141 @@ fn about<'a>(said: &'a [(&str, String)], or: &'a str) -> String {
     text.map_or(or, |t| t.as_str()).chars().take(160).collect()
 }
 
+/// An app in one of its languages, and where its pages are.
+struct Tongue {
+    tag: String,
+    folder: String,
+    app: App,
+    pages: Vec<String>,
+}
+
+impl Tongue {
+    /// The address of a page from the start of the site: "", "plans/" or "pt/planos/".
+    fn at(&self, page: usize) -> String {
+        let page = &self.pages[page];
+        if page.is_empty() { self.folder.clone() } else { format!("{}{page}/", self.folder) }
+    }
+    fn title(&self, page: usize) -> String {
+        if page == 0 { self.app.name.clone() } else { format!("{} · {}", self.app.screens[page].name, self.app.name) }
+    }
+}
+
+const OLD: &str = "This copy of rio can't make pages for the web.";
+
 /// The files of an app for the web, with their names. `assets` has the pictures and other files, with their kinds.
 pub fn files(page: &str, app: &App, source: &str, assets: &[(String, String, Vec<u8>)], icon: (&str, &[u8]), language: &str) -> Result<Vec<(String, Vec<u8>)>, String> {
     let url = |kind: &str, bytes: &[u8]| format!("data:{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes));
-    if app.screens.len() < 2 {
+    if app.screens.len() < 2 && app.tongues.is_empty() && app.options.site.is_none() {
         let inside: serde_json::Map<String, Json> = assets.iter().map(|(n, k, b)| (n.clone(), json!(url(k, b)))).collect();
         return Ok(vec![("index.html".into(), build(page, app, source, &json!(inside), &url(icon.0, icon.1), language)?.into_bytes())]);
     }
     if let Some(p) = problem(app) {
         return Err(p.into());
     }
-    const OLD: &str = "This copy of rio can't make pages for the web.";
-    let cut = |text: &'_ str, from: &str, to: &str| -> Option<(String, String, String)> {
+    let cut = |text: &str, from: &str, to: &str| -> Option<(String, String, String)> {
         let (before, rest) = text.split_once(from)?;
         let (inside, after) = rest.split_once(to)?;
         Some((before.into(), inside.into(), after.into()))
     };
-    let (head, css, rest) = cut(page, "<style>", "</style>").ok_or(OLD)?;
+    let (mut head, css, rest) = cut(page, "<style>", "</style>").ok_or(OLD)?;
     let (body, _, rest) = cut(&rest, "<script type=\"application/json\" id=\"rio-app\">", "</script>").ok_or(OLD)?;
     let (_, engine, rest) = cut(&rest, "id=\"rio-engine\">", "</script>").ok_or(OLD)?;
     let (_, js, end) = cut(&rest, "<script>", "</script>").ok_or(OLD)?;
-    let mut head = head;
     // Now some things come from files next to the page.
     for (old, new) in [
         ("script-src 'unsafe-inline'", "script-src 'self'"), ("style-src ", "style-src 'self' "), ("img-src ", "img-src 'self' "),
-        ("media-src ", "media-src 'self' "), ("font-src ", "font-src 'self' "),
+        ("media-src ", "media-src 'self' "), ("font-src ", "font-src 'self' "), ("frame-src ", "frame-src 'self' "),
     ] {
         head = head.replacen(old, new, 1);
     }
-    let pages = addresses(app);
-    let title = |i: usize| if i == 0 { app.name.clone() } else { format!("{} · {}", app.screens[i].name, app.name) };
-    let titles: Vec<String> = (0..pages.len()).map(title).collect();
+    let own = app.options.language.clone().unwrap_or_else(|| language.to_string());
+    let tags = if app.tongues.is_empty() { vec![own.clone()] } else { app.tongues.clone() };
+    let mut tongues = Vec::new();
+    for tag in tags {
+        let app = crate::lang::parse_in(source, &tag).map_err(|e| e.message)?;
+        let mut pages = addresses(&app);
+        // The folders of the languages come first.
+        for p in &mut pages {
+            if !p.is_empty() && (app.tongues.contains(p) || p == "pictures") {
+                p.push_str("-page");
+            }
+        }
+        tongues.push(Tongue { folder: if tag == own { String::new() } else { format!("{tag}/") }, tag, app, pages });
+    }
     let places: serde_json::Map<String, Json> = assets.iter().map(|(n, ..)| (n.clone(), json!(format!("pictures/{n}")))).collect();
-    let given = json!({ "source": source, "assets": places, "pages": pages, "titles": titles, "engine": engine });
+    let about_each: serde_json::Map<String, Json> = tongues.iter().map(|t| {
+        let titles: Vec<String> = (0..t.pages.len()).map(|i| t.title(i)).collect();
+        (t.tag.clone(), json!({ "folder": t.folder, "pages": t.pages, "titles": titles }))
+    }).collect();
+    let site = app.options.site.as_deref();
+    let given = json!({ "source": source, "assets": places, "tongues": about_each, "site": site, "engine": engine });
     let picture = if icon.0 == "image/svg+xml" { "icon.svg" } else { "icon.png" };
     let mut out = Vec::new();
-    for (i, s) in app.screens.iter().enumerate() {
-        let up = if i == 0 { "" } else { "../" };
-        let open = s.when.is_none();
-        let mut said = Vec::new();
-        if open {
-            words(&s.nodes, &mut said);
+    let mut map = String::new();
+    for t in &tongues {
+        for (i, s) in t.app.screens.iter().enumerate() {
+            let here = t.at(i);
+            let up = "../".repeat(here.matches('/').count());
+            let open = s.when.is_none();
+            let mut said = Vec::new();
+            if open {
+                words(&s.nodes, &mut said);
+            }
+            let meant = s.about.clone().or_else(|| t.app.options.about.clone().filter(|_| i == 0)).unwrap_or_else(|| about(&said, &t.app.name));
+            head_first(&mut said, if i == 0 { &t.app.name } else { &s.name });
+            // Private screens and empty ones aren't for search engines.
+            let seen = open && (i == 0 || !said.is_empty() || s.about.is_some());
+            let mut meta = format!(
+                "<title>{0}</title><meta name=\"description\" content=\"{1}\"><meta property=\"og:type\" content=\"website\"><meta property=\"og:title\" content=\"{0}\"><meta property=\"og:description\" content=\"{1}\">",
+                safe(&t.title(i)), safe(&meant),
+            );
+            if !seen {
+                meta.push_str("<meta name=\"robots\" content=\"noindex\">");
+            }
+            if let Some(site) = site {
+                meta.push_str(&format!("<link rel=\"canonical\" href=\"{0}\"><meta property=\"og:url\" content=\"{0}\">", safe(&format!("{site}{here}"))));
+                if tongues.len() > 1 {
+                    for (tag, other) in tongues.iter().map(|o| (o.tag.as_str(), o)).chain([("x-default", &tongues[0])]) {
+                        meta.push_str(&format!("<link rel=\"alternate\" hreflang=\"{tag}\" href=\"{}\">", safe(&format!("{site}{}", other.at(i)))));
+                    }
+                }
+                if let Some(p) = s.picture.as_ref().or(t.app.options.picture.as_ref()) {
+                    meta.push_str(&format!("<meta property=\"og:image\" content=\"{}\"><meta name=\"twitter:card\" content=\"summary_large_image\">", safe(&format!("{site}pictures/{}", crate::net::encode(p)))));
+                }
+                if seen {
+                    map.push_str(&format!("<url><loc>{}</loc></url>", safe(&format!("{site}{here}"))));
+                }
+            }
+            meta.push_str(&format!("<link rel=\"icon\" href=\"{up}{picture}\"><link rel=\"stylesheet\" href=\"{up}rio.css\">"));
+            let mut text: String = said.iter().map(|(tag, t)| format!("<{tag}>{}</{tag}>", safe(t))).collect();
+            // The way to the other pages, for who doesn't run this one.
+            let from = |to: String| if up.is_empty() && to.is_empty() { "./".to_string() } else { format!("{up}{to}") };
+            text.push_str("<nav>");
+            for (k, other) in t.app.screens.iter().enumerate().filter(|(k, x)| *k != i && x.when.is_none()) {
+                text.push_str(&format!("<a href=\"{}\">{}</a> ", safe(&from(t.at(k))), safe(&other.name)));
+            }
+            for other in tongues.iter().filter(|o| o.tag != t.tag) {
+                text.push_str(&format!("<a href=\"{}\" hreflang=\"{1}\">{1}</a> ", safe(&from(other.at(i))), other.tag));
+            }
+            text.push_str("</nav>");
+            let mut whole = String::new();
+            let mut rest = format!("{head}\u{0}{body}");
+            for (mark, value) in [("%LANGUAGE%", format!("{0}\" data-tongue=\"{0}", safe(&t.tag))), ("%HEAD%", meta), ("\u{0}", String::new()), ("%BODY%", text)] {
+                let (before, after) = rest.split_once(mark).ok_or(OLD)?;
+                whole.push_str(before);
+                whole.push_str(&value);
+                rest = after.to_string();
+            }
+            whole.push_str(&format!("{rest}<script src=\"{up}rio.js\" data-up=\"{up}\"></script>{end}"));
+            out.push((format!("{here}index.html"), whole.into_bytes()));
         }
-        let meant = about(&said, &app.name);
-        head_first(&mut said, if i == 0 { &app.name } else { &s.name });
-        // Private screens and empty ones aren't for search engines.
-        let hide = if open && (i == 0 || !said.is_empty()) { "" } else { "<meta name=\"robots\" content=\"noindex\">" };
-        let meta = format!(
-            "<title>{0}</title><meta name=\"description\" content=\"{1}\"><meta property=\"og:title\" content=\"{0}\"><meta property=\"og:description\" content=\"{1}\">{hide}<link rel=\"icon\" href=\"{up}{picture}\"><link rel=\"stylesheet\" href=\"{up}rio.css\">",
-            safe(&title(i)), safe(&meant),
-        );
-        let mut text: String = said.iter().map(|(tag, t)| format!("<{tag}>{}</{tag}>", safe(t))).collect();
-        // The way to the other pages, for who doesn't run this one.
-        text.push_str("<nav>");
-        for (k, other) in app.screens.iter().enumerate().filter(|(k, x)| *k != i && x.when.is_none()) {
-            let to = if k == 0 { if up.is_empty() { "./".into() } else { up.to_string() } } else { format!("{up}{}/", pages[k]) };
-            text.push_str(&format!("<a href=\"{}\">{}</a> ", safe(&to), safe(&other.name)));
-        }
-        text.push_str("</nav>");
-        let mut whole = String::new();
-        let mut rest = format!("{head}\u{0}{body}");
-        for (mark, value) in [("%LANGUAGE%", safe(language)), ("%HEAD%", meta), ("\u{0}", String::new()), ("%BODY%", text)] {
-            let (before, after) = rest.split_once(mark).ok_or(OLD)?;
-            whole.push_str(before);
-            whole.push_str(&value);
-            rest = after.to_string();
-        }
-        whole.push_str(&format!("{rest}<script src=\"{up}rio.js\" data-up=\"{up}\"></script>{end}"));
-        out.push((if i == 0 { "index.html".into() } else { format!("{}/index.html", pages[i]) }, whole.into_bytes()));
     }
     out.push(("rio.js".into(), format!("window.rioSite={};{js}", given.to_string().replace('<', "\\u003c")).into_bytes()));
     out.push(("rio.css".into(), css.into_bytes()));
     out.push((picture.into(), icon.1.to_vec()));
+    if site.is_some() {
+        out.push(("sitemap.xml".into(), format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{map}</urlset>").into_bytes()));
+    }
     out.extend(assets.iter().map(|(n, _, b)| (format!("pictures/{n}"), b.clone())));
     Ok(out)
 }
@@ -271,6 +334,21 @@ mod tests {
         assert_eq!(crc(b"123456789"), 0xCBF4_3926);
         let (name, zip) = pack("Shop", files);
         assert!(name == "Shop.zip" && zip.starts_with(b"PK\x03\x04"));
+    }
+
+    #[test]
+    fn each_language_has_its_pages_and_they_know_each_other() {
+        let page = "<html lang=\"%LANGUAGE%\"><meta content=\"script-src 'unsafe-inline'\">%HEAD%<style></style><main>%BODY%</main><script type=\"application/json\" id=\"rio-app\">%APP%</script><script type=\"text/plain\" id=\"rio-engine\">E</script><script>go()</script></html>";
+        let code = "app \"Shop\"\n  language: en\n  site: \"https://a.co/shop\"\n  picture: \"card.png\"\n\nwords pt\n  \"Prices\": \"Preços\"\n  \"Fair\": \"Justo\"\n\nscreen \"Home\"\n  about: \"Things to buy\"\n  link: \"Prices\"\n\nscreen \"Prices\"\n  title: \"Fair\"\n";
+        let app = parse(code).unwrap();
+        assert!(app.assets.contains("card.png"));
+        let files = files(page, &app, code, &[], ("image/png", b"i"), "es").unwrap();
+        let get = |n: &str| String::from_utf8(files.iter().find(|f| f.0 == n).unwrap_or_else(|| panic!("{n}")).1.clone()).unwrap();
+        let one = get("pt/precos/index.html");
+        assert!(one.contains("<html lang=\"pt\" data-tongue=\"pt\">") && one.contains("<h1>Justo</h1>") && one.contains("src=\"../../rio.js\""), "{one}");
+        assert!(one.contains("hreflang=\"en\" href=\"https://a.co/shop/prices/\"") && one.contains("rel=\"canonical\" href=\"https://a.co/shop/pt/precos/\""));
+        assert!(get("index.html").contains("content=\"Things to buy\"") && get("prices/index.html").contains("og:image\" content=\"https://a.co/shop/pictures/card.png"));
+        assert_eq!(get("sitemap.xml").matches("<loc>").count(), 4);
     }
 
     #[test]

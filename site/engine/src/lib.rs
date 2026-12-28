@@ -112,7 +112,10 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
     if path == "/site" {
         let source = text(&b, "source")?;
         let app = lang::parse(&source).map_err(|e| e.message)?;
-        let files = web::files(&text(&b, "page")?, &app, &source, &[], ("image/svg+xml", text(&b, "icon")?.as_bytes()), &text(&b, "language")?)?;
+        // Each file next to the app comes as its name, its kind and its bytes in base64.
+        let one = |a: &Json| Some((a[0].as_str()?.to_string(), a[1].as_str()?.to_string(), base64::engine::general_purpose::STANDARD.decode(a[2].as_str()?).ok()?));
+        let assets: Vec<_> = b["assets"].as_array().into_iter().flatten().filter_map(one).collect();
+        let files = web::files(&text(&b, "page")?, &app, &source, &assets, ("image/svg+xml", text(&b, "icon")?.as_bytes()), &text(&b, "language")?)?;
         let code = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
         let list: Vec<Json> = files.iter().map(|(n, b)| json!([n, code(b)])).collect();
         let (name, bytes) = web::pack("site", files);
@@ -123,6 +126,7 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
         let page = b["on_web"] == true;
         store::kept(page, b["kept"].as_str());
         let source = text(&b, "source")?;
+        lang::set_tongue(b["tongue"].as_str().unwrap_or(""));
         let session = start(&source, false);
         if let Ok(s) = &session {
             fill(s, &b["seed"], None)?;
@@ -160,6 +164,10 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
             o.session = start(&o.source, true);
             return Ok(json!({ "revision": home::fingerprint(&o.source) }));
         }
+        "/api/tongue" => {
+            lang::set_tongue(&text(&b, "tongue")?);
+            o.session = start(o.draft.as_ref().unwrap_or(&o.source), true);
+        }
         "/api/news" => {
             let s = o.session.clone()?;
             let seen = b["log"].as_u64().unwrap_or(0);
@@ -173,7 +181,7 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
     let mut j = match &o.session {
         Err(problem) => json!({ "problem": problem }),
         Ok(s) => {
-            let mut extra = if path == "/api/state" { json!({}) } else { answers::change(s, path, &b)? };
+            let mut extra = if path == "/api/state" || path == "/api/tongue" { json!({}) } else { answers::change(s, path, &b)? };
             let mut j = answers::state(s, header("X-Screen"), header("X-Seen"))?;
             for (k, v) in extra.as_object_mut().into_iter().flatten() {
                 j[k] = v.take();

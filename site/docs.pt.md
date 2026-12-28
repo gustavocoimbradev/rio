@@ -12,7 +12,7 @@ rio é uma linguagem pequena para apps que rodam no computador da própria pesso
 - O que pertence a uma linha vai recuado abaixo dela com dois espaços. Tabulações não são permitidas.
 - Não há comentários.
 - Os nomes usam letras minúsculas, números e `_`: `next_visit` aparece como "Next visit". Os textos entre aspas podem estar em qualquer idioma.
-- Estes não podem ser nomes: `id today now days in and or not where by app screen empty yes no true false if then else for while return this with as`.
+- Só estes não podem ser nomes: `id in and or not empty yes no true false if then else this`. Qualquer outra palavra do rio só tem significado no lugar dela, então um data pode se chamar `table` ou `date`.
 - A ordem dos blocos não importa. Algo pode ser usado antes da linha que o cria.
 - Um texto vai entre aspas: `"Oi"`. Dentro dele, `\"` é uma aspa e `\n` uma nova linha. Um texto de várias linhas vai entre `"""` e `"""`.
 - Parênteses e colchetes podem ocupar várias linhas, então uma lista, mapa ou chamada longa pode ser quebrada depois de qualquer vírgula.

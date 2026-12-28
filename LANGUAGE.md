@@ -59,7 +59,7 @@ The [examples](examples) are complete apps. Start from the closest one:
 - What belongs to a line is indented under it with two spaces. Tabs are not allowed.
 - There are no comments.
 - Names use lowercase letters, numbers and `_`: `next_visit` is shown as "Next visit". Texts in quotes can be in any language.
-- These can't be names: `id today now days in and or not where by app screen empty yes no true false if then else for while return this with as`.
+- Only these can't be names: `id in and or not empty yes no true false if then else this`. Every other word of rio means something only in its place, so a data can be called `table` or `date`.
 - The order of the blocks doesn't matter. Something can be used before the line that creates it.
 - A text goes in quotes: `"Hi"`. Inside it, `\"` is a quote and `\n` a new line. A text of many lines goes between `"""` and `"""`.
 - Brackets can span lines, so a long list, map or call can be broken after any comma.

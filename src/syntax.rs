@@ -384,7 +384,10 @@ impl Parser {
     pub fn setting(&mut self, name: &str) -> Res<Raw> {
         const UNITS: [&str; 15] =
             ["px", "rem", "em", "vh", "vw", "vmin", "vmax", "fr", "s", "ms", "deg", "turn", "ch", "pt", "dvh"];
+        // What comes before only says when: phone_padding is a padding.
+        let name = ["phone_", "hover_", "focus_", "active_", "dark_"].iter().find_map(|p| name.strip_prefix(p)).unwrap_or(name);
         let free = ["grid_column", "grid_row", "grid_area", "aspect_ratio"].contains(&name);
+        let sized = ["padding", "margin", "gap", "border_radius", "radius", "inset"].iter().any(|p| name.starts_with(p));
         let rest = &self.toks[self.pos.min(self.toks.len())..];
         let stop = |t: &Tok| matches!(t, Tok::Sym(",")) || matches!(t, Tok::Word(w) if ["as", "with", "do"].contains(&w.as_str()));
         let mine: Vec<&Tok> = rest.iter().take_while(|t| !stop(t)).collect();
@@ -396,7 +399,14 @@ impl Parser {
             _ => false,
         };
         let minus_first = matches!(mine.first(), Some(Tok::Sym("-")));
+        // Two numbers in a row are never a calculation, so in `0 -18 14` the minus belongs to the 18.
+        let listed = sized && mine.windows(2).any(|w| matches!(w, [Tok::Num(_), Tok::Num(_)]));
+        let negative = |i: usize| {
+            matches!(mine[i], Tok::Sym("-")) && matches!(mine.get(i + 1), Some(Tok::Num(_)))
+                && i > 0 && (matches!(mine[i - 1], Tok::Sym("/")) || (listed && matches!(mine[i - 1], Tok::Num(_))))
+        };
         let dangling = |i: usize| match mine[i] {
+            Tok::Sym("-") if negative(i) => false,
             // A minus only belongs between words, and a percent sign only after a number.
             Tok::Sym("-") => i == 0 || !matches!((mine[i - 1], mine.get(i + 1)), (Tok::Word(_), Some(Tok::Word(_)))),
             Tok::Sym("%") => i == 0 || !matches!(mine[i - 1], Tok::Num(_)) || matches!(mine.get(i + 1), Some(Tok::Sym(_))),
@@ -406,9 +416,6 @@ impl Parser {
         if mine.len() < 2 || minus_first || modulo || !mine.iter().all(plain) || (0..mine.len()).any(dangling) {
             return self.expr();
         }
-        // What comes before only says when: phone_padding is a padding.
-        let name = ["phone_", "hover_", "focus_", "active_", "dark_"].iter().find_map(|p| name.strip_prefix(p)).unwrap_or(name);
-        let sized = ["padding", "margin", "gap", "border_radius", "radius", "inset"].iter().any(|p| name.starts_with(p));
         let mut out = String::new();
         for (i, t) in mine.iter().enumerate() {
             let glue = match t {
@@ -416,7 +423,9 @@ impl Parser {
                     (UNITS.contains(&w.as_str()) && matches!(mine[i.max(1) - 1], Tok::Num(_)) && i > 0)
                         || (i > 0 && matches!(mine[i - 1], Tok::Sym("-")))
                 }
+                Tok::Sym("-") if negative(i) => false,
                 Tok::Sym("%") | Tok::Sym("-") => true,
+                Tok::Num(_) if i > 0 && negative(i - 1) => true,
                 _ => i == 0,
             };
             if !glue && !out.is_empty() {
@@ -637,7 +646,14 @@ impl Parser {
             }
             Some(Tok::Word(w)) => {
                 self.pos += 1;
-                if w == "add" && matches!(self.peek(), Some(Tok::Word(_))) {
+                // `add where open` is about something called add. `add where(name: "Ana")` creates one.
+                let joins = |w: &str| ["where", "sort", "limit", "by", "as", "with", "do", "and", "or", "in", "then", "else"].contains(&w);
+                let creates = match (self.peek(), self.peek_at(1)) {
+                    (Some(Tok::Word(n)), _) if !joins(n) => true,
+                    (Some(Tok::Word(_)), Some(Tok::Sym("("))) => matches!(self.peek_at(3), Some(Tok::Sym(":"))),
+                    _ => false,
+                };
+                if w == "add" && creates {
                     let data = self.word("the name of a data")?;
                     let named = if self.eat("(") {
                         let (plain, named) = self.args()?;

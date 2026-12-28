@@ -7,6 +7,8 @@ const web = (() => {
   const inside = document.getElementById("rio-app"), site = window.rioSite, page_ = site ?? (inside && JSON.parse(inside.textContent));
   // With a page for each screen, everything is found from the start of the site.
   const base = site && new URL(document.currentScript.dataset.up || "./", location.href);
+  // The pages of the language this one is in.
+  const mine = site?.tongues[document.documentElement.dataset.tongue];
   const only = !page_ && asked.has("only"), quiet = !page_ && asked.has("quiet");
   document.body.classList.add("web", page_ ? "page" : only ? "only" : "split");
   document.body.classList.toggle("quiet", quiet);
@@ -75,9 +77,10 @@ const web = (() => {
   // Anything about files: there are none.
   const none = new Proxy(system, { get: (s, name) => s[name] ?? (() => 8) });
 
+  let engine_ = null;
   async function load() {
     let made;
-    if (page_) made = await WebAssembly.compile(await unpack(site ? site.engine : document.getElementById("rio-engine").textContent));
+    if (page_) made = await (engine_ = (site?.engine.endsWith(".wasm") ? real(new URL(site.engine, base)).then(r => r.arrayBuffer()) : unpack(site ? site.engine : document.getElementById("rio-engine").textContent)).then(b => WebAssembly.compile(b)));
     // The pages of the site show many apps, and compile rio only once for all of them.
     else try { made = await parent.rioEngine(); } catch { made = await WebAssembly.compile(await (await fetch("rio.wasm")).arrayBuffer()); }
     const imports = {};
@@ -85,6 +88,9 @@ const web = (() => {
     rio = (await WebAssembly.instantiate(made, imports)).exports;
     rio._initialize?.();
   }
+
+  // Apps of rio shown inside a page use the engine it already has.
+  if (page_) window.rioEngine = () => engine_;
 
   function answer(path, head = {}, body = new Uint8Array()) {
     const [at, size] = give(bytes(JSON.stringify({ ...head, path }) + "\n"), body);
@@ -132,7 +138,7 @@ const web = (() => {
   const ready = (async () => {
     const [a] = await Promise.all([app(), load()]);
     opened = a.source;
-    answer("/start", { "X-Language": tongue.locale }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed), on_web: !!page_, kept: page_ && kept() })));
+    answer("/start", { "X-Language": tongue.locale }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed), on_web: !!page_, tongue: document.documentElement.dataset.tongue ?? tongue.id, kept: page_ && kept() })));
     document.body.classList.add("started");
   })();
 
@@ -147,7 +153,7 @@ const web = (() => {
     let out;
     if (page_ && url.pathname === "/api/state" && !shown) {
       // The address says which screen to open: page.html#prices, or /prices/
-      const at = (site ? site.pages : names(page_.source).map(slug)).indexOf(here());
+      const at = (site ? mine.pages : names(page_.source).map(slug)).indexOf(here());
       if (at > 0) options.headers = { ...options.headers, "X-Screen": String(screen = at) };
     }
     try {
@@ -165,17 +171,18 @@ const web = (() => {
 
   const slug = n => n.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   const names = code => [...code.matchAll(/^screen "((?:[^"\\]|\\.)*)"/gm)].map(m => m[1]);
-  const here = () => decodeURIComponent(site ? location.pathname.slice(base.pathname.length).replace(/(index\.html)?$/, "").replace(/\/$/, "") : location.hash.slice(1));
+  const place_ = (of, page) => new URL(of.folder + (page && `${page}/`), base);
+  const here = () => decodeURIComponent(site ? location.pathname.slice(base.pathname.length).replace(/(index\.html)?$/, "").replace(/\/$/, "").slice(Math.max(0, mine.folder.length)) : location.hash.slice(1));
   let shown = null, screens_ = [];
   function follow(out) {
     const j = JSON.parse(out);
     if (!j.screens) return;
-    screens_ = site ? site.pages : j.screens.map(s => slug(s.name));
+    screens_ = site ? mine.pages : j.screens.map(s => slug(s.name));
     const now = screens_[j.at];
     if (now === shown) return;
     const first = shown === null;
     shown = now;
-    const to = site ? new URL(now && `${now}/`, base) : `#${now}`;
+    const to = site ? place_(mine, now) : `#${now}`;
     // Opened from a folder of the computer, a page can't change its address.
     if (now !== here() && !(first && !j.at)) try { history[first ? "replaceState" : "pushState"](null, "", to); } catch { /* the screen changes anyway */ }
   }
@@ -216,9 +223,51 @@ const web = (() => {
     addEventListener("resize", fit);
   }
 
-  return window.web = { place, quiet, encode, only, code: () => editor.value(), write: code => editor.replace(code), original: () => opened, ready, say: text => told(text),
+  /** The page as it is now, so it can be shown before rio arrives: how it looks, and what changes in the dark. */
+  function picture() {
+    const root = document.documentElement, main = document.getElementById("main"), tabs = document.getElementById("tabs"), was = root.dataset.theme;
+    const still = document.head.appendChild(document.createElement("style"));
+    still.textContent = "* { transition: none !important; animation: none !important; }";
+    const all = [main, ...main.querySelectorAll("*")], LOOK = ["data-on", "data-faint", "data-kept", "style"];
+    const see = mode => {
+      root.dataset.theme = mode;
+      looks.readable();
+      return all.map(e => LOOK.map(n => e.getAttribute(n)));
+    };
+    const only = theme.forced, dark = see(only ?? "dark"), light = see(only ?? "light");
+    const up = "../".repeat(location.pathname.slice(base.pathname.length).split("/").length - 1);
+    const near = to => to.startsWith(base.href) ? `${up}${to.slice(base.href.length)}` || "./" : to;
+    const copied = main.cloneNode(true), copies = [copied, ...copied.querySelectorAll("*")];
+    all.forEach((e, i) => {
+      const c = copies[i];
+      for (const n of ["href", "src"]) if (c.hasAttribute(n)) c.setAttribute(n, near(c.getAttribute(n)));
+      // The pages inside this one come later.
+      if (c.tagName === "IFRAME") c.removeAttribute("src");
+      if (e.tagName === "OPTION") c.toggleAttribute("selected", e.selected);
+      if (e.tagName === "INPUT") e.type === "checkbox" ? c.toggleAttribute("checked", e.checked) : e.type !== "password" && c.setAttribute("value", e.value);
+    });
+    for (const d of copied.querySelectorAll("dialog")) d.remove();
+    const out = { cls: [...document.body.classList].filter(c => c !== "started").join(" "), body: copied.outerHTML, tabs: tabs.hidden ? "" : tabs.outerHTML, css: looks.written().replaceAll(base.href, up), root: root.getAttribute("style") ?? "", forced: only,
+      dark: copied.querySelectorAll("*").length + 1 === all.length ? dark.flatMap((d, i) => String(d) === String(light[i]) ? [] : [[i, ...d]]) : [] };
+    root.dataset.theme = was;
+    still.remove();
+    looks.readable();
+    return out;
+  }
+
+  return window.web = { place, picture, drawn: !!document.getElementById("drawn"), quiet, encode, only, code: () => editor.value(), write: code => editor.replace(code), original: () => opened, ready, say: text => told(text),
     /** The title of the page of a screen, when each one has its own. */
-    title: at => site?.titles[at],
+    title: at => mine?.titles[at],
+    /** The address of a screen, and of a place outside the app. What is in the same site is found from here. */
+    at: at => site ? place_(mine, mine.pages[at]).href : page_ && `#${slug(names(page_.source)[at])}`,
+    away: to => !page_ || !/^(https?|mailto|tel):/.test(to ?? "") ? null : site?.site && `${to}/`.startsWith(site.site) ? new URL(to.slice(site.site.length), base).href : to,
+    /** Opens the same page in another language. */
+    speak: tag => {
+      const other = site?.tongues[tag];
+      if (!other || other === mine) return false;
+      location.href = place_(other, other.pages[Math.max(0, mine.pages.indexOf(here()))]).href;
+      return true;
+    },
     /** The app as files for the web. */
     page: async () => {
       const blank = await (await real("page.html")).text();
