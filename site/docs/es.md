@@ -30,11 +30,72 @@ Haz una app en rio para cuidar mis plantas: cuándo regué cada una y cuáles ti
 
 En rio, haz clic en **Nuevo proyecto**, pega el código y haz clic en **Guardar**. O guárdalo como `plantas.rio` y haz doble clic.
 
-### Cómo se lee
+### Una app completa
 
-@code
+Esta guarda gastos, los suma, muestra un gráfico y cambia los registros. Ábrela en el playground y cambia lo que quieras.
 
-[`list`](data) es lo que se guarda. [`total`](calculations) calcula. [`screen`](screens) es lo que se ve. Los formularios y el cifrado vienen solos.
+```text
+app "Mi Dinero"
+  currency: EUR
+
+memory
+  list gasto
+    descripcion
+    valor: money
+    dia: date
+    tipo: "Casa" "Comida" "Ocio"
+    pagado: yes or no
+
+  total total_gastado = sum(gasto.valor)
+  total por_pagar = sum(gasto.valor where not pagado)
+  temporary busqueda = ""
+
+display
+  screen "Inicio"
+    title: "Mi Dinero"
+    row
+      number: "Total gastado" total_gastado as destacado
+      number: "Por pagar" por_pagar
+    chart: sum(gasto.valor) by tipo
+
+  screen "Gastos"
+    row
+      field: busqueda "Buscar"
+      button: "Limpiar" do limpiar()
+      button: "Pagar todo" do pagar_todo()
+    table: gasto where contains(descripcion, busqueda)
+      show: descripcion valor dia tipo pagado
+      sort: dia down
+
+logic
+  action limpiar()
+    busqueda = ""
+
+  action pagar_todo()
+    for each item in gasto where not pagado
+      item.pagado = yes
+    show "¡Todo pagado!"
+
+design
+  app
+    accent: #5b4bdb
+
+  button
+    round: 20
+
+  destacado
+    space_inside: 24
+    background: panel
+```
+
+| Bloque | En esta app |
+|---|---|
+| [`memory`](data) | Los gastos, los dos [totales](calculations) y lo que se escribe en la búsqueda |
+| [`display`](screens) | Dos pantallas: una con los números y el gráfico, otra con la tabla |
+| [`logic`](logic) | Lo que hacen los dos botones |
+| [`design`](styling) | El color principal, los botones redondeados y el aspecto de `destacado` |
+
+Los formularios para agregar y editar, las pestañas y el cifrado vienen solos.
 
 ## structure | Estructura del archivo | Sintaxis de rio: la estructura de un archivo .rio
 

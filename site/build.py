@@ -366,10 +366,10 @@ def chapters(old=""):
     return out
 
 
-def sidebar(label, groups_, here, top=""):
+def sidebar(label, groups_, here):
     """The list of pages, with a search over all the docs. On a phone it is behind a button."""
     links = "".join((f"<i>{g}</i>" if g else "") + "".join(f'<a href="%UP%{p}"{" aria-current=page" if p == here else ""}>{n}</a>' for p, n in items) for g, items in groups_)
-    return f'''<aside class="side guide">{top}<div class="find"><input type="search" id="find" placeholder="{t("Search the docs")}" aria-label="{t("Search the docs")}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><div id="found" role="listbox" data-none="{t("Nothing found.")}" hidden></div></div>
+    return f'''<aside class="side guide"><div class="find"><input type="search" id="find" placeholder="{t("Search the docs")}" aria-label="{t("Search the docs")}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><div id="found" role="listbox" data-none="{t("Nothing found.")}" hidden></div></div>
 <button type="button" id="pages" aria-expanded="false">{t("All the pages")}</button><nav aria-label="{label}">{links}</nav></aside>'''
 
 
@@ -381,7 +381,7 @@ def docs(old=""):
     global found
     book, home_ = chapters(old), f"docs/{old}/" if old else "docs/"
     english = bool(tongue and old and not (HERE / "docs" / old / f"{TONGUES[tongue][2][:2]}.md").is_file())
-    has = {v: {p[0] for _, ps in chapters(v) for p in ps} for v in ["", *OLD]}
+    now = {p[0] for _, ps in chapters() for p in ps}
     names = [p[0] for _, ps in book for p in ps]
     plain = lambda x: re.sub(r"\[([^\]]+)\]\([^)]+\)|[*`]", lambda m: m[1] or "", x)
     found = []
@@ -408,9 +408,7 @@ def docs(old=""):
             here, lead = address(part), text.split("\n", 1)[0]
             about = plain(lead) if not old else plain(lead)[:170]
             text = re.sub(r"^###", "##", text.split("\n", 1)[1], flags=re.M)
-            choices = "".join(f'<option value="%UP%docs/{v + "/" if v else ""}{part + "/" if part and part in has[v] else ""}"{" selected" if v == old else ""}>{v or ".".join(VERSION.split(".")[:2])}{"" if v else " (" + t("current") + ")"}</option>' for v in ["", *OLD])
-            pick = f'<label class="version">{t("Version")} <select id="version">{choices}</select></label>'
-            note = f"""<p class="old">{t("This is the documentation of rio {}, a version before the current one. Apps written like this need that version.", old)}{" " + t("Back then it was called Nyx.") if old < "0.5" else ""}{" " + t("It was only written in English.") if english else ""} <a href="%UP%docs/{part + "/" if part and part in has[""] else ""}">{t("See the current one")}</a> · <a href="%UP%download/#before">{t("Download rio {}", old)}</a></p>""" if old else ""
+            note = f"""<p class="old">{t("This is the documentation of rio {}, a version before the current one. Apps written like this need that version.", old)}{" " + t("Back then it was called Nyx.") if old < "0.5" else ""}{" " + t("It was only written in English.") if english else ""} <a href="%UP%docs/{part + "/" if part and part in now else ""}">{t("See the current one")}</a> · <a href="%UP%download/#before">{t("Download rio {}", old)}</a></p>""" if old else ""
             body, used, section = markdown(text, link), {"main", "find", "found", "pages"}, ""
             if not part:
                 body = re.sub(r'<h2 id="[^"]+"', '<h2 id="install"', body, count=1)
@@ -437,7 +435,7 @@ def docs(old=""):
             heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)
             toc = f'<nav class="toc" aria-label="{t("On this page")}"><b>{t("On this page")}</b>' + "".join(f'<a href="#{a}">{n}</a>' for a, n in heads) + "</nav>" if len(heads) > 1 else ""
             side = lambda k, n: f'<a href="%UP%{all_[k][0]}"><small>{n}</small>{all_[k][1]}</a>' if 0 <= k < len(all_) else "<span></span>"
-            page(here, t("{} | rio lang docs", title) if not old else f"{name} | rio {old}", about, f'''<div class="wide docs has-toc">{sidebar(t("Documentation"), list_, here, pick)}<article{" data-old" if old else ""}{' lang="en"' if english else ""}>
+            page(here, t("{} | rio lang docs", title) if not old else f"{name} | rio {old}", about, f'''<div class="wide docs has-toc">{sidebar(t("Documentation"), list_, here)}<article{" data-old" if old else ""}{' lang="en"' if english else ""}>
 {note}{"" if part else scene("arches")}<p class="crumb">{group}</p><h1>{name}</h1><p class="lead">{inline(lead, link)}</p>{body}
 <nav class="around" aria-label="{t("Pages")}">{side(i - 1, t("Before"))}{side(i + 1, t("Next"))}</nav></article>{toc}</div>''', "article",
                  [{"@type": "TechArticle", "headline": title, "description": about, "url": at(here), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
@@ -650,9 +648,13 @@ def download():
 <p class="do"><a class="main" href="{to}">{button}</a></p><ol>{"".join(f"<li>{x}</li>" for x in steps)}</ol>
 <p class="or">{where}</p>{block(command, False)}<p class="fine">{note}</p></section>'''
     day = lambda d: d if not tongue else "/".join(reversed(d.split("-")))
-    get = lambda v, name: f'<a href="{file_of(v, name)}">{name}</a>' if name else "—"
-    guide = lambda v: f'<a href="%UP%docs/{v[:-2]}/">{v[:-2]}</a>' if v[:-2] in OLD else "—"
-    rows = "".join(f"<tr><td><b>{v}</b></td><td>{day(d)}</td><td>{get(v, w)}</td><td>{get(v, l)}</td><td>{guide(v)}</td></tr>" for v, d, w, l in RELEASES)
+    # The drawing of each system is the same everywhere, so it says what the file is without repeating its name.
+    icon = lambda to, what, picture: f'<a class="pick" href="{to}" title="{what}" aria-label="{what}">{picture}</a>'
+    drawn = lambda name: re.sub(r"<svg [^>]*>", '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">', (HERE / f"pictures/{name}.svg").read_text(encoding="utf-8").strip())
+    book = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3 4.500v14c4 0 7 .5 9 2 2-1.500 5-2 9-2v-14c-4 0-7 .5-9 2zM12 6.500v14"/></svg>'
+    get = lambda v, name, system: icon(file_of(v, name), t("Download rio {} for {}", v, system), drawn(system.lower())) if name else "—"
+    guide = lambda v: icon(f"%UP%docs/{v[:-2]}/", t("Documentation of rio {}", v[:-2]), book)
+    rows = "".join(f"<tr><td><b>{v}</b></td><td>{day(d)}</td><td>{get(v, w, "Windows")}</td><td>{get(v, l, "Linux")}</td><td>{guide(v)}</td></tr>" for v, d, w, l in RELEASES)
     page("download/", t("Download rio for Windows and Linux, free"), t("Get rio {} for Windows 10 and 11 or for Linux. Free, open source, with no account and no administrator rights.", VERSION),
          f'''<div class="wide">{scene("beach")}<h1>{t("Download rio")}</h1><p class="lead">{t("Free and open source. Version {}.", VERSION)}</p><div class="systems">'''
          + card("Windows", "windows", t("Windows 10 or 11, 64 bits"), SETUP, t("Download for Windows"),

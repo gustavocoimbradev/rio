@@ -442,7 +442,6 @@
 "All the pages": ["Todas as páginas", "Todas las páginas"],
 "On this page": ["Nesta página", "En esta página"],
 "Version": ["Versão", "Versión"],
-"current": ["atual", "actual"],
 "Date": ["Data", "Fecha"],
 "Versions before": ["Versões anteriores", "Versiones anteriores"],
 "This is the documentation of rio {}, a version before the current one. Apps written like this need that version.": ["Esta é a documentação do rio {}, uma versão anterior à atual. Apps escritos assim precisam daquela versão.", "Esta es la documentación de rio {}, una versión anterior a la actual. Las apps escritas así necesitan esa versión."],
@@ -453,5 +452,7 @@
 "all the versions": ["todas as versões", "todas las versiones"],
 "Lists": ["Listas", "Listas"],
 "Back then it was called Nyx.": ["Naquela época ele se chamava Nyx.", "En esa época se llamaba Nyx."],
-"It was only written in English.": ["Ela só foi escrita em inglês.", "Solo se escribió en inglés."]
+"It was only written in English.": ["Ela só foi escrita em inglês.", "Solo se escribió en inglés."],
+"Download rio {} for {}": ["Baixar o rio {} para {}", "Descargar rio {} para {}"],
+"Documentation of rio {}": ["Documentação do rio {}", "Documentación de rio {}"]
 }

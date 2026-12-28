@@ -34,27 +34,72 @@ Make a rio app to track my plants: when I watered each one and which are thirsty
 
 In rio, click **New project**, paste the code and click **Save**. Or save it as `plants.rio` and double-click it.
 
-### How it reads
+### A complete app
+
+This one keeps expenses, adds them up, shows a chart and changes the records. Open it in the playground and change it as you like.
 
 ```text
-app "My Clients"
+app "My Money"
+  currency: USD
 
 memory
-  list client
-    name
-    phone
-    value
-    stage: "Lead" "Talking" "Won"
+  list expense
+    description
+    amount: money
+    date: date
+    type: "Home" "Food" "Fun"
+    paid: yes or no
 
-  total forecast = sum(client.value)
+  total spent = sum(expense.amount)
+  total to_pay = sum(expense.amount where not paid)
+  temporary search = ""
 
 display
-  screen "Clients"
-    number: forecast
-    board: client by stage
+  screen "Home"
+    title: "My Money"
+    row
+      number: "Spent" spent as highlight
+      number: "To pay" to_pay
+    chart: sum(expense.amount) by type
+
+  screen "Expenses"
+    row
+      field: search "Search"
+      button: "Clear" do clear()
+      button: "Pay everything" do pay_all()
+    table: expense where contains(description, search)
+      show: description amount date type paid
+      sort: date down
+
+logic
+  action clear()
+    search = ""
+
+  action pay_all()
+    for each item in expense where not paid
+      item.paid = yes
+    show "Everything is paid!"
+
+design
+  app
+    accent: #5b4bdb
+
+  button
+    round: 20
+
+  highlight
+    space_inside: 24
+    background: panel
 ```
 
-[`list`](data) is what is saved. [`total`](calculations) calculates. [`screen`](screens) is what is shown. The forms and the encrypted storage come by themselves.
+| Block | In this app |
+|---|---|
+| [`memory`](data) | The expenses, the two [totals](calculations) and what is typed in the search |
+| [`display`](screens) | Two screens: one with the numbers and the chart, another with the table |
+| [`logic`](logic) | What the two buttons do |
+| [`design`](styling) | The main color, round buttons and the look of `highlight` |
+
+The forms to add and edit, the tabs and the encrypted storage come by themselves.
 
 ## structure | File structure | rio syntax: the structure of a .rio file
 

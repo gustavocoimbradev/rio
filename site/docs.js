@@ -41,11 +41,6 @@ addEventListener("keydown", x => {
 });
 addEventListener("click", x => { if (!x.target.closest(".find")) close(); });
 
-const version = document.getElementById("version");
-if (version) version.onchange = () => { location.href = version.value; };
-// Coming back to the page, the browser would keep the one that was chosen.
-addEventListener("pageshow", () => { if (version) version.value = [...version.options].find(o => o.defaultSelected).value; });
-
 pages.onclick = () => pages.setAttribute("aria-expanded", pages.parentElement.classList.toggle("open"));
 // The page being read is in sight in a long list.
 const list = document.querySelector(".guide"), here = list.querySelector("nav [aria-current]");

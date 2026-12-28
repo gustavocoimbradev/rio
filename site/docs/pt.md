@@ -30,11 +30,72 @@ Faça um app em rio para cuidar das minhas plantas: quando reguei cada uma e qua
 
 No rio, clique em **Novo projeto**, cole o código e clique em **Salvar**. Ou salve como `plantas.rio` e dê dois cliques.
 
-### Como se lê
+### Um app completo
 
-@code
+Este guarda gastos, soma, mostra um gráfico e muda os registros. Abra no playground e mude o que quiser.
 
-[`list`](data) é o que fica salvo. [`total`](calculations) calcula. [`screen`](screens) é o que aparece. Os formulários e a criptografia vêm sozinhos.
+```text
+app "Meu Dinheiro"
+  currency: BRL
+
+memory
+  list gasto
+    descricao
+    valor: money
+    dia: date
+    tipo: "Casa" "Mercado" "Lazer"
+    pago: yes or no
+
+  total total_gasto = sum(gasto.valor)
+  total a_pagar = sum(gasto.valor where not pago)
+  temporary busca = ""
+
+display
+  screen "Início"
+    title: "Meu Dinheiro"
+    row
+      number: "Total gasto" total_gasto as destaque
+      number: "A pagar" a_pagar
+    chart: sum(gasto.valor) by tipo
+
+  screen "Gastos"
+    row
+      field: busca "Buscar"
+      button: "Limpar" do limpar()
+      button: "Pagar tudo" do pagar_tudo()
+    table: gasto where contains(descricao, busca)
+      show: descricao valor dia tipo pago
+      sort: dia down
+
+logic
+  action limpar()
+    busca = ""
+
+  action pagar_tudo()
+    for each item in gasto where not pago
+      item.pago = yes
+    show "Tudo pago!"
+
+design
+  app
+    accent: #5b4bdb
+
+  button
+    round: 20
+
+  destaque
+    space_inside: 24
+    background: panel
+```
+
+| Bloco | Neste app |
+|---|---|
+| [`memory`](data) | Os gastos, os dois [totais](calculations) e o que é digitado na busca |
+| [`display`](screens) | Duas telas: uma com os números e o gráfico, outra com a tabela |
+| [`logic`](logic) | O que os dois botões fazem |
+| [`design`](styling) | A cor principal, os botões arredondados e a aparência de `destaque` |
+
+Os formulários para adicionar e editar, as abas e a criptografia vêm sozinhos.
 
 ## structure | Estrutura do arquivo | Sintaxe do rio: a estrutura de um arquivo .rio
 
