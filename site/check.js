@@ -15,6 +15,8 @@ const bytes = t => new TextEncoder().encode(t), read = b => new TextDecoder().de
 export const check = source => tell("/check", { source: String(source) });
 /** The app as one page for the web, made from app/page.html of the same site. */
 export const page = (source, page, icon = "", language = "en") => tell("/page", { source: String(source), page, icon, language }).then(r => r.page);
+/** The same with a page for each screen: a list of names and bytes in base64. The icon is the text of an SVG. */
+export const site = (source, page, icon, language = "en") => tell("/site", { source: String(source), page, icon, language }).then(r => r.files);
 
 async function tell(path, body) {
   made ??= WebAssembly.compile(Uint8Array.from(atob(ENGINE), c => c.charCodeAt(0)));

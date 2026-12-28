@@ -4,7 +4,9 @@
 const web = (() => {
   const asked = new URLSearchParams(location.search);
   // A page made to be on the web has its app inside. Its address may say anything, and is only for the app's screens.
-  const inside = document.getElementById("rio-app"), page_ = inside && JSON.parse(inside.textContent);
+  const inside = document.getElementById("rio-app"), site = window.rioSite, page_ = site ?? (inside && JSON.parse(inside.textContent));
+  // With a page for each screen, everything is found from the start of the site.
+  const base = site && new URL(document.currentScript.dataset.up || "./", location.href);
   const only = !page_ && asked.has("only"), quiet = !page_ && asked.has("quiet");
   document.body.classList.add("web", page_ ? "page" : only ? "only" : "split");
   document.body.classList.toggle("quiet", quiet);
@@ -75,7 +77,7 @@ const web = (() => {
 
   async function load() {
     let made;
-    if (page_) made = await WebAssembly.compile(await unpack(document.getElementById("rio-engine").textContent));
+    if (page_) made = await WebAssembly.compile(await unpack(site ? site.engine : document.getElementById("rio-engine").textContent));
     // The pages of the site show many apps, and compile rio only once for all of them.
     else try { made = await parent.rioEngine(); } catch { made = await WebAssembly.compile(await (await fetch("rio.wasm")).arrayBuffer()); }
     const imports = {};
@@ -144,8 +146,8 @@ const web = (() => {
     const body = raw ? new Uint8Array(await options.body.arrayBuffer()) : bytes(options.body ?? "{}");
     let out;
     if (page_ && url.pathname === "/api/state" && !shown) {
-      // The address says which screen to open: page.html#prices
-      const at = names(page_.source).findIndex(n => slug(n) === decodeURIComponent(location.hash.slice(1)));
+      // The address says which screen to open: page.html#prices, or /prices/
+      const at = (site ? site.pages : names(page_.source).map(slug)).indexOf(here());
       if (at > 0) options.headers = { ...options.headers, "X-Screen": String(screen = at) };
     }
     try {
@@ -163,20 +165,23 @@ const web = (() => {
 
   const slug = n => n.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   const names = code => [...code.matchAll(/^screen "((?:[^"\\]|\\.)*)"/gm)].map(m => m[1]);
+  const here = () => decodeURIComponent(site ? location.pathname.slice(base.pathname.length).replace(/(index\.html)?$/, "").replace(/\/$/, "") : location.hash.slice(1));
   let shown = null, screens_ = [];
   function follow(out) {
     const j = JSON.parse(out);
     if (!j.screens) return;
-    screens_ = j.screens.map(s => slug(s.name));
+    screens_ = site ? site.pages : j.screens.map(s => slug(s.name));
     const now = screens_[j.at];
     if (now === shown) return;
     const first = shown === null;
     shown = now;
-    if (now !== decodeURIComponent(location.hash.slice(1)) && !(first && !j.at)) history[first ? "replaceState" : "pushState"](null, "", `#${now}`);
+    const to = site ? new URL(now && `${now}/`, base) : `#${now}`;
+    // Opened from a folder of the computer, a page can't change its address.
+    if (now !== here() && !(first && !j.at)) try { history[first ? "replaceState" : "pushState"](null, "", to); } catch { /* the screen changes anyway */ }
   }
   if (page_) {
     const back = () => {
-      const at = Math.max(0, screens_.indexOf(decodeURIComponent(location.hash.slice(1))));
+      const at = Math.max(0, screens_.indexOf(here()));
       if (screens_.length && screens_[at] !== shown) goTo(at);
     };
     addEventListener("popstate", back);
@@ -187,7 +192,10 @@ const web = (() => {
   // Files of the data become addresses the page can show.
   const places = new Map();
   function place(path) {
-    if (page_ && path?.startsWith("/asset/")) return page_.assets[decodeURIComponent(path.slice(7))] ?? "";
+    if (page_ && path?.startsWith("/asset/")) {
+      const at = page_.assets[decodeURIComponent(path.slice(7))] ?? "";
+      return site && at ? new URL(at.split("/").map(encodeURIComponent).join("/"), base).href : at;
+    }
     if (!path || !/^\/(file|remote)\//.test(path)) return path;
     if (!places.has(path)) {
       const [kind, all] = answer(path);
@@ -209,11 +217,13 @@ const web = (() => {
   }
 
   return window.web = { place, quiet, encode, only, code: () => editor.value(), write: code => editor.replace(code), original: () => opened, ready, say: text => told(text),
-    /** The app as one page for the web. */
+    /** The title of the page of a screen, when each one has its own. */
+    title: at => site?.titles[at],
+    /** The app as files for the web. */
     page: async () => {
       const blank = await (await real("page.html")).text();
-      const icon = `data:image/svg+xml;base64,${btoa(await (await real("icon.svg")).text())}`;
-      return JSON.parse(text(answer("/page", {}, bytes(JSON.stringify({ source: editor.value(), page: blank, icon, language: tongue.id })))[1]));
+      const icon = await (await real("icon.svg")).text();
+      return JSON.parse(text(answer("/site", {}, bytes(JSON.stringify({ source: editor.value(), page: blank, icon, language: tongue.id })))[1]));
     } };
 })();
 // The assistant is part of the program only.

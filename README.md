@@ -24,9 +24,9 @@ Describe it to an AI, save one file, double-click. Done.
 | 📄 **One file, one app** | No project to set up, no database, no hosting, no subscription. |
 | 🔒 **Your data is yours** | Encrypted, on your computer, and it works offline. |
 | ⚡ **Live editor** | Change the code and see the app change as you type. |
-| 🎁 **Export it anywhere** | An `.exe` for Windows, a program for Linux, or a single HTML file for the web. With your icon. |
+| 🎁 **Export it anywhere** | An `.exe` for Windows, a program for Linux, or a site for the web, with a page for each screen. With your icon. |
 | 👥 **Accounts, when you need them** | Login, private screens and permissions. Firebase and Supabase with one line. |
-| 🌐 **Landing pages too** | One minified HTML file, ready for Vercel, Netlify or GitHub Pages. |
+| 🌐 **Landing pages too** | A single HTML file, or a page for each screen. Ready for Vercel, Netlify or GitHub Pages. |
 | 🧩 **Room to grow** | Any layout, calculations, pictures, videos, online services, even its own API. |
 
 ## Install

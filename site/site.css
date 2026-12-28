@@ -251,9 +251,12 @@ optgroup option { color: var(--ink); font-size: 15px; }
 .sea .demo { border: 0; margin-top: 26px; }
 
 .lesson footer { display: none; }
-.lesson main { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: calc(100vh - 61px); min-height: 520px; }
-.lesson .teach { overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
-.lesson .teach > div { padding: 18px 24px 26px; }
+/* Only the text of the lesson scrolls. The code, the app and the buttons to go on stay where they are. */
+body.lesson { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.lesson main { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: clamp(300px, 30vw, 380px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.lesson .teach { min-height: 0; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.lesson .teach > div { padding: 18px 24px 26px; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.lesson .teach > .foot { flex: none; padding: 12px 24px 10px; border-top: 1px solid var(--line); background: var(--panel); }
 .lesson h1 { font-size: 29px; margin: 2px 0 10px; }
 .lesson h2 { font-size: 19px; margin: 26px 0 8px; letter-spacing: -.01em; }
 .lesson .teach p { font-size: 16px; line-height: 1.55; }
@@ -274,22 +277,23 @@ optgroup option { color: var(--ink); font-size: 15px; }
 .goals summary { font-size: 14.5px; font-weight: 600; color: var(--link); padding: 3px 0; display: inline-block; }
 .goals summary::after { content: none; }
 .goals details p { margin: 0; font-size: 15px; }
-#well { font-weight: 650; min-height: 26px; margin: 18px 0 10px; }
+#well { font-weight: 650; margin: 0 0 8px; } #well:empty { display: none; }
 .moves { display: flex; align-items: center; gap: 10px; }
-.moves a { text-decoration: none; font-weight: 650; border-radius: 9px; padding: 11px 16px; border: 1px solid var(--line); color: var(--ink); font-size: 15.5px; line-height: 1.3; }
+.moves a { text-decoration: none; font-weight: 650; border-radius: 9px; padding: 11px 18px; border: 1px solid var(--line); color: var(--ink); font-size: 15.5px; line-height: 1.3; white-space: nowrap; }
 .moves .on { flex: 1; text-align: center; } .passed .moves .on { background: var(--gold); border-color: var(--gold); color: #23265c; }
-.helps { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; }
+.helps { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; }
 .helps button { font: 600 14.5px system-ui, "Segoe UI", sans-serif; color: var(--soft); background: none; border: 0; padding: 5px 0; cursor: pointer; } .helps button:hover { color: var(--ink); text-decoration: underline; }
 #work { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
 #end { margin-top: 10px; } #end .do { margin: 14px 0; gap: 8px; } #end .do a, #end .do button { font: 650 15px system-ui, "Segoe UI", sans-serif; padding: 10px 15px; border-radius: 9px; cursor: pointer; } #end .do button { background: var(--button); color: var(--button-ink); border: 0; }
 @media (prefers-reduced-motion: no-preference) { .dawn .sun { transition: transform 1.1s cubic-bezier(.2, .8, .2, 1); } .dawn .day { transition: opacity 1.1s; } }
-@media (max-width: 1180px) {
-  .lesson main { display: block; height: auto; }
-  .lesson .teach { border-right: 0; border-bottom: 1px solid var(--line); }
-  .lesson .teach > div { width: min(720px, 100%); margin: auto; }
-  #work { height: min(680px, 88vh); }
-}
+@media (max-height: 760px) { .dawn { height: 64px; } }
 @media (max-width: 760px) {
+  body.lesson { height: auto; overflow: visible; }
+  .lesson main { display: block; }
+  .lesson .teach { display: block; border-right: 0; border-bottom: 1px solid var(--line); }
+  .lesson .teach > div { overflow: visible; }
+  .lesson .teach > .foot { position: sticky; bottom: 0; }
+  #work { height: min(680px, 88vh); }
   .learn-hero { align-items: flex-start; min-height: 790px; } .learn-hero .scene { top: auto; height: 330px; } .learn-hero .wide { padding-top: 40px; }
   .river li, .river li:nth-child(even) { grid-template-columns: 84px 1fr; min-height: 150px; gap: 14px; }
   .river .bend, .river li:nth-child(even) .bend { grid-column: 1; } .river .stone, .river li:nth-child(even) .stone { grid-column: 2; margin: 10px 0; }

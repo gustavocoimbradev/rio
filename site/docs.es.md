@@ -331,17 +331,17 @@ En **Archivo**, **Exportar la app**, rio crea algo que se abre sin rio, para uno
 |---|---|---|
 | Windows | Un `.exe` que se abre con doble clic | Todo |
 | Linux | Un archivo que se abre en su propia ventana | Todo |
-| Web | Un `index.html`, minificado, con todo dentro | Todo, menos lo que vive en una computadora |
+| Web | Un `index.html` con todo dentro. Con más de una pantalla, un `.zip` con una página para cada una | Todo, menos lo que vive en una computadora |
 
 El código y los archivos que están a su lado van incluidos. Los datos, las contraseñas y las claves nunca. Al enviar un programa de Linux a alguien, ten en cuenta que la descarga puede perder el permiso de ejecución: en sus propiedades, permite ejecutarlo como programa.
 
-**Para la web**, pon el `index.html` en Vercel, Netlify, GitHub Pages o cualquier hosting. No hay nada que compilar ni servidor que mantener. La página funciona en el navegador de cada visitante, así que no puede tener tres cosas:
+**Para la web**, pon el `index.html`, o lo que hay dentro del `.zip`, en Vercel, Netlify, GitHub Pages o cualquier hosting. No hay nada que compilar ni servidor que mantener. La página funciona en el navegador de cada visitante, así que no puede tener tres cosas:
 
 - **`data`**: lo que guarda vive en una computadora. En la web, cada visitante vería solo sus propios registros, y los perdería. Guárdalos en línea con [Firebase o Supabase](#firebase-y-supabase): `cloud_list`, `cloud_add`, `cloud_change` y `cloud_delete`.
 - **`secrets`**: quien abra la página podría leerlos. La clave de Firebase y Supabase es pública, así que puede estar en el código. Lo que protege los datos son las reglas del servicio.
 - **`api` y `route`**: no hay un programa en marcha que responda.
 
-`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, las pantallas y todo el aspecto funcionan igual. Quien entra sigue conectado. Cada pantalla tiene su dirección, como `index.html#plans`, y el botón de volver funciona. `get` y `post` funcionan con servicios que aceptan peticiones de páginas web.
+`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, las pantallas y todo el aspecto funcionan igual. Quien entra sigue conectado. Cada pantalla es una página con dirección, título y descripción propios, como `/plans/` para `screen "Plans"`, y los buscadores las encuentran todas. La primera pantalla es el inicio del sitio. Los enlaces directos, volver y recargar funcionan en cualquier hosting. `get` y `post` funcionan con servicios que aceptan peticiones de páginas web.
 
 Una landing page no necesita nada de eso: solo pantallas. Mira [`cafe.rio`](examples/cafe.rio), y [`launch.rio`](examples/launch.rio), que guarda una lista de espera en Supabase.
 

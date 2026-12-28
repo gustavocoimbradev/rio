@@ -32,6 +32,7 @@ mod store;
 mod vault;
 mod wire;
 
+use base64::Engine;
 use run::{Host, Kept};
 use serde_json::{json, Value as Json};
 use session::{lock, Session};
@@ -106,6 +107,16 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
         let source = text(&b, "source")?;
         let app = lang::parse(&source).map_err(|e| e.message)?;
         return Ok(json!({ "page": web::build(&text(&b, "page")?, &app, &source, &json!({}), &text(&b, "icon")?, &text(&b, "language")?)? }));
+    }
+    // The same with a page for each screen: every file, and the one to give to the person.
+    if path == "/site" {
+        let source = text(&b, "source")?;
+        let app = lang::parse(&source).map_err(|e| e.message)?;
+        let files = web::files(&text(&b, "page")?, &app, &source, &[], ("image/svg+xml", text(&b, "icon")?.as_bytes()), &text(&b, "language")?)?;
+        let code = |bytes: &[u8]| base64::engine::general_purpose::STANDARD.encode(bytes);
+        let list: Vec<Json> = files.iter().map(|(n, b)| json!([n, code(b)])).collect();
+        let (name, bytes) = web::pack("site", files);
+        return Ok(json!({ "files": list, "name": name, "whole": code(&bytes) }));
     }
     if path == "/start" {
         store::clear();

@@ -17,7 +17,8 @@
   .split[data-tabs=side] main { order: 2; }
   .split[data-tabs=side] #code { flex-basis: 40%; }
   .split.coding #tabs:not([hidden]) { display: flex; }
-  .split #editbar:not(:has(#file-state.bad)) { display: none; }
+  /* A mistake is explained under the code, so nothing moves while writing. */
+  .split #editbar { display: none; }
   .split .switch { display: none; }
 }
 

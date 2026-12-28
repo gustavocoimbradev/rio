@@ -699,17 +699,17 @@ In **File**, **Export the app**, rio makes something that opens without rio, for
 |---|---|---|
 | Windows | One `.exe` that opens with a double-click | Everything |
 | Linux | One file that opens in its own window | Everything |
-| Web | One `index.html`, minified, with everything inside | Everything, except what lives in a computer |
+| Web | One `index.html` with everything inside. With more than one screen, a `.zip` with a page for each | Everything, except what lives in a computer |
 
 The code and the files next to it go along. Data, passwords and keys never do. To send a Linux program to someone, know that a download may lose the permission to run: in its properties, allow it to run as a program.
 
-**For the web**, put the `index.html` on Vercel, Netlify, GitHub Pages or any host. There is nothing to build and no server to run. The page runs in the browser of each visitor, so it can't have three things:
+**For the web**, put the `index.html`, or what is inside the `.zip`, on Vercel, Netlify, GitHub Pages or any host. There is nothing to build and no server to run. The page runs in the browser of each visitor, so it can't have three things:
 
 - **`data`**: what is kept with it lives in one computer. On the web, each visitor would only see their own records, and lose them. Keep them online with [Firebase or Supabase](#firebase-and-supabase): `cloud_list`, `cloud_add`, `cloud_change` and `cloud_delete`.
 - **`secrets`**: whoever opens the page could read them. The key of Firebase and Supabase is public, so it can stay in the code. What protects the data are the rules of the service.
 - **`api` and `route`**: no program is running to answer.
 
-`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, screens and all the looks work the same. Who signs in stays signed in. Each screen has its own address, like `index.html#plans`, and the back button works. `get` and `post` work with services that accept requests from web pages.
+`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, screens and all the looks work the same. Who signs in stays signed in. Each screen is a page with its own address, title and description, like `/plans/` for `screen "Plans"`, so search engines find all of them. The first screen is the start of the site. Links to a page, going back and reloading work on any host. `get` and `post` work with services that accept requests from web pages.
 
 A landing page needs none of that: only screens. See [`cafe.rio`](examples/cafe.rio), and [`launch.rio`](examples/launch.rio), which keeps a waiting list in Supabase.
 

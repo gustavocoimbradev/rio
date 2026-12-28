@@ -562,6 +562,10 @@ fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
 }
 
 /// Turns the app into something that opens without rio: a program, or a page for the web.
+fn file_name(title: &str) -> String {
+    title.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '-' } else { c }).collect()
+}
+
 fn export(opened: &Mutex<Opened>, b: &Json) -> Result<Json, String> {
     let problem = crate::web::problem(&lock(opened).session()?.app);
     let Some(target) = b["target"].as_str() else { return Ok(json!({ "web": problem })) };
@@ -575,15 +579,16 @@ fn export(opened: &Mutex<Opened>, b: &Json) -> Result<Json, String> {
     // The largest comes first.
     let pictures: Vec<(u32, Vec<u8>)> = b["icon"].as_array().into_iter().flatten().filter_map(picture).collect();
     if target == "web" {
-        let url = |kind: &str, bytes: &[u8]| format!("data:{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes));
-        let assets: serde_json::Map<String, Json> = app.assets.iter().map(|(n, b)| (n.clone(), json!(url(kind_of_file(n), b)))).collect();
-        let icon = pictures.first().map_or_else(|| url("image/svg+xml", ICON.as_bytes()), |(_, p)| url("image/png", p));
+        let assets: Vec<(String, String, Vec<u8>)> = app.assets.iter().map(|(n, b)| (n.clone(), kind_of_file(n).to_string(), b.to_vec())).collect();
+        let icon = pictures.first().map_or(("image/svg+xml", ICON.as_bytes()), |(_, p)| ("image/png", p.as_slice()));
         let code = lang::parse(&app.source).map_err(|e| e.message)?;
-        let page = crate::web::build(crate::web::PAGE, &code, &app.source, &json!(assets), &icon, b["language"].as_str().unwrap_or("en"))?;
-        lock(opened).made = Some(("index.html".into(), page.into_bytes()));
-        return Ok(json!({ "ready": "index.html" }));
+        let files = crate::web::files(crate::web::PAGE, &code, &app.source, &assets, icon, b["language"].as_str().unwrap_or("en"))?;
+        let made = crate::web::pack(&file_name(&title), files);
+        let ready = json!({ "ready": made.0 });
+        lock(opened).made = Some(made);
+        return Ok(ready);
     }
-    let title: String = title.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '-' } else { c }).collect();
+    let title = file_name(&title);
     app.icon = pictures.first().map(|p| p.1.clone());
     let (name, bytes) = match target {
         "windows" => {

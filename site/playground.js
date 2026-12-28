@@ -27,9 +27,9 @@ document.getElementById("web").onclick = async e => {
   const old = document.getElementById("cant");
   old?.remove();
   try {
-    const { page, error } = await rio().page();
+    const { name, whole, error } = await rio().page();
     if (error) throw new Error(error);
-    const a = el("a", { href: URL.createObjectURL(new Blob([page], { type: "text/html" })), download: "index.html" });
+    const a = el("a", { href: URL.createObjectURL(new Blob([Uint8Array.from(atob(whole), c => c.charCodeAt(0))])), download: name });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (x) {

@@ -331,17 +331,17 @@ Em **Arquivo**, **Exportar o app**, o rio cria algo que abre sem o rio, para um 
 |---|---|---|
 | Windows | Um `.exe` que abre com dois cliques | Tudo |
 | Linux | Um arquivo que abre em janela própria | Tudo |
-| Web | Um `index.html`, minificado, com tudo dentro | Tudo, menos o que mora em um computador |
+| Web | Um `index.html` com tudo dentro. Com mais de uma tela, um `.zip` com uma página para cada | Tudo, menos o que mora em um computador |
 
 O código e os arquivos ao lado dele vão junto. Dados, senhas e chaves nunca vão. Ao enviar um programa de Linux para alguém, saiba que o download pode perder a permissão de executar: nas propriedades dele, permita executar como programa.
 
-**Para a web**, coloque o `index.html` na Vercel, na Netlify, no GitHub Pages ou em qualquer hospedagem. Não há nada para compilar nem servidor para manter. A página roda no navegador de cada visitante, então não pode ter três coisas:
+**Para a web**, coloque o `index.html`, ou o que está dentro do `.zip`, na Vercel, na Netlify, no GitHub Pages ou em qualquer hospedagem. Não há nada para compilar nem servidor para manter. A página roda no navegador de cada visitante, então não pode ter três coisas:
 
 - **`data`**: o que ele guarda mora em um computador. Na web, cada visitante veria só os próprios registros, e os perderia. Guarde online com [Firebase ou Supabase](#firebase-e-supabase): `cloud_list`, `cloud_add`, `cloud_change` e `cloud_delete`.
 - **`secrets`**: quem abrir a página conseguiria ler. A chave do Firebase e do Supabase é pública, então pode ficar no código. O que protege os dados são as regras do serviço.
 - **`api` e `route`**: não há um programa rodando para responder.
 
-`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, telas e todo o visual funcionam igual. Quem entra continua conectado. Cada tela tem seu endereço, como `index.html#plans`, e o botão voltar funciona. `get` e `post` funcionam com serviços que aceitam pedidos de páginas da web.
+`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, telas e todo o visual funcionam igual. Quem entra continua conectado. Cada tela é uma página com endereço, título e descrição próprios, como `/plans/` para `screen "Plans"`, e os buscadores encontram todas. A primeira tela é o início do site. Link direto, voltar e recarregar funcionam em qualquer hospedagem. `get` e `post` funcionam com serviços que aceitam pedidos de páginas da web.
 
 Uma landing page não precisa de nada disso: só de telas. Veja [`cafe.rio`](examples/cafe.rio), e [`launch.rio`](examples/launch.rio), que guarda uma lista de espera no Supabase.
 

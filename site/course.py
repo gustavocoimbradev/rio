@@ -231,7 +231,7 @@ SAYS = {
     "lesson": ("Lesson {} of 10", "Lição {} de 10", "Lección {} de 10"), "do": ("Your turn", "Sua vez", "Te toca"), "hint": ("Hint", "Dica", "Pista"),
     "in app": ("This one is done in the app, not in the code.", "Este é feito no app, não no código.", "Este se hace en la app, no en el código."),
     "show": ("Show me how", "Mostre como", "Muéstrame cómo"), "reset": ("Start this lesson over", "Recomeçar esta lição", "Empezar de nuevo esta lección"),
-    "next": ("Next: {}", "Próxima: {}", "Siguiente: {}"), "back": ("Back", "Voltar", "Atrás"), "all": ("All lessons", "Todas as lições", "Todas las lecciones"),
+    "next": ("Next lesson", "Próxima lição", "Siguiente lección"), "back": ("Back", "Voltar", "Atrás"), "all": ("All lessons", "Todas as lições", "Todas las lecciones"),
     "well": ("The sun is up. Well done!", "O sol nasceu. Muito bem!", "Salió el sol. ¡Muy bien!"),
     "finish": ("Finish the course", "Terminar o curso", "Terminar el curso"),
     "end": ("You made a whole app", "Você fez um app inteiro", "Hiciste una app completa"),
