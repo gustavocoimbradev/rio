@@ -28,6 +28,8 @@ COMMAND_LINUX = "curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/
 VERSION = re.search(r'^version = "(.+)"', (ROOT / "Cargo.toml").read_text(), re.M)[1]
 # The versions before keep their documentation, in docs/<version>/, as it was. The newest first. Up to 0.3 it was only in English,
 # and 0.1 had only its README.
+# 10 for "0.10": versions compared as text put it before 0.5.
+number = lambda v: int(v.split(".")[1])
 OLD = ["0.10", "0.9", "0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2", "0.1"]
 # Every version that can still be downloaded: when it came out, and its files for Windows and for Linux.
 RELEASES = [("0.10.1", "2026-12-28", "rio.exe", "rio-linux"), ("0.10.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.9.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.8.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.7.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.6.0", "2026-12-28", "rio.exe", "rio-linux"),
@@ -411,7 +413,7 @@ def docs(old=""):
             here, lead = address(part), text.split("\n", 1)[0]
             about = plain(lead) if not old else plain(lead)[:170]
             text = re.sub(r"^###", "##", text.split("\n", 1)[1], flags=re.M)
-            note = f"""<p class="old">{t("This is the documentation of rio {}, a version before the current one. Apps written like this need that version.", old)}{" " + t("Back then it was called Nyx.") if old < "0.5" else ""}{" " + t("It was only written in English.") if english else ""} <a href="%UP%docs/{part + "/" if part and part in now else ""}">{t("See the current one")}</a> · <a href="%UP%download/#before">{t("Download rio {}", old)}</a></p>""" if old else ""
+            note = f"""<p class="old">{t("This is the documentation of rio {}, a version before the current one. Its apps open in the current one too." if number(old) >= 10 else "This is the documentation of rio {}, a version before the current one. Apps written like this need that version.", old)}{" " + t("Back then it was called Nyx.") if number(old) < 5 else ""}{" " + t("It was only written in English.") if english else ""} <a href="%UP%docs/{part + "/" if part and part in now else ""}">{t("See the current one")}</a> · <a href="%UP%download/#before">{t("Download rio {}", old)}</a></p>""" if old else ""
             body, used, section = markdown(text, link), {"main", "find", "found", "pages"}, ""
             if not part:
                 body = re.sub(r'<h2 id="[^"]+"', '<h2 id="install"', body, count=1)

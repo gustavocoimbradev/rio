@@ -446,6 +446,7 @@
 "Download rio {}": ["Baixar o rio {}", "Descargar rio {}"],
 "Apps written up to rio 0.9 don't open in the current one, because the language is now written in another way. To go on using one of them as it is, get version 0.9.": ["Apps escritos até o rio 0.9 não abrem na versão atual, porque a linguagem agora é escrita de outro jeito. Para continuar usando um deles como está, baixe a versão 0.9.", "Las apps escritas hasta rio 0.9 no se abren en la versión actual, porque el lenguaje ahora se escribe de otra manera. Para seguir usando una de ellas como está, descarga la versión 0.9."],
 "Lists": ["Listas", "Listas"],
+"This is the documentation of rio {}, a version before the current one. Its apps open in the current one too.": ["Esta é a documentação do rio {}, uma versão anterior à atual. Os apps dela também abrem na atual.", "Esta es la documentación de rio {}, una versión anterior a la actual. Sus apps también se abren en la actual."],
 "Back then it was called Nyx.": ["Naquela época ele se chamava Nyx.", "En esa época se llamaba Nyx."],
 "It was only written in English.": ["Ela só foi escrita em inglês.", "Solo se escribió en inglés."],
 "Download rio {} for {}": ["Baixar o rio {} para {}", "Descargar rio {} para {}"],
