@@ -198,7 +198,7 @@ cliente: Estudio Lumen | 555-0162 | diego@lumen.example | 1600 | Perdido
 # expense-tracker | Cómo hacer una app de control de gastos
 Anota lo que entra y lo que sale, mira a dónde va el dinero en un gráfico y síguelo mes a mes, sin dar acceso a tu banco a nadie.
 
-Las apps de finanzas suelen pedir la clave del banco, mostrar anuncios o cobrar cada mes. La tuya no necesita nada de eso. Aquí haces un **control de gastos que se queda en tu computadora**, cifrado:
+Las apps de finanzas suelen mostrar anuncios, cobrar cada mes o pedir que conectes tu cuenta del banco. La tuya no necesita nada de eso. Aquí haces un **control de gastos que se queda en tu computadora**, cifrado:
 
 @demo
 

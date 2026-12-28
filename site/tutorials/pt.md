@@ -189,7 +189,7 @@ cliente: Estúdio Lume | (11) 5555-0162 | diego@lume.example | 1600 | Perdido
 # expense-tracker | Como fazer um app de controle de gastos
 Anote o que entra e o que sai, veja para onde vai o dinheiro em um gráfico e acompanhe mês a mês, sem ligar a sua conta do banco a ninguém.
 
-App de finanças costuma pedir a senha do banco, mostrar anúncio ou cobrar assinatura. O seu não precisa de nada disso. Aqui você faz um **controle de gastos que fica só no seu computador**, criptografado:
+App de finanças costuma mostrar anúncio, cobrar assinatura ou pedir para conectar a conta do banco. O seu não precisa de nada disso. Aqui você faz um **controle de gastos que fica só no seu computador**, criptografado:
 
 @demo
 

@@ -188,7 +188,7 @@ client: Lumen Studio | 555-0162 | diego@lumen.example | 1600 | Lost
 # expense-tracker | How to make an expense tracker app
 Write down what comes in and what goes out, see where the money goes in a chart and follow it month by month, without giving anyone access to your bank.
 
-Finance apps tend to ask for your bank login, show ads or charge every month. Yours needs none of that. Here you make an **expense tracker that stays on your computer**, encrypted:
+Finance apps tend to show ads, charge every month or ask to connect your bank account. Yours needs none of that. Here you make an **expense tracker that stays on your computer**, encrypted:
 
 @demo
 
