@@ -313,7 +313,10 @@ packing_item: Charger | 1 | yes
 plan: Tram 28 | @21 | 10:00 | Martim Moniz
 plan: Pastries in Belém | @22 | 16:00 | Belém
 """),
-("landing", "Design", "Landing page", "A page with a layout of its own: a colorful header, a grid of numbers, plans with a yearly discount and questions that open.", ""),
+("launch", "Landing pages", "Product launch page", "A dark page for a product that is coming: a glowing headline, a waiting list kept in Supabase, plans with a yearly discount and questions that open.", ""),
+("cafe", "Landing pages", "Café website", "A warm page for a place on the corner, with a drawn cup of coffee, a menu in tabs, the address and the hours.", ""),
+("portfolio", "Landing pages", "Designer portfolio", "Huge type, projects in a colorful grid that filters by kind of work, and a second page about the person.", ""),
+("landing", "Landing pages", "Studio page", "A page with a layout of its own: a colorful header, a grid of numbers, plans with a yearly discount and questions that open.", ""),
 ("gallery", "Design", "Media library", "Photos, videos and music kept inside the encrypted data, in albums. Add a picture and see it in the grid.", ""),
 ("hello", "First steps", "Hello World", "The smallest app there is: one screen and one text.", ""),
 ("weather", "Online services", "Weather", "Looks for a city and shows the weather of the next days, asking a free service on the internet.", ""),
@@ -342,6 +345,7 @@ task: Update the docs | @-3 | yes
 LIMITED = {
     "supabase": "Here you can see the first screen. Signing in needs the installed rio and your own Supabase project.",
     "firebase": "Here you can see the first screen. Signing in needs the installed rio and your own Firebase project.",
+    "launch": "Joining the list needs your own Supabase project. Everything else works right here.",
     "assistant": "Here you can see the screens. Sending messages needs the installed rio and your own key.",
     "whatsapp": "Here you can see the screens. Talking to WhatsApp needs the installed rio and your own keys.",
     "facebook": "Here you can see the screens. Publishing needs the installed rio and your own key.",

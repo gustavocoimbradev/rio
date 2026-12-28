@@ -691,6 +691,28 @@ start
   load()
 ```
 
+## Exporting an app
+
+In **File**, **Export the app**, rio makes something that opens without rio, for one of three places. Choose a picture to be the icon, or keep the one of rio.
+
+| For | What you get | What it can use |
+|---|---|---|
+| Windows | One `.exe` that opens with a double-click | Everything |
+| Linux | One file that opens in its own window | Everything |
+| Web | One `index.html`, minified, with everything inside | Everything, except what lives in a computer |
+
+The code and the files next to it go along. Data, passwords and keys never do. To send a Linux program to someone, know that a download may lose the permission to run: in its properties, allow it to run as a program.
+
+**For the web**, put the `index.html` on Vercel, Netlify, GitHub Pages or any host. There is nothing to build and no server to run. The page runs in the browser of each visitor, so it can't have three things:
+
+- **`data`**: what is kept with it lives in one computer. On the web, each visitor would only see their own records, and lose them. Keep them online with [Firebase or Supabase](#firebase-and-supabase): `cloud_list`, `cloud_add`, `cloud_change` and `cloud_delete`.
+- **`secrets`**: whoever opens the page could read them. The key of Firebase and Supabase is public, so it can stay in the code. What protects the data are the rules of the service.
+- **`api` and `route`**: no program is running to answer.
+
+`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, screens and all the looks work the same. Who signs in stays signed in. Each screen has its own address, like `index.html#plans`, and the back button works. `get` and `post` work with services that accept requests from web pages.
+
+A landing page needs none of that: only screens. See [`cafe.rio`](examples/cafe.rio), and [`launch.rio`](examples/launch.rio), which keeps a waiting list in Supabase.
+
 ## What rio does on its own
 
 Don't write code for these. They are already there, in the File menu or behind everything:
@@ -698,7 +720,7 @@ Don't write code for these. They are already there, in the File menu or behind e
 - The data is encrypted, and only opens on the computer and for the person that created it. Pictures and files are inside it.
 - A copy of the data is saved and restored with a password. The person can also set a password to open the app.
 - The first time, the person is asked to allow the addresses in `connects` and the `api`.
-- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code, and creating a program (`.exe`) to share the app with someone who doesn't have rio.
+- Light and dark, zoom, a search in lists, a start screen to create and open projects, an editor for the code, and [exporting](#exporting-an-app) to Windows, Linux and the web.
 
 ## What rio doesn't have
 

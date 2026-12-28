@@ -12,7 +12,7 @@ Describe it to an AI, save one file, double-click. Done.
 
 **[Try it in the browser](https://gustavocoimbradev.github.io/rio/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/rio/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/rio/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio/examples/)
 
-<sub>Free and open source · Windows 10 and 11 · No administrator rights needed</sub>
+<sub>Free and open source · Windows and Linux · No administrator rights needed</sub>
 
 </div>
 
@@ -24,18 +24,25 @@ Describe it to an AI, save one file, double-click. Done.
 | 📄 **One file, one app** | No project to set up, no database, no hosting, no subscription. |
 | 🔒 **Your data is yours** | Encrypted, on your computer, and it works offline. |
 | ⚡ **Live editor** | Change the code and see the app change as you type. |
-| 🎁 **Share it as a program** | Turn your app into an `.exe` and send it to anyone. |
+| 🎁 **Export it anywhere** | An `.exe` for Windows, a program for Linux, or a single HTML file for the web. With your icon. |
 | 👥 **Accounts, when you need them** | Login, private screens and permissions. Firebase and Supabase with one line. |
+| 🌐 **Landing pages too** | One minified HTML file, ready for Vercel, Netlify or GitHub Pages. |
 | 🧩 **Room to grow** | Any layout, calculations, pictures, videos, online services, even its own API. |
 
 ## Install
 
-**With the installer:** [download `rio.exe`](https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe), open it and click **Install**.
+**Windows, with the installer:** [download `rio.exe`](https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe), open it and click **Install**.
 
-**Or with one command:** open PowerShell, paste this and press Enter.
+**Windows, with one command:** open PowerShell, paste this and press Enter.
 
 ```powershell
 irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex
+```
+
+**Linux:** paste this in the terminal.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.sh | sh
 ```
 
 <sub>rio isn't digitally signed yet, so Windows may show a warning.</sub>
@@ -77,7 +84,7 @@ A board to drag cards, a list with search, forms, totals and encrypted data, in 
 
 <div align="center">
 
-**[See 39 ready-made apps](https://gustavocoimbradev.github.io/rio/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/rio/docs/)**
+**[See 42 ready-made apps](https://gustavocoimbradev.github.io/rio/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/rio/docs/)**
 
 </div>
 

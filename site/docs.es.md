@@ -323,6 +323,28 @@ Las unidades son `seconds`, `minutes`, `hours` y `days`. Funciona mientras la ap
 
 @code
 
+## Exportar una app
+
+En **Archivo**, **Exportar la app**, rio crea algo que se abre sin rio, para uno de tres lugares. Elige una imagen para el icono, o quédate con el de rio.
+
+| Para | Qué recibes | Qué puede usar |
+|---|---|---|
+| Windows | Un `.exe` que se abre con doble clic | Todo |
+| Linux | Un archivo que se abre en su propia ventana | Todo |
+| Web | Un `index.html`, minificado, con todo dentro | Todo, menos lo que vive en una computadora |
+
+El código y los archivos que están a su lado van incluidos. Los datos, las contraseñas y las claves nunca. Al enviar un programa de Linux a alguien, ten en cuenta que la descarga puede perder el permiso de ejecución: en sus propiedades, permite ejecutarlo como programa.
+
+**Para la web**, pon el `index.html` en Vercel, Netlify, GitHub Pages o cualquier hosting. No hay nada que compilar ni servidor que mantener. La página funciona en el navegador de cada visitante, así que no puede tener tres cosas:
+
+- **`data`**: lo que guarda vive en una computadora. En la web, cada visitante vería solo sus propios registros, y los perdería. Guárdalos en línea con [Firebase o Supabase](#firebase-y-supabase): `cloud_list`, `cloud_add`, `cloud_change` y `cloud_delete`.
+- **`secrets`**: quien abra la página podría leerlos. La clave de Firebase y Supabase es pública, así que puede estar en el código. Lo que protege los datos son las reglas del servicio.
+- **`api` y `route`**: no hay un programa en marcha que responda.
+
+`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, las pantallas y todo el aspecto funcionan igual. Quien entra sigue conectado. Cada pantalla tiene su dirección, como `index.html#plans`, y el botón de volver funciona. `get` y `post` funcionan con servicios que aceptan peticiones de páginas web.
+
+Una landing page no necesita nada de eso: solo pantallas. Mira [`cafe.rio`](examples/cafe.rio), y [`launch.rio`](examples/launch.rio), que guarda una lista de espera en Supabase.
+
 ## Lo que rio hace solo
 
 No escribas código para esto. Ya está ahí, en el menú Archivo o detrás de todo:
@@ -330,7 +352,7 @@ No escribas código para esto. Ya está ahí, en el menú Archivo o detrás de t
 - Los datos están cifrados y solo se abren en la computadora y para la persona que los creó. Las fotos y los archivos van dentro.
 - Una copia de los datos se guarda y se restaura con una contraseña. La persona también puede poner una contraseña para abrir la app.
 - La primera vez, la persona tiene que permitir las direcciones de `connects` y la `api`.
-- Claro y oscuro, zoom, búsqueda en las listas, una pantalla de inicio para crear y abrir proyectos, un editor para el código, y la creación de un programa (`.exe`) para compartir la app con quien no tiene rio.
+- Claro y oscuro, zoom, búsqueda en las listas, una pantalla de inicio para crear y abrir proyectos, un editor para el código, y la [exportación](#exportar-una-app) a Windows, Linux y la web.
 
 ## Lo que rio no tiene
 

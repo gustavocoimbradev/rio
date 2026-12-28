@@ -24,7 +24,7 @@ pub fn set(tag: &str) {
     LANGUAGE.store(column(tag), Ordering::Relaxed);
 }
 
-/// The language of Windows, for what shows before there is a window.
+/// The language of the computer, for what shows before there is a window.
 #[cfg(windows)]
 fn system() -> usize {
     #[link(name = "kernel32")]
@@ -40,7 +40,8 @@ fn system() -> usize {
 }
 #[cfg(not(windows))]
 fn system() -> usize {
-    ENGLISH
+    let said = ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|n| std::env::var(n).ok().filter(|v| !v.is_empty()));
+    said.map_or(ENGLISH, |v| column(&v))
 }
 
 /// A text in the language of the person.
@@ -53,7 +54,7 @@ pub fn t(text: &str) -> &str {
 }
 
 /// A text with something in the place of its {}.
-#[cfg(windows)]
+#[cfg(window)]
 pub fn with(text: &str, value: impl std::fmt::Display) -> String {
     t(text).replacen("{}", &value.to_string(), 1)
 }

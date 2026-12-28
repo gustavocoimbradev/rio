@@ -1,0 +1,110 @@
+app "Lina Moreau"
+
+state chosen = "All"
+
+theme
+  background: #f2f0ff
+  text: #17123a
+  muted: #655f8c
+  line: #d9d4f7
+  accent: #4b2bff
+  radius: 18
+  tabs: hidden
+  mode: light
+
+style wide
+  width: 100%
+  max_width: 1120
+  margin: 0 auto
+
+style huge
+  size: 112
+  weight: 800
+  line_height: 0.92
+  letter_spacing: "-0.055em"
+  phone_size: 58
+
+style work
+  padding: 24
+  min_height: 300
+  justify: space-between
+  border: none
+  overflow: hidden
+  position: relative
+  color: white
+
+style tag
+  size: 13
+  padding: 4 12
+  radius: 20
+  background: "rgba(255, 255, 255, .22)"
+  color: white
+  align: center
+  margin: 0
+
+style ball
+  position: absolute
+  border: none
+  padding: 0
+  radius: 50%
+  width: 230
+  height: 230
+  right: -50
+  bottom: -60
+  background: "rgba(255, 255, 255, .18)"
+
+style filter
+  background: transparent
+  color: ink
+  border: 1px solid line
+  radius: 30
+  shadow: none
+
+style filter_on
+  background: ink
+  color: white
+
+screen "Work" with padding: 26 24 0, gap: 64
+  row as wide
+    text: "Lina Moreau" with weight: 700
+    space
+    link: "About" to "About" with color: ink
+    link: "Write to me" to "mailto:hello@example.com" with color: ink
+
+  column as wide with gap: 26
+    text: "I draw brands that move." as huge
+    text: "Designer in Lisbon. Ten years making identities, posters and small films for people who make things." with size: 21, line_height: 1.5, color: muted, max_width: 560
+
+  column as wide with gap: 20
+    row with gap: 8
+      for name in ["All", "Brand", "Poster", "Film"]
+        button: name as filter, filter_on if chosen == name do chosen = name
+    grid with columns: "repeat(6, minmax(0, 1fr))", gap: 16, phone_columns: "1fr"
+      for w in [{name: "Maré", about: "A surf school that opens at dawn", kind: "Brand", look: "linear-gradient(140deg, #d93a1f, #ff8a4a)", wide: 4}, {name: "Nº 9", about: "Nine nights of jazz", kind: "Poster", look: "linear-gradient(140deg, #17123a, #4b2bff)", wide: 2}, {name: "Folha", about: "Tea, in paper boxes", kind: "Brand", look: "linear-gradient(140deg, #0f7b5f, #5ac58f)", wide: 2}, {name: "One Minute", about: "A film for a clock maker", kind: "Film", look: "linear-gradient(140deg, #c2185b, #ff7ac6)", wide: 4}]
+        if chosen in ("All", w.kind)
+          box as work with background: w.look, color: white, grid_column: "span " + w.wide, phone_grid_column: auto
+            box as ball
+            row
+              text: w.kind as tag
+            column with gap: 2, position: relative
+              text: w.name with size: 38, weight: 750, letter_spacing: "-0.03em"
+              text: w.about with opacity: 0.9
+
+  column as wide with padding: 70 0 90, align: center, gap: 18
+    text: "Have something to launch?" with size: 44, weight: 750, letter_spacing: "-0.03em", align: center, phone_size: 32
+    link: "hello@example.com" to "mailto:hello@example.com" with size: 22, color: accent
+
+screen "About" with padding: 26 24 90, gap: 48
+  row as wide
+    link: "← Work" to "Work" with color: ink
+  grid as wide with columns: "1fr 1.2fr", gap: 56, align: center, phone_columns: "1fr"
+    box with aspect_ratio: "4 / 5", border: none, background: "radial-gradient(circle at 50% 36%, #ffd9c2 0 21%, transparent 21.5%), radial-gradient(ellipse at 50% 112%, #4b2bff 0 58%, transparent 58.5%), linear-gradient(160deg, #ffb347, #ff7ac6)"
+    column with gap: 18
+      title: "Hello, I'm Lina."
+      text: "I started painting signs for my aunt's bakery. People began to ask who made them, and I never stopped." with size: 19, line_height: 1.6
+      text: "Now I work with four or five clients a year, from the first sketch to the last screen. You talk to me and nobody else." with size: 19, line_height: 1.6, color: muted
+      row with gap: 26, margin_top: 10
+        for n in [{big: "10", small: "years"}, {big: "46", small: "brands"}, {big: "3", small: "awards"}]
+          column with gap: 0
+            text: n.big with size: 44, weight: 800, color: accent, letter_spacing: "-0.03em"
+            text: n.small with color: muted

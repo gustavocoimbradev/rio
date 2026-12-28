@@ -3,11 +3,14 @@
 // The address says what to open: ?example=crm, ?part=board or #code=…, and how: &only shows just the app.
 const web = (() => {
   const asked = new URLSearchParams(location.search);
-  const only = asked.has("only"), quiet = asked.has("quiet");
-  document.body.classList.add("web", only ? "only" : "split");
+  // A page made to be on the web has its app inside. Its address may say anything, and is only for the app's screens.
+  const inside = document.getElementById("rio-app"), page_ = inside && JSON.parse(inside.textContent);
+  const only = !page_ && asked.has("only"), quiet = !page_ && asked.has("quiet");
+  document.body.classList.add("web", page_ ? "page" : only ? "only" : "split");
   document.body.classList.toggle("quiet", quiet);
   const bytes = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b);
   let rio = null;
+  const PERSON = "rio person";
 
   // ---- what the engine asks of the page
 
@@ -22,6 +25,10 @@ const web = (() => {
   function page(at, size) {
     const all = new Uint8Array(rio.memory.buffer, at, size), cut = all.indexOf(10);
     const what = text(all.slice(0, cut)), body = text(all.slice(cut + 1));
+    if (what === "keep") {
+      try { localStorage.setItem(PERSON, body); } catch { /* signs in again next time */ }
+      return 0n;
+    }
     if (what === "visit") return void open(body, "_blank", "noopener"), 0n;
     // The code of an app goes on only when the answer arrives, so this request waits for it.
     const r = JSON.parse(body), x = new XMLHttpRequest();
@@ -68,8 +75,9 @@ const web = (() => {
 
   async function load() {
     let made;
+    if (page_) made = await WebAssembly.compile(await unpack(document.getElementById("rio-engine").textContent));
     // The pages of the site show many apps, and compile rio only once for all of them.
-    try { made = await parent.rioEngine(); } catch { made = await WebAssembly.compile(await (await fetch("rio.wasm")).arrayBuffer()); }
+    else try { made = await parent.rioEngine(); } catch { made = await WebAssembly.compile(await (await fetch("rio.wasm")).arrayBuffer()); }
     const imports = {};
     for (const { module, name } of WebAssembly.Module.imports(made)) (imports[module] ??= {})[name] = module === "rio" ? page : none[name];
     rio = (await WebAssembly.instantiate(made, imports)).exports;
@@ -90,7 +98,8 @@ const web = (() => {
   const pack = { to: t => new CompressionStream(t), from: t => new DecompressionStream(t) };
   const through = async (data, how) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(how)).arrayBuffer());
   const encode = async code => btoa(String.fromCharCode(...await through(bytes(code), pack.to("deflate-raw")))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const decode = async t => text(await through(Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), pack.from("deflate-raw")));
+  const unpack = t => through(Uint8Array.from(atob(t.trim()), c => c.charCodeAt(0)), pack.from("deflate-raw"));
+  const decode = async t => text(await unpack(t.replace(/-/g, "+").replace(/_/g, "/")));
 
   /** Sample dates are written as days from today: @-3. */
   function dated(list) {
@@ -104,8 +113,9 @@ const web = (() => {
     }
     return list;
   }
-  const EMPTY = `app "${t("My app")}"\n\nscreen "${t("Home")}"\n  title: "${t("rio, lovely as ever")}"\n  text: "${t("Change the code and see it here.")}"\n`;
+  const EMPTY = `app "${t("My app")}"\n\nscreen "${t("Home")}"\n  title: "${t("rio, lovely as ever")}"\n`;
   async function app() {
+    if (page_) return { source: page_.source, seed: [] };
     const name = (asked.get("example") ?? asked.get("part") ?? "").replace(/[^a-z_-]/g, "");
     const shared = location.hash.match(/^#code=([\w-]+)$/)?.[1];
     try {
@@ -115,11 +125,12 @@ const web = (() => {
     return { source: EMPTY, seed: [] };
   }
   let opened = "";
+  const kept = () => { try { return localStorage.getItem(PERSON); } catch { return null; } };
   const real = window.fetch.bind(window);
   const ready = (async () => {
     const [a] = await Promise.all([app(), load()]);
     opened = a.source;
-    answer("/start", { "X-Language": tongue.locale }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed) })));
+    answer("/start", { "X-Language": tongue.locale }, bytes(JSON.stringify({ source: a.source, seed: dated(a.seed), on_web: !!page_, kept: page_ && kept() })));
     document.body.classList.add("started");
   })();
 
@@ -132,6 +143,11 @@ const web = (() => {
     const url = new URL(path, "http://rio"), raw = options.body instanceof Blob;
     const body = raw ? new Uint8Array(await options.body.arrayBuffer()) : bytes(options.body ?? "{}");
     let out;
+    if (page_ && url.pathname === "/api/state" && !shown) {
+      // The address says which screen to open: page.html#prices
+      const at = names(page_.source).findIndex(n => slug(n) === decodeURIComponent(location.hash.slice(1)));
+      if (at > 0) options.headers = { ...options.headers, "X-Screen": String(screen = at) };
+    }
     try {
       out = answer(url.pathname, { ...options.headers, name: url.searchParams.get("name") ?? "file" }, body)[1];
     } catch (e) {
@@ -139,12 +155,39 @@ const web = (() => {
       out = JSON.stringify({ error: BROKEN });
     }
     if (window.web.heard && !raw) window.web.heard(url.pathname, JSON.parse(text(body)), JSON.parse(typeof out === "string" ? out : text(out)));
+    if (page_) follow(typeof out === "string" ? out : text(out));
     return new Response(out, { headers: { "Content-Type": "application/json" } });
   };
+
+  // ---- a page on the web: each screen has an address, so going back and sharing work
+
+  const slug = n => n.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  const names = code => [...code.matchAll(/^screen "((?:[^"\\]|\\.)*)"/gm)].map(m => m[1]);
+  let shown = null, screens_ = [];
+  function follow(out) {
+    const j = JSON.parse(out);
+    if (!j.screens) return;
+    screens_ = j.screens.map(s => slug(s.name));
+    const now = screens_[j.at];
+    if (now === shown) return;
+    const first = shown === null;
+    shown = now;
+    if (now !== decodeURIComponent(location.hash.slice(1)) && !(first && !j.at)) history[first ? "replaceState" : "pushState"](null, "", `#${now}`);
+  }
+  if (page_) {
+    const back = () => {
+      const at = Math.max(0, screens_.indexOf(decodeURIComponent(location.hash.slice(1))));
+      if (screens_.length && screens_[at] !== shown) goTo(at);
+    };
+    addEventListener("popstate", back);
+    // What the app does from time to time.
+    if (/^every /m.test(page_.source)) ready.then(() => setInterval(() => answer("/tick", {}, bytes("{}")), 1000));
+  }
 
   // Files of the data become addresses the page can show.
   const places = new Map();
   function place(path) {
+    if (page_ && path?.startsWith("/asset/")) return page_.assets[decodeURIComponent(path.slice(7))] ?? "";
     if (!path || !/^\/(file|remote)\//.test(path)) return path;
     if (!places.has(path)) {
       const [kind, all] = answer(path);
@@ -165,7 +208,13 @@ const web = (() => {
     addEventListener("resize", fit);
   }
 
-  return window.web = { place, quiet, encode, only, code: () => editor.value(), write: code => editor.replace(code), original: () => opened, ready };
+  return window.web = { place, quiet, encode, only, code: () => editor.value(), write: code => editor.replace(code), original: () => opened, ready, say: text => told(text),
+    /** The app as one page for the web. */
+    page: async () => {
+      const blank = await (await real("page.html")).text();
+      const icon = `data:image/svg+xml;base64,${btoa(await (await real("icon.svg")).text())}`;
+      return JSON.parse(text(answer("/page", {}, bytes(JSON.stringify({ source: editor.value(), page: blank, icon, language: tongue.id })))[1]));
+    } };
 })();
 // The assistant is part of the program only.
 const assistant = { busy: () => false, open: () => false, toggle() {} };

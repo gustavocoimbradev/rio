@@ -23,3 +23,16 @@ document.getElementById("save").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
+document.getElementById("web").onclick = async e => {
+  const old = document.getElementById("cant");
+  old?.remove();
+  try {
+    const { page, error } = await rio().page();
+    if (error) throw new Error(error);
+    const a = el("a", { href: URL.createObjectURL(new Blob([page], { type: "text/html" })), download: "index.html" });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (x) {
+    e.target.closest(".bar").after(el("p", { id: "cant", role: "alert" }, rio().say(x.message)));
+  }
+};

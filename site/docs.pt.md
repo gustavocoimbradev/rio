@@ -323,6 +323,28 @@ As unidades são `seconds`, `minutes`, `hours` e `days`. Roda enquanto o app est
 
 @code
 
+## Exportar um app
+
+Em **Arquivo**, **Exportar o app**, o rio cria algo que abre sem o rio, para um de três lugares. Escolha uma imagem para ser o ícone, ou fique com o do rio.
+
+| Para | O que você recebe | O que pode usar |
+|---|---|---|
+| Windows | Um `.exe` que abre com dois cliques | Tudo |
+| Linux | Um arquivo que abre em janela própria | Tudo |
+| Web | Um `index.html`, minificado, com tudo dentro | Tudo, menos o que mora em um computador |
+
+O código e os arquivos ao lado dele vão junto. Dados, senhas e chaves nunca vão. Ao enviar um programa de Linux para alguém, saiba que o download pode perder a permissão de executar: nas propriedades dele, permita executar como programa.
+
+**Para a web**, coloque o `index.html` na Vercel, na Netlify, no GitHub Pages ou em qualquer hospedagem. Não há nada para compilar nem servidor para manter. A página roda no navegador de cada visitante, então não pode ter três coisas:
+
+- **`data`**: o que ele guarda mora em um computador. Na web, cada visitante veria só os próprios registros, e os perderia. Guarde online com [Firebase ou Supabase](#firebase-e-supabase): `cloud_list`, `cloud_add`, `cloud_change` e `cloud_delete`.
+- **`secrets`**: quem abrir a página conseguiria ler. A chave do Firebase e do Supabase é pública, então pode ficar no código. O que protege os dados são as regras do serviço.
+- **`api` e `route`**: não há um programa rodando para responder.
+
+`state`, `function`, `action`, `every`, `sign_up`, `sign_in`, telas e todo o visual funcionam igual. Quem entra continua conectado. Cada tela tem seu endereço, como `index.html#plans`, e o botão voltar funciona. `get` e `post` funcionam com serviços que aceitam pedidos de páginas da web.
+
+Uma landing page não precisa de nada disso: só de telas. Veja [`cafe.rio`](examples/cafe.rio), e [`launch.rio`](examples/launch.rio), que guarda uma lista de espera no Supabase.
+
 ## O que o rio faz sozinho
 
 Não escreva código para isto. Já está lá, no menu Arquivo ou por trás de tudo:
@@ -330,7 +352,7 @@ Não escreva código para isto. Já está lá, no menu Arquivo ou por trás de t
 - Os dados são criptografados e só abrem no computador e para a pessoa que os criou. Fotos e arquivos ficam dentro deles.
 - Uma cópia dos dados é salva e restaurada com uma senha. A pessoa também pode pôr uma senha para abrir o app.
 - Na primeira vez, a pessoa precisa permitir os endereços em `connects` e a `api`.
-- Claro e escuro, zoom, busca nas listas, uma tela inicial para criar e abrir projetos, um editor para o código, e a criação de um programa (`.exe`) para compartilhar o app com quem não tem o rio.
+- Claro e escuro, zoom, busca nas listas, uma tela inicial para criar e abrir projetos, um editor para o código, e a [exportação](#exportar-um-app) para Windows, Linux e web.
 
 ## O que o rio não tem
 

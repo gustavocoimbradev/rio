@@ -296,3 +296,4 @@ optgroup option { color: var(--ink); font-size: 15px; }
   .river .stop, .river li:nth-child(even) .stop { left: 50%; width: 62px; height: 62px; } .river .stop svg { width: 40px; }
   .river .bend > svg path:first-child { stroke-width: 22; }
 }
+#cant { margin: 0; padding: 12px 22px; background: color-mix(in srgb, #f4bd57 22%, transparent); }

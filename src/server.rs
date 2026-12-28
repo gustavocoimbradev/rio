@@ -7,11 +7,12 @@ use crate::home;
 use crate::hub;
 use crate::lang::{self, App};
 use crate::net;
-use crate::program::Bundle;
+use crate::program::{self, Bundle};
 use crate::run::{Host, Kept};
 use crate::session::{deep, lock, Session};
 use crate::value::{Value, FILE};
 use crate::vault::{self, Key, Tag};
+use base64::Engine;
 use serde_json::{json, Value as Json};
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -60,6 +61,8 @@ pub struct Opened {
     session: Result<Arc<Session>, String>,
     /// A copy on its way in or out.
     pub parcel: Option<Vec<u8>>,
+    /// What was just exported, waiting for the person to say where it goes: its name and what is in it.
+    pub made: Option<(String, Vec<u8>)>,
     /// No app yet: the person is choosing or creating one.
     hub: bool,
     /// A project that was just created opens with its code showing.
@@ -90,7 +93,7 @@ impl Opened {
     }
 
     /// Opening on the screen that offers to install rio.
-    #[cfg_attr(not(windows), allow(dead_code))]
+    #[cfg_attr(not(window), allow(dead_code))]
     pub fn installing(&self) -> bool {
         self.hub && hub::install::needed()
     }
@@ -104,7 +107,7 @@ impl Opened {
     }
 
     /// An app that travels inside the program itself.
-    #[cfg_attr(not(windows), allow(dead_code))]
+    #[cfg_attr(not(window), allow(dead_code))]
     pub fn embedded(program: PathBuf, bundle: Bundle) -> Opened {
         Opened::with(program, bundle.source.clone(), Some(bundle))
     }
@@ -112,7 +115,7 @@ impl Opened {
     fn empty(file: PathBuf, source: String, bundle: Option<Bundle>) -> Opened {
         let session = Err(String::new());
         let (draft, kept) = (None, None);
-        Opened { file, source, bundle, data: None, session, parcel: None, hub: false, fresh: false, draft, kept }
+        Opened { file, source, bundle, data: None, session, parcel: None, made: None, hub: false, fresh: false, draft, kept }
     }
 
     fn with(file: PathBuf, source: String, bundle: Option<Bundle>) -> Opened {
@@ -236,7 +239,6 @@ impl Opened {
     }
 
     /// What a program to share has to carry: the code and its pictures, never the data or keys.
-    #[cfg_attr(not(windows), allow(dead_code))]
     pub fn to_share(&mut self) -> Result<Bundle, String> {
         self.refresh();
         let s = self.session()?;
@@ -254,7 +256,12 @@ impl Opened {
             let bytes = self.asset(name).ok_or_else(|| format!("The file {name} isn't next to the app."))?;
             assets.insert(name.clone(), bytes);
         }
-        Ok(Bundle { id, source: self.source.clone(), assets })
+        Ok(Bundle { id, source: self.source.clone(), assets, icon: None })
+    }
+
+    /// The picture of the program this app is in.
+    pub fn icon(&self) -> Option<Vec<u8>> {
+        self.bundle.as_ref()?.icon.clone()
     }
 
     /// A file that sits next to the app, only if the app mentions it.
@@ -345,8 +352,21 @@ fn fine(j: Json) -> Reply {
 }
 
 /// Answers the browser until the program is stopped. Only this computer can reach it.
-pub fn run(server: Server, port: u16, opened: Arc<Mutex<Opened>>) {
+/// With `leave`, it stops by itself some time after the page is closed, because nobody would see it running.
+pub fn run(server: Server, port: u16, opened: Arc<Mutex<Opened>>, leave: bool) {
+    let last = Arc::new(Mutex::new(std::time::Instant::now()));
+    if leave {
+        let last = last.clone();
+        // A page left in the background may take a minute between requests.
+        std::thread::spawn(move || loop {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            if lock(&last).elapsed().as_secs() > 180 {
+                std::process::exit(0);
+            }
+        });
+    }
     for mut req in server.incoming_requests() {
+        *lock(&last) = std::time::Instant::now();
         let opened = opened.clone();
         std::thread::spawn(move || {
             let done = answer(&mut req, port, &opened);
@@ -457,6 +477,21 @@ fn route(opened: &Mutex<Opened>, ask: &Ask) -> Reply {
                 Err(m) => error(400, &m),
             };
         }
+        "/api/make" => return json(body().and_then(|b| export(opened, &b))),
+        // Without a window of its own, the browser keeps what was made.
+        "/api/made" => {
+            return match lock(opened).made.take() {
+                Some((_, bytes)) => reply(200, "application/octet-stream", bytes),
+                None => error(400, "There is nothing to save."),
+            }
+        }
+        // A file the app gives. The window asks where to save it.
+        "/api/give" => {
+            return json(body().and_then(|b| {
+                lock(opened).made = Some((text(&b, "name")?, text(&b, "text")?.into_bytes()));
+                Ok(json!({ "ready": true }))
+            }))
+        }
         "/api/parcel" => {
             lock(opened).parcel = Some(ask.body.clone());
             return fine(json!({ "ready": true }));
@@ -526,8 +561,45 @@ fn start(opened: &Mutex<Opened>, what: &str, b: &Json) -> Result<Json, String> {
     Ok(json!({ "done": true }))
 }
 
+/// Turns the app into something that opens without rio: a program, or a page for the web.
+fn export(opened: &Mutex<Opened>, b: &Json) -> Result<Json, String> {
+    let problem = crate::web::problem(&lock(opened).session()?.app);
+    let Some(target) = b["target"].as_str() else { return Ok(json!({ "web": problem })) };
+    let mut app = lock(opened).to_share()?;
+    let title = lock(opened).name();
+    let picture = |p: &Json| {
+        let bytes = base64::engine::general_purpose::STANDARD.decode(p[1].as_str()?).ok()?;
+        let png = bytes.starts_with(b"\x89PNG") && bytes.len() < 2_000_000;
+        Some((p[0].as_u64().filter(|s| (16..=256).contains(s))? as u32, bytes)).filter(|_| png)
+    };
+    // The largest comes first.
+    let pictures: Vec<(u32, Vec<u8>)> = b["icon"].as_array().into_iter().flatten().filter_map(picture).collect();
+    if target == "web" {
+        let url = |kind: &str, bytes: &[u8]| format!("data:{kind};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes));
+        let assets: serde_json::Map<String, Json> = app.assets.iter().map(|(n, b)| (n.clone(), json!(url(kind_of_file(n), b)))).collect();
+        let icon = pictures.first().map_or_else(|| url("image/svg+xml", ICON.as_bytes()), |(_, p)| url("image/png", p));
+        let code = lang::parse(&app.source).map_err(|e| e.message)?;
+        let page = crate::web::build(crate::web::PAGE, &code, &app.source, &json!(assets), &icon, b["language"].as_str().unwrap_or("en"))?;
+        lock(opened).made = Some(("index.html".into(), page.into_bytes()));
+        return Ok(json!({ "ready": "index.html" }));
+    }
+    let title: String = title.chars().map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '-' } else { c }).collect();
+    app.icon = pictures.first().map(|p| p.1.clone());
+    let (name, bytes) = match target {
+        "windows" => {
+            let rio = program::rio_for(program::WINDOWS)?;
+            (format!("{title}.exe"), if pictures.is_empty() { rio } else { program::with_icon(rio, &pictures)? })
+        }
+        "linux" => (title, program::rio_for(program::LINUX)?),
+        _ => return Err("rio doesn't know this request.".into()),
+    };
+    let ready = json!({ "ready": name });
+    lock(opened).made = Some((name, program::build(&bytes, &app)));
+    Ok(ready)
+}
+
 /// Opens a file the person chose in a window of the system, in place of what was open.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(window), allow(dead_code))]
 pub fn switch(opened: &Mutex<Opened>, file: PathBuf) -> Result<(), String> {
     let o = Opened::new(file)?;
     *lock(opened) = o;
@@ -592,7 +664,12 @@ impl Drop for Zeroing {
 fn page(opened: &Mutex<Opened>, ask: &Ask, path: &str) -> Reply {
     match path {
         "/" => return reply(200, "text/html; charset=utf-8", PAGE.into()),
-        "/icon.svg" => return reply(200, "image/svg+xml", ICON.into()),
+        "/icon.svg" => {
+            return match lock(opened).icon() {
+                Some(png) => reply(200, "image/png", png),
+                None => reply(200, "image/svg+xml", ICON.into()),
+            }
+        }
         _ => {}
     }
     if let Some((_, kind, text)) = FILES.iter().find(|(name, ..)| *name == path) {

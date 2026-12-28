@@ -406,6 +406,8 @@ impl Parser {
         if mine.len() < 2 || minus_first || modulo || !mine.iter().all(plain) || (0..mine.len()).any(dangling) {
             return self.expr();
         }
+        // What comes before only says when: phone_padding is a padding.
+        let name = ["phone_", "hover_", "focus_", "active_", "dark_"].iter().find_map(|p| name.strip_prefix(p)).unwrap_or(name);
         let sized = ["padding", "margin", "gap", "border_radius", "radius", "inset"].iter().any(|p| name.starts_with(p));
         let mut out = String::new();
         for (i, t) in mine.iter().enumerate() {

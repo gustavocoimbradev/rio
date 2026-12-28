@@ -84,15 +84,23 @@ function say(text, bad) {
   hide = setTimeout(() => m.hidePopover(), bad ? 9000 : 6000);
 }
 const complain = text => say(text, true);
+/** The X that every dialog has. */
+const cross = close => el("button", { type: "button", class: "cross", "aria-label": t("Close"), title: t("Close"), onclick: close });
+/** Opens a dialog on its first field, or on what it is most likely for, and never on the X. */
+function present(d) {
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+  (d.querySelector("input, select, textarea") ?? d.querySelector(".main-button") ?? d).focus({ preventScroll: true });
+}
 function ask(text, yes, no = t("Cancel")) {
   return new Promise(done => {
     const d = $("ask");
     let answer = false;
-    d.replaceChildren(el("p", {}, text), el("div", { class: "actions" },
+    d.replaceChildren(cross(() => d.close()), el("p", {}, text), el("div", { class: "actions" },
       el("button", { class: "plain", onclick: () => d.close() }, no),
       el("button", { class: "main-button", onclick: () => { answer = true; d.close(); } }, yes)));
     d.onclose = () => done(answer);
-    d.showModal();
+    present(d);
   });
 }
 /** Asks for texts. `run` gets them and says whether it worked, so a mistake can be fixed. */
@@ -111,9 +119,8 @@ function askFor(title, note, fields, yes, run, extra) {
     el("div", { class: "actions" }, extra, el("button", { class: "plain", type: "button", onclick: () => d.close() }, t("Cancel")),
       el("button", { class: "main-button", type: "submit" }, yes)));
   d.onclose = null;
-  d.replaceChildren(f);
-  d.showModal();
-  f.querySelector("input")?.focus();
+  d.replaceChildren(cross(() => d.close()), f);
+  present(d);
 }
 const trouble = e => e instanceof TypeError ? t("rio is not running. Start it again.") : told(e.message);
 let asked = 0, drawn = 0, busy = 0;
@@ -174,7 +181,10 @@ const effects = {
   new: e => edit(e.data, null, e.values),
   visit: e => send("/api/visit", { url: e.url }).catch(x => complain(trouble(x))),
   copy: e => navigator.clipboard.writeText(e.text).then(() => say(t("Copied")), () => complain(t("Could not copy."))),
-  download: e => download(new Blob([/\.csv$/i.test(e.name) ? "\ufeff" : "", e.text]), e.name),
+  // WebKit on Linux doesn't save by itself what a page gives.
+  download: async e => native && /Linux/.test(navigator.userAgent)
+    ? (await send("/api/give", { name: e.name, text: (/\.csv$/i.test(e.name) ? "\ufeff" : "") + e.text }), tell("made"))
+    : download(new Blob([/\.csv$/i.test(e.name) ? "\ufeff" : "", e.text]), e.name),
   keys: () => keys(),
 };
 
@@ -284,7 +294,7 @@ async function apiKey(renew) {
   try {
     const { key } = await send("/api/key", { renew: renew === true });
     const d = $("dialog");
-    d.replaceChildren(el("h2", {}, t("API key")),
+    d.replaceChildren(cross(() => d.close()), el("h2", {}, t("API key")),
       el("p", {}, S.permission?.answer ? t("The API answers at {}", `http://localhost:${S.api}`) : t("The API is off. Turn it on in File, Permissions.")),
       S.api_problem && el("p", { class: "danger" }, told(S.api_problem)),
       el("p", { class: "note" }, t("Other programs send this key in the header Authorization: Bearer KEY. Whoever has it can use the API, so treat it as a password.")),
@@ -295,13 +305,95 @@ async function apiKey(renew) {
         el("button", { class: "plain danger", onclick: async () => {
           if (await ask(t("Create another key? Programs that use this one stop working until they get the new one."), t("Create another"))) apiKey(true);
         } }, t("Create another"))));
-    if (!d.open) d.showModal();
+    if (!d.open) present(d);
   } catch (e) { complain(trouble(e)); }
 }
 
+const TARGETS = [
+  ["windows", "Windows", "One .exe that opens with a double-click, on Windows 10 and 11.",
+    '<path d="M1 3.2 7.2 2.300v5.500H1zM8 2.2 15 1.200v6.600H8zM1 8.600h6.200v5.500L1 13.200zM8 8.600h7v6.600l-7-1z"/>'],
+  ["linux", "Linux", "One file that opens in its own window, on Ubuntu, Fedora, Mint and others.",
+    '<path d="M1.5 2.500h13v11h-13zM3 4v8h10V4zM4 5.3 6.8 8 4 10.700l-.8-.9L5.1 8 3.2 6.200zM7.3 9.800h4v1.200h-4z" fill-rule="evenodd"/>'],
+  ["web", "Web", "One HTML file with everything inside, ready for Vercel, Netlify, GitHub Pages or any host.",
+    '<path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm4.9 4.300h-2.200a9 9 0 0 0-.9-2.3 5.6 5.6 0 0 1 3.1 2.300zM8 2.400c.5.7 1 1.6 1.3 2.900H6.700C7 4 7.5 3.1 8 2.400zM2.6 9.300a5.5 5.5 0 0 1 0-2.600h2.500a14 14 0 0 0 0 2.600zm.5 1.400h2.200c.2.9.5 1.7.9 2.300a5.6 5.6 0 0 1-3.1-2.300zM5.3 5.300H3.100A5.6 5.6 0 0 1 6.2 3c-.4.6-.7 1.4-.9 2.300zM8 13.600c-.5-.7-1-1.6-1.3-2.900h2.600C9 12 8.5 12.9 8 13.600zm1.5-4.300h-3a12 12 0 0 1 0-2.600h3a12 12 0 0 1 0 2.600zm.3 3.700c.4-.6.7-1.4.9-2.300h2.200A5.6 5.6 0 0 1 9.8 13zm1.1-3.700a14 14 0 0 0 0-2.600h2.500a5.5 5.5 0 0 1 0 2.600z" fill-rule="evenodd"/>'],
+];
+/** The picture of the app in the sizes that systems use, always square and never cut. */
+async function iconSizes(url) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  return [256, 128, 64, 48, 32, 16].map(size => {
+    const c = Object.assign(document.createElement("canvas"), { width: size, height: size }), g = c.getContext("2d");
+    const [w, h] = [img.naturalWidth || size, img.naturalHeight || size], k = size / Math.max(w, h);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+    return [size, c.toDataURL("image/png").split(",")[1]];
+  });
+}
+/** Turns the app into a program or a page, and asks how. */
 async function share() {
-  if (editor.dirty() && !await ask(t("The code has changes that aren't saved. The program will use the last saved version."), t("Continue"))) return;
-  if (await ask(t("This creates a program for Windows with this app inside. Whoever gets it can open it without installing anything.\n\nYour data and your keys don't go with it. The code does, so don't write passwords in it."), t("Choose where to save"))) tell("share");
+  if (editor.dirty()) {
+    if (!await ask(t("The code has changes that aren't saved. The export has only what is saved."), t("Save and continue"))) return;
+    await editor.save();
+    if (editor.dirty()) return;
+  }
+  const d = $("dialog"), mine = `icon ${S.app}`;
+  let web, sizes = null, target = "windows";
+  try {
+    ({ web } = await send("/api/make", {}));
+    sizes = JSON.parse(localStorage.getItem(mine));
+  } catch (e) { if (web === undefined) return complain(trouble(e)); }
+  const look = el("img", { alt: "" }), back = el("button", { type: "button", class: "plain", onclick: () => pick(null) }, t("Use the icon of rio"));
+  const pick = s => {
+    sizes = s;
+    look.src = s ? `data:image/png;base64,${s[0][1]}` : "/icon.svg";
+    back.hidden = !s;
+    try { s ? localStorage.setItem(mine, JSON.stringify(s)) : localStorage.removeItem(mine); } catch { /* only not remembered */ }
+  };
+  const file = el("input", { type: "file", accept: "image/*", hidden: true, onchange: async () => {
+    const [picked] = file.files;
+    file.value = "";
+    if (!picked) return;
+    const url = await new Promise(done => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(picked); });
+    try { pick(await iconSizes(url)); } catch { complain(t("This picture could not be read. Try a PNG or a JPG.")); }
+  } });
+  const why = el("p", { class: "why", role: "status" }), go = el("button", { class: "main-button", type: "submit" }, t("Export"));
+  const choose = id => {
+    target = id;
+    why.hidden = id !== "web" || !web;
+    why.textContent = web ? told(web) : "";
+    go.disabled = !why.hidden;
+  };
+  const f = el("form", { class: "export", onsubmit: async e => {
+    e.preventDefault();
+    go.disabled = true;
+    go.textContent = t("Exporting…");
+    try {
+      const { ready } = await send("/api/make", { target, icon: sizes ?? [], language: tongue.id });
+      d.close();
+      if (native) tell("made");
+      else download(await send("/api/made", {}), ready);
+    } catch (x) {
+      why.textContent = trouble(x);
+      why.hidden = false;
+    }
+    go.disabled = false;
+    go.textContent = t("Export");
+  } }, el("h2", {}, t("Export the app")),
+    el("div", { class: "targets", role: "radiogroup", "aria-label": t("Export the app") }, ...TARGETS.map(([id, name, note, art]) => {
+      const mark = el("span", { class: "art", "aria-hidden": "true" });
+      mark.innerHTML = `<svg viewBox="0 0 16 16">${art}</svg>`;
+      return el("label", {}, el("input", { type: "radio", name: "target", value: id, checked: id === target, onchange: () => choose(id) }), mark, el("b", {}, name), el("small", {}, t(note)));
+    })),
+    why,
+    el("div", { class: "icon-choice" }, look, el("div", {}, el("b", {}, t("Icon")),
+      el("div", { class: "both" }, el("button", { type: "button", class: "plain", onclick: () => file.click() }, t("Choose a picture…")), back)), file),
+    el("p", { class: "note" }, t("Your data never goes along.")),
+    el("div", { class: "actions" }, el("button", { class: "plain", type: "button", onclick: () => d.close() }, t("Cancel")), go));
+  pick(sizes);
+  choose(target);
+  d.replaceChildren(cross(() => d.close()), f);
+  present(d);
 }
 // The window asks before closing when there is code to save.
 async function closing() {
@@ -310,6 +402,7 @@ async function closing() {
 function about() {
   const d = $("dialog");
   d.replaceChildren(
+    cross(() => d.close()),
     el("div", { class: "about" }, el("img", { src: "/icon.svg", alt: "" }),
       el("div", {}, el("h2", {}, "rio"), el("p", { class: "hub-slogan" }, "Made for vibe coders"))),
     el("p", { class: "about-lead" }, t("Your ideas, running as apps.")),
@@ -319,7 +412,7 @@ function about() {
     el("div", { class: "actions" },
       el("button", { class: "main-button", onclick: () => d.close() }, t("Close")),
       el("button", { class: "plain", onclick: () => call("/api/site", {}) }, t("Open the website"))));
-  d.showModal();
+  present(d);
 }
 const ready = () => S && !S.hub && !S.problem && !S.choices && !S.locked;
 const inApp = () => S && !S.hub;
@@ -331,8 +424,8 @@ const MENUS = {
     inApp() && "-",
     inApp() && !S.program && [editor.label(), () => editor.toggle(), "Ctrl+E"],
     inApp() && ["Reload", () => call("/api/state"), "F5"],
-    native && ready() && !S.program && "-",
-    native && ready() && !S.program && ["Create a program to share…", share],
+    ready() && !S.program && "-",
+    ready() && !S.program && ["Export the app…", share],
     ready() && "-",
     ready() && ["Save a copy of the data…", saveCopy],
     ready() && ["Restore a copy…", restore],
@@ -723,7 +816,7 @@ function edit(data, id, start) {
   const r = id != null ? find(data, id) : null;
   const d = $("dialog");
   const lists = r ? S.data[data].fields.filter(f => f.kind === "many").map(f => many(data, id, f)) : [];
-  d.replaceChildren(el("h2", {}, r ? title(data, r) : t("Add {}", words(data))),
+  d.replaceChildren(cross(() => d.close()), el("h2", {}, r ? title(data, r) : t("Add {}", words(data))),
     form(data, r ? r.values : { ...blank(data), ...start }, async values => {
       if (await call("/api/save", { data, id, values })) d.close();
     }, [el("div", { class: "actions" },
@@ -733,7 +826,7 @@ function edit(data, id, start) {
         if (await ask(t("Delete \"{}\"? This can't be undone.", title(data, r)), t("Delete")) && await call("/api/delete", { data, id })) d.close();
       } }, t("Delete")))]), ...lists);
   if (r?.can.change === false) for (const x of d.querySelectorAll(":scope > form :is(input, select, textarea)")) x.disabled = true;
-  if (!d.open) d.showModal();
+  if (!d.open) present(d);
 }
 
 function many(data, id, f) {

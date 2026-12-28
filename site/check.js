@@ -12,7 +12,11 @@
 let made;
 const bytes = t => new TextEncoder().encode(t), read = b => new TextDecoder().decode(b);
 
-export async function check(source) {
+export const check = source => tell("/check", { source: String(source) });
+/** The app as one page for the web, made from app/page.html of the same site. */
+export const page = (source, page, icon = "", language = "en") => tell("/page", { source: String(source), page, icon, language }).then(r => r.page);
+
+async function tell(path, body) {
   made ??= WebAssembly.compile(Uint8Array.from(atob(ENGINE), c => c.charCodeAt(0)));
   let rio;
   const view = () => new DataView(rio.memory.buffer);
@@ -29,7 +33,7 @@ export async function check(source) {
   for (const { module, name } of WebAssembly.Module.imports(engine)) (imports[module] ??= {})[name] = module === "rio" ? () => 0n : system[name] ?? (() => 8);
   rio = (await WebAssembly.instantiate(engine, imports)).exports;
   rio._initialize?.();
-  const ask = bytes(JSON.stringify({ path: "/check" }) + "\n" + JSON.stringify({ source: String(source) }));
+  const ask = bytes(JSON.stringify({ path }) + "\n" + JSON.stringify(body));
   const at = rio.room(ask.length);
   new Uint8Array(rio.memory.buffer, at, ask.length).set(ask);
   const got = BigInt.asUintN(64, rio.ask(at, ask.length));

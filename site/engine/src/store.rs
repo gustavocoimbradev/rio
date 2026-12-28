@@ -14,6 +14,9 @@ struct Memory {
     last: HashMap<String, i64>,
     notes: HashMap<String, String>,
     files: HashMap<String, (String, String, Vec<u8>)>,
+    /// Who is signed in to Firebase or Supabase, and whether the browser should remember it.
+    person: Option<String>,
+    remember: bool,
 }
 
 static MEMORY: Mutex<Option<Memory>> = Mutex::new(None);
@@ -24,6 +27,10 @@ fn memory<T>(f: impl FnOnce(&mut Memory) -> T) -> T {
 
 pub fn clear() {
     *lock(&MEMORY) = None;
+}
+
+pub fn kept(remember: bool, person: Option<&str>) {
+    memory(|m| (m.remember, m.person) = (remember, person.map(String::from)));
 }
 
 pub fn is_plain(_: &Path) -> bool {
@@ -65,10 +72,16 @@ impl Store {
         memory(|m| m.notes.insert(key.into(), value.into()));
         Ok(())
     }
-    pub fn secret(&self, _: &str) -> Option<String> {
-        None
+    pub fn secret(&self, name: &str) -> Option<String> {
+        memory(|m| m.person.clone().filter(|_| name == crate::cloud::KEPT))
     }
-    pub fn set_secret(&self, _: &str, _: &str) -> Result<(), String> {
+    pub fn set_secret(&self, name: &str, value: &str) -> Result<(), String> {
+        if name == crate::cloud::KEPT && memory(|m| {
+            m.person = Some(value.into());
+            m.remember
+        }) {
+            crate::wire::tell("keep", value.as_bytes());
+        }
         Ok(())
     }
     pub fn file(&self, id: &str) -> Option<Kept> {

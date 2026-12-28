@@ -1,5 +1,5 @@
 //! What rio shows when it opens without an app: the projects on this computer and how to start one.
-//! On Windows it is also where rio installs itself.
+//! It is also where rio installs itself.
 
 use crate::words::t;
 use crate::home;
@@ -85,7 +85,10 @@ fn documents() -> Option<PathBuf> {
 }
 #[cfg(not(windows))]
 fn documents() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from)
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let said = std::process::Command::new("xdg-user-dir").arg("DOCUMENTS").output().ok();
+    let said = said.map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim())).filter(|p| p.is_absolute() && p.is_dir());
+    Some(said.unwrap_or(home))
 }
 
 /// Where new projects are created.
@@ -108,7 +111,7 @@ fn file_name(name: &str) -> String {
 /// The code a new project starts with.
 pub fn template(name: &str) -> String {
     let name = name.replace(['"', '\\'], "'");
-    format!("app \"{name}\"\n\nscreen \"{}\"\n  title: \"{}\"\n  text: \"{}\"\n", t("Home"), t("rio, lovely as ever"), t("This is your new app. Change it in Code."))
+    format!("app \"{name}\"\n\nscreen \"{}\"\n  title: \"{}\"\n", t("Home"), t("rio, lovely as ever"))
 }
 
 /// Creates the file of a new project, never over one that exists.
@@ -409,7 +412,10 @@ pub mod install {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub use crate::linux::install;
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub mod install {
     use serde_json::Value as Json;
     pub fn needed() -> bool {
@@ -419,10 +425,11 @@ pub mod install {
         Json::Null
     }
     pub fn run(_: bool) -> Result<(), String> {
-        Err("rio installs itself only on Windows.".into())
+        Err("rio installs itself only on Windows and Linux.".into())
     }
+    pub fn remove() {}
     pub fn open() -> Result<(), String> {
-        Err("rio installs itself only on Windows.".into())
+        Err("rio installs itself only on Windows and Linux.".into())
     }
 }
 

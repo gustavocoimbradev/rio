@@ -343,10 +343,11 @@ screen "s"
 fn any_css_reaches_the_page() {
     let s = open(
         "css",
-        "app \"x\"\nstyle big\n  padding: 30\n  grid_area: 1 / 2 / 3 / 4\nscreen \"s\"\n  box as big with position: absolute, top: 50%, transform: \"rotate(3deg)\", color: if 1 > 0 then red else blue\n    text: \"x\"\n",
+        "app \"x\"\nstyle big\n  padding: 30\n  grid_area: 1 / 2 / 3 / 4\nscreen \"s\"\n  box as big with phone_padding: 44 24 70, position: absolute, top: 50%, transform: \"rotate(3deg)\", color: if 1 > 0 then red else blue\n    text: \"x\"\n",
     );
     let css = seen(&s)["screen"]["nodes"][0]["css"].clone();
     let get = |n: &str| css.as_array().unwrap().iter().find(|p| p[0] == n).map(|p| p[1].clone()).unwrap();
+    assert_eq!(get("phone_padding"), json!("44px 24px 70px"));
     assert_eq!((get("padding"), get("position"), get("top"), get("color")), (json!(30.0), json!("absolute"), json!("50%"), json!("red")));
     assert_eq!(get("transform"), "rotate(3deg)");
     assert_eq!(get("grid_area").as_str().unwrap().replace(' ', ""), "1/2/3/4");
@@ -753,7 +754,7 @@ fn a_program_carries_the_app() {
         dir.join(name)
     };
     let rio = vec![7u8; 5000];
-    let app = Bundle { id: "abc".into(), source: CRM.into(), assets: [("a.png".to_string(), vec![0, 159, 255])].into() };
+    let app = Bundle { id: "abc".into(), source: CRM.into(), assets: [("a.png".to_string(), vec![0, 159, 255])].into(), icon: None };
     let made = build(&rio, &app);
     assert_eq!(embedded(&write("a", &made)), Some(app));
     assert!(made.starts_with(&rio));

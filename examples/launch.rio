@@ -1,0 +1,195 @@
+app "Drift"
+  supabase: "https://your-project.supabase.co", "sb_publishable_your-key"
+
+state email = ""
+state joined = no
+state yearly = yes
+state open_question = 1
+
+function price(month)
+  if yearly
+    return "$" + round(month * 0.75)
+  return "$" + month
+
+action join_list()
+  if not contains(email, "@")
+    stop "Write your email first."
+  cloud_add("waitlist", {email: trim(email)})
+  joined = yes
+
+theme
+  mode: dark
+  background: #0b0d17
+  panel: #141829
+  line: #262c47
+  muted: #9aa3c7
+  accent: #7c8cff
+  radius: 14
+  tabs: hidden
+
+style wide
+  max_width: 1080
+  margin: 0 auto
+  width: 100%
+
+style glow
+  position: absolute
+  top: -320
+  left: 50%
+  width: 900
+  height: 620
+  radius: 50%
+  transform: "translateX(-50%)"
+  background: "radial-gradient(closest-side, rgba(124, 140, 255, .4), rgba(150, 110, 220, .12) 60%, transparent)"
+  pointer_events: none
+
+style headline
+  size: 68
+  weight: 750
+  line_height: 1.04
+  letter_spacing: "-0.035em"
+  align: center
+  max_width: 820
+  margin: 0 auto
+  background: "linear-gradient(180deg, #ffffff 30%, #aab4ff)"
+  background_clip: text
+  color: transparent
+  padding: 0
+  phone_size: 42
+
+style lead
+  size: 20
+  line_height: 1.5
+  align: center
+  max_width: 600
+  margin: 0 auto
+  color: muted
+
+style pill
+  padding: 5 14
+  radius: 30
+  size: 14
+  border: 1px solid line
+  background: panel
+  color: #c9d0f5
+  align: center
+
+style primary
+  background: "linear-gradient(135deg, #7c8cff, #b07cff)"
+  color: #0b0d17
+  weight: 700
+  padding: 12 22
+
+style feature
+  padding: 26
+  gap: 10
+  background: "linear-gradient(180deg, #161b30, #11152480)"
+
+style mark
+  width: 42
+  height: 42
+  radius: 12
+  size: 20
+  line_height: 42px
+  padding: 0
+  align: center
+  margin: 0
+  background: "rgba(124, 140, 255, .16)"
+  color: #aab4ff
+
+style plan
+  padding: 28
+  gap: 12
+
+style best
+  border: 1px solid #7c8cff
+  background: "linear-gradient(180deg, #1d2345, #141829)"
+
+style heading
+  size: 40
+  weight: 700
+  align: center
+  letter_spacing: "-0.02em"
+  margin: 0 auto
+  phone_size: 30
+
+style bar
+  height: 8
+  width: 100%
+  radius: 8
+  background: "rgba(124, 140, 255, .16)"
+
+screen "Home" with padding: 0 0 100, gap: 110, overflow_x: hidden, phone_padding: 0 0 60, phone_gap: 72
+  column with position: relative, padding: 22 24 0, gap: 30
+    box as glow with border: none
+    row as wide with position: relative
+      text: "drift" with size: 24, weight: 800, letter_spacing: "-0.04em"
+      space
+      link: "Plans" to "Plans" with color: muted
+      link: "Questions" to "Questions" with color: muted
+    column with position: relative, gap: 22, align: center, padding: 64 0 0, phone_padding: 28 0 0
+      text: "Now in private beta" as pill
+      text: "Your week, planned before Monday." as headline
+      text: "Drift reads your calendar and your tasks, finds the free hours, and gives each thing a place. You just start." as lead
+      if joined
+        text: "You are on the list. We will write soon." with color: #9ff0c8, weight: 600, align: center
+      else
+        row with justify: center, width: "min(460px, 100%)", margin_top: 6
+          input: email, "you@example.com" with grow: 1 do join_list()
+          button: "Join the list" as primary do join_list()
+      text: "Free while in beta. No card." with size: 14, color: muted, align: center
+    box as wide with position: relative, padding: 26, gap: 20, margin: 26 auto 0, background: "linear-gradient(180deg, #1a203a, #121627)"
+      row
+        text: "This week" with weight: 700, size: 18
+        space
+        text: "11 h of focus found" with color: #9ff0c8, size: 14
+      grid with columns: "repeat(5, minmax(0, 1fr))", gap: 12, phone_columns: "repeat(2, minmax(0, 1fr))"
+        for d in [{day: "Mon", a: "Write proposal", b: "Call with Ana", fill: 80}, {day: "Tue", a: "Design review", b: "Gym", fill: 55}, {day: "Wed", a: "Deep work", b: "Dentist", fill: 90}, {day: "Thu", a: "Budget", b: "Team lunch", fill: 40}, {day: "Fri", a: "Ship it", b: "Nothing else", fill: 65}]
+          column with gap: 10
+            text: d.day with color: muted, size: 14
+            text: d.a with size: 14, padding: 10 12, radius: 10, background: "rgba(124, 140, 255, .2)", weight: 600
+            text: d.b with size: 14, padding: 10 12, radius: 10, background: "rgba(255, 255, 255, .05)", color: muted
+            box as bar with border: none, padding: 0
+              box with height: 8, padding: 0, border: none, radius: 8, width: d.fill + "%", background: "linear-gradient(90deg, #7c8cff, #ff7ac6)"
+
+  column as wide with gap: 32, padding: 0 24, max_width: 1128
+    text: "It does the boring part" as heading
+    grid with columns: "repeat(3, minmax(0, 1fr))", gap: 16, phone_columns: "1fr"
+      for f in [{icon: "◷", name: "Finds the time", about: "Looks at every calendar you have and keeps the hours that are really free."}, {icon: "⇄", name: "Moves when life does", about: "A meeting ran late? The rest of the day rearranges by itself."}, {icon: "◐", name: "Protects your evening", about: "Says when to stop, and doesn't put anything after it."}]
+        box as feature
+          text: f.icon as mark
+          subtitle: f.name
+          text: f.about with color: muted
+
+screen "Plans" with padding: 48 24 90, gap: 34
+  column as wide with gap: 26
+    link: "← Drift" to "Home" with color: muted
+    text: "One price, and it is fair" as heading
+    row with justify: center
+      check: yearly, "Pay by the year and save 25%"
+    grid with columns: "repeat(3, minmax(0, 1fr))", gap: 16, align: stretch, phone_columns: "1fr"
+      for p in [{name: "Solo", cost: 8, about: "One person, every calendar.", top: no}, {name: "Team", cost: 14, about: "Shared weeks and no double booking.", top: yes}, {name: "Company", cost: 24, about: "Single sign-on and a person to call.", top: no}]
+        box as plan, best if p.top
+          row
+            subtitle: p.name
+            space
+            if p.top
+              text: "Most chosen" as pill
+          row with align: baseline, gap: 6
+            text: price(p.cost) with size: 44, weight: 750, letter_spacing: "-0.03em"
+            text: "a month" with color: muted
+          text: p.about with color: muted
+          button: "Start with " + p.name as primary do go "Home"
+
+screen "Questions" with padding: 48 24 90
+  column with max_width: 720, margin: 0 auto, gap: 14
+    link: "← Drift" to "Home" with color: muted
+    text: "Questions" as heading
+    for q in [{n: 1, ask: "Which calendars work?", say: "Google, Outlook and iCloud, as many as you want at the same time."}, {n: 2, ask: "Does it read my meetings?", say: "Only when they start and end. What they are about stays where it is."}, {n: 3, ask: "Can I leave?", say: "Any day, with one click. Everything you planned stays in your calendar."}]
+      box with cursor: pointer, hover_border_color: accent do open_question = if open_question == q.n then 0 else q.n
+        row
+          text: q.ask with weight: 650, size: 18
+          space
+          text: if open_question == q.n then "−" else "+" with size: 22, color: muted
+        if open_question == q.n
+          text: q.say with color: muted

@@ -24,6 +24,8 @@ mod session;
 mod syntax;
 #[path = "../../../src/value.rs"]
 mod value;
+#[path = "../../../src/web.rs"]
+mod web;
 
 mod api;
 mod store;
@@ -42,6 +44,8 @@ struct Opened {
     source: String,
     draft: Option<String>,
     session: Result<Arc<Session>, String>,
+    /// A page made to be put on the web, that shows only its app.
+    page: bool,
 }
 
 static OPENED: Mutex<Option<Opened>> = Mutex::new(None);
@@ -97,19 +101,35 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
         store::clear();
         return Ok(said);
     }
+    // Makes a page for the web out of an app.
+    if path == "/page" {
+        let source = text(&b, "source")?;
+        let app = lang::parse(&source).map_err(|e| e.message)?;
+        return Ok(json!({ "page": web::build(&text(&b, "page")?, &app, &source, &json!({}), &text(&b, "icon")?, &text(&b, "language")?)? }));
+    }
     if path == "/start" {
         store::clear();
+        let page = b["on_web"] == true;
+        store::kept(page, b["kept"].as_str());
         let source = text(&b, "source")?;
         let session = start(&source, false);
         if let Ok(s) = &session {
             fill(s, &b["seed"], None)?;
+            // Who opens a page already chose to talk to where it talks.
+            if page {
+                let _ = s.permit(true);
+            }
             api::start(s);
         }
-        *opened = Some(Opened { source, draft: None, session });
+        *opened = Some(Opened { source, draft: None, session, page });
         return Ok(json!({}));
     }
     let o = opened.as_mut().ok_or("Nothing is open.")?;
     match path {
+        "/tick" => {
+            api::tick(o.session.as_ref().map_err(|e| e.clone())?);
+            return Ok(json!({}));
+        }
         "/api/source" => return Ok(json!({ "source": o.source, "revision": home::fingerprint(&o.source), "name": "app.rio" })),
         "/api/draft" => {
             let source = text(&b, "source")?;
@@ -151,7 +171,7 @@ fn answer(path: &str, head: &Json, body: Vec<u8>) -> Result<Json, String> {
         }
     };
     j["revision"] = json!(home::fingerprint(&o.source));
-    j["program"] = json!(false);
+    j["program"] = json!(o.page);
     Ok(j)
 }
 

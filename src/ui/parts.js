@@ -303,7 +303,8 @@ const parts = {
     return e;
   },
   dialog(n, key) {
-    const e = el("dialog", { class: "p-dialog", oncancel: x => { x.preventDefault(); call("/api/use", { set: n.on, value: false }); } },
+    const shut = () => call("/api/use", { set: n.on, value: false });
+    const e = el("dialog", { class: "p-dialog", oncancel: x => { x.preventDefault(); shut(); } }, cross(shut),
       n.title && el("h2", {}, n.title), ...drawAll(n.kids, key, true));
     return e;
   },
@@ -385,5 +386,5 @@ function drawScreen(s) {
   main._screen = screen;
   main._parts = true;
   looks.readable();
-  for (const d of main.querySelectorAll("dialog.p-dialog:not([open])")) d.showModal();
+  for (const d of main.querySelectorAll("dialog.p-dialog:not([open])")) present(d);
 }

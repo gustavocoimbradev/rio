@@ -1,6 +1,20 @@
 fn main() {
+    // The apps have a window of their own on Windows, and on Linux when rio is built for it.
+    println!("cargo:rustc-check-cfg=cfg(window)");
+    let system = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if system == "windows" || (system == "linux" && std::env::var_os("CARGO_FEATURE_WINDOW").is_some()) {
+        println!("cargo:rustc-cfg=window");
+    }
+    // The page that apps for the web are made of, which site/build.py makes. Without it, rio only makes programs.
+    println!("cargo:rerun-if-changed=target/web/page.html");
+    let page = std::fs::read("target/web/page.html").unwrap_or_default();
+    if page.is_empty() {
+        println!("cargo:warning=target/web/page.html is missing, so this rio can't export for the web. Run site/build.py first.");
+    }
+    let to = std::path::Path::new(&std::env::var("OUT_DIR").expect("cargo says where")).join("page.html");
+    std::fs::write(to, page).expect("could not write the page");
     println!("cargo:rerun-if-changed=assets/rio.ico");
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+    if system == "windows" {
         // The encryption library asks the system for random numbers.
         println!("cargo:rustc-link-arg=-lbcrypt");
         let mut res = winresource::WindowsResource::new();

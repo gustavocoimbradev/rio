@@ -214,6 +214,17 @@ fn web(seconds: u64) -> ureq::Agent {
         .into()
 }
 
+/// Brings a whole file at once.
+pub fn bring(url: &str) -> Result<Vec<u8>, String> {
+    let mut res = web(300).get(url).call().map_err(|e| e.to_string())?;
+    if res.status().as_u16() != 200 {
+        return Err(format!("the server answered {}", res.status()));
+    }
+    let mut bytes = Vec::new();
+    res.body_mut().as_reader().take(200 << 20).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    Ok(bytes)
+}
+
 /// Brings a file in pieces, continuing from where it stopped, and keeps it only if it is the one expected.
 pub fn fetch(get: &Download, url: &str, to: &Path, done: &AtomicU64, stop: &AtomicBool) -> Result<(), String> {
     const PIECE: u64 = 16 << 20;

@@ -1,7 +1,7 @@
 // Opening a file on Windows must not flash a terminal.
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
-#[cfg(windows)]
+#[cfg(window)]
 mod desktop;
 mod ai;
 mod answers;
@@ -11,6 +11,8 @@ mod help;
 mod home;
 mod hub;
 mod lang;
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(all(windows, target_env = "gnu"))]
 mod loader;
 mod net;
@@ -25,6 +27,7 @@ mod syntax;
 mod tests;
 mod value;
 mod vault;
+mod web;
 mod wire;
 mod words;
 
@@ -63,9 +66,10 @@ fn join_terminal() {
 fn join_terminal() {}
 
 fn main() {
-    #[cfg(windows)]
-    if let Some((exe, source)) = std::env::current_exe().ok().and_then(|e| program::embedded(&e).map(|s| (e, s))) {
-        return show(Ok(server::Opened::embedded(exe, source)), false);
+    if let Some((exe, app)) = std::env::current_exe().ok().and_then(|e| program::embedded(&e).map(|s| (e, s))) {
+        #[cfg(target_os = "linux")]
+        linux::settle(&exe, &app);
+        return show(Ok(server::Opened::embedded(exe, app)), false);
     }
     join_terminal();
     let mut files = Vec::new();
@@ -81,8 +85,11 @@ fn main() {
             "--allow" => allow = true,
             "--json" => json = true,
             // What the command in the README says. A copy that isn't installed is an installer anyway.
+            // On Linux it is a command of the terminal, so it ends there.
+            #[cfg(target_os = "linux")]
+            "--install" => return hub::install::run(false).unwrap_or_else(|e| stop(&e)),
+            #[cfg(not(target_os = "linux"))]
             "--install" => {}
-            #[cfg(windows)]
             "--uninstall" => return hub::install::remove(),
             "--port" => match args.next().and_then(|p| p.parse::<u16>().ok()) {
                 Some(p) => port = Some(p),
@@ -108,12 +115,11 @@ fn main() {
     // With no file, rio opens on its own: a place to create an app or open one.
     let loose = hub::install::needed();
     if loose && !open {
-        stop("Install rio to use it: open rio.exe.");
+        stop(if cfg!(windows) { "Install rio to use it: open rio.exe." } else { "Install rio to use it: run it with --install." });
     }
     let opened = if files.is_empty() || loose { Ok(server::Opened::hub()) } else { server::Opened::new(path.to_path_buf()) };
 
-    #[cfg(windows)]
-    if open {
+    if open && cfg!(window) {
         return show(opened, loose);
     }
 
@@ -146,7 +152,33 @@ fn main() {
     if open {
         open_with_system(&url);
     }
-    server::run(http, port, std::sync::Arc::new(std::sync::Mutex::new(opened)));
+    server::run(http, port, std::sync::Arc::new(std::sync::Mutex::new(opened)), false);
+}
+
+/// Opens the window. A Linux without what draws it uses the browser, which shows the same page.
+#[cfg(not(windows))]
+fn show(opened: Result<server::Opened, String>, _: bool) {
+    #[cfg(window)]
+    if linux::draws() {
+        if let Err(e) = opened.and_then(|o| desktop::run(o, home::folder()?)) {
+            desktop::problem(&e);
+        }
+        return;
+    }
+    let opened = opened.unwrap_or_else(|e| stop(&e));
+    let (http, port) = server::listen(None).unwrap_or_else(|e| stop(&e));
+    let url = format!("http://localhost:{port}");
+    println!("{} is running at {url}", opened.name());
+    open_with_system(&url);
+    server::run(http, port, std::sync::Arc::new(std::sync::Mutex::new(opened)), true);
+}
+
+/// Lets a file be opened as a program, on the systems that ask for it.
+#[cfg_attr(not(window), allow(dead_code))]
+fn may_run(_file: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    std::fs::set_permissions(_file, std::os::unix::fs::PermissionsExt::from_mode(0o755))?;
+    Ok(())
 }
 
 #[cfg(windows)]
