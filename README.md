@@ -2,64 +2,14 @@
 
 <img src="assets/rio-skyline.svg" width="100%" alt="rio. Made for vibe coders.">
 
-### Your ideas, running as apps.
+**rio** is a small programming language for personal apps.<br>
+Describe what you need to an AI, save one file, and it runs.
 
-**rio lang** is a small programming language for personal apps.<br>
-A CRM, a budget, a planner, that tool nobody sells.<br>
-Describe it to an AI, save one file, double-click. Done.
+<a href="https://gustavocoimbradev.github.io/rio/download/"><img src="assets/download.svg" height="54" alt="Download now"></a>
 
-<a href="https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe"><img src="assets/download.svg" height="54" alt="Download for Windows"></a>
-
-**[Try it in the browser](https://gustavocoimbradev.github.io/rio/playground/)** &nbsp;·&nbsp; [Website](https://gustavocoimbradev.github.io/rio/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio/docs/) &nbsp;·&nbsp; [Components](https://gustavocoimbradev.github.io/rio/components/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio/examples/)
-
-<sub>Free and open source · Windows and Linux · No administrator rights needed</sub>
+[Website](https://gustavocoimbradev.github.io/rio/) &nbsp;·&nbsp; [Playground](https://gustavocoimbradev.github.io/rio/playground/) &nbsp;·&nbsp; [Course](https://gustavocoimbradev.github.io/rio/course/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio/docs/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio/examples/)
 
 </div>
-
-## Why rio
-
-| | |
-|---|---|
-| 💬 **You say it, AI writes it** | The language was made for AI to write and for you to read. |
-| 📄 **One file, one app** | No project to set up, no database, no hosting, no subscription. |
-| 🔒 **Your data is yours** | Encrypted, on your computer, and it works offline. |
-| ⚡ **Live editor** | Change the code and see the app change as you type. |
-| 🎁 **Export it anywhere** | An `.exe` for Windows, an `.AppImage` for Linux, or a site for the web, with a page for each screen. With your icon. |
-| 👥 **Accounts, when you need them** | Login, private screens and permissions. Firebase with one line. |
-| 🌐 **Landing pages too** | A single HTML file, or a page for each screen. Ready for Vercel, Netlify or GitHub Pages. |
-| 🧩 **Room to grow** | Any layout, calculations, pictures, videos, online services, even its own API. |
-
-## Install
-
-**Windows, with the installer:** [download `rio.exe`](https://github.com/gustavocoimbradev/rio/releases/latest/download/rio.exe), open it and click **Install**.
-
-**Windows, with one command:** open PowerShell, paste this and press Enter.
-
-```powershell
-irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex
-```
-
-**Linux:** paste this in the terminal.
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.sh | sh
-```
-
-<sub>rio isn't digitally signed yet, so Windows may show a warning.</sub>
-
-## Make your first app
-
-**1.** Send this to Claude, ChatGPT or another AI:
-
-```text
-https://gustavocoimbradev.github.io/rio/llms-full.txt
-
-{{ Write here what you want }}
-```
-
-**2.** In rio, click **New project** and paste the code you got.
-
-**3.** Click **Save**. Your app is ready.
 
 ## This is a whole app
 
@@ -80,12 +30,25 @@ screen "Clients"
   search: name
 ```
 
-A board to drag cards, a list with search, forms, totals and encrypted data, in 11 lines.
+- **One file.** No project, no server and no setup.
+- **Your data stays with you.** It is encrypted, on your computer, and works offline. Firebase is there if you want it online.
+- **Export it** as an `.exe` for Windows, an `.AppImage` for Linux or a site for the web.
 
-<div align="center">
+## Make your first app
 
-**[See 42 ready-made apps](https://gustavocoimbradev.github.io/rio/examples/)** &nbsp;·&nbsp; **[Read the docs](https://gustavocoimbradev.github.io/rio/docs/)**
+1. Send this to Claude, ChatGPT or another AI:
 
-</div>
+   ```text
+   https://gustavocoimbradev.github.io/rio/llms-full.txt
 
-<div align="center"><sub>Open source under the <a href="LICENSE">MIT license</a>. Made by <a href="https://github.com/gustavocoimbradev">Gustavo Coimbra</a>.</sub></div>
+   {{ Write here what you want }}
+   ```
+
+2. In rio, click **New project** and paste the code you got.
+3. Click **Save**. Your app is ready.
+
+## How it works
+
+rio is written in Rust. It reads the `.rio` file, turns it into a tree and runs it, with no build step. See it [under the hood](https://gustavocoimbradev.github.io/rio/under-the-hood/).
+
+<div align="center"><sub><a href="LICENSE">MIT license</a> · Made by <a href="https://github.com/gustavocoimbradev">Gustavo Coimbra</a></sub></div>
