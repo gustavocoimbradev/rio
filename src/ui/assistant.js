@@ -97,7 +97,7 @@ const assistant = (() => {
       list.hidden = false;
       form.hidden = chat.hidden = true;
       return list.replaceChildren(el("p", { class: "note" },
-        `${told(A.problem)} ${t("You can still ask any AI: send it the guide at {} with your request, and paste the code it gives you here.", "gustavocoimbradev.github.io/rio/llms-full.txt")}`));
+        `${told(A.problem)} ${t("You can still ask any AI: send it the guide at {} with your request, and paste the code it gives you here.", "riolang.org/llms-full.txt")}`));
     }
     const choose = picking || !mine.length;
     list.hidden = !choose;

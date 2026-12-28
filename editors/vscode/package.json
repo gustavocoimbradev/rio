@@ -1,12 +1,12 @@
 {
-  "name": "rio-lang",
-  "displayName": "Rio Lang",
-  "description": "Colors, snippets and indentation for Rio, the small language for personal apps.",
+  "name": "rio",
+  "displayName": "rio",
+  "description": "Colors, snippets and indentation for rio, the small language for personal apps.",
   "version": "0.1.0",
   "publisher": "gustavocoimbradev",
   "license": "MIT",
   "icon": "images/icon.png",
-  "homepage": "https://gustavocoimbradev.github.io/rio/",
+  "homepage": "https://riolang.org/",
   "repository": {
     "type": "git",
     "url": "https://github.com/gustavocoimbradev/rio.git",
@@ -38,9 +38,8 @@
       {
         "id": "rio",
         "aliases": [
-          "Rio",
           "rio",
-          "Rio Lang"
+          "rio lang"
         ],
         "extensions": [
           ".rio"

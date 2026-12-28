@@ -743,7 +743,7 @@ A check finds every mistake at once. For each one it says the line, what is wron
 **If you are an AI and can run commands or code, check the file before giving it to the person, and fix it until it says that everything is fine.** With Node, anywhere:
 
 ```sh
-curl -sO https://gustavocoimbradev.github.io/rio/check.mjs
+curl -sO https://riolang.org/check.mjs
 node check.mjs plants.rio
 ```
 

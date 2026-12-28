@@ -5,9 +5,9 @@
 **rio** is a small programming language for personal apps.<br>
 Describe what you need to an AI, save one file, and it runs.
 
-<a href="https://gustavocoimbradev.github.io/rio/download/"><img src="assets/download.svg" height="54" alt="Download now"></a>
+<a href="https://riolang.org/download/"><img src="assets/download.svg" height="54" alt="Download now"></a>
 
-[Website](https://gustavocoimbradev.github.io/rio/) &nbsp;·&nbsp; [Playground](https://gustavocoimbradev.github.io/rio/playground/) &nbsp;·&nbsp; [Course](https://gustavocoimbradev.github.io/rio/course/) &nbsp;·&nbsp; [Docs](https://gustavocoimbradev.github.io/rio/docs/) &nbsp;·&nbsp; [Examples](https://gustavocoimbradev.github.io/rio/examples/)
+[Website](https://riolang.org/) &nbsp;·&nbsp; [Playground](https://riolang.org/playground/) &nbsp;·&nbsp; [Course](https://riolang.org/course/) &nbsp;·&nbsp; [Docs](https://riolang.org/docs/) &nbsp;·&nbsp; [Examples](https://riolang.org/examples/)
 
 <br>
 
@@ -43,7 +43,7 @@ screen "Clients"
 1. Send this to Claude, ChatGPT or another AI:
 
    ```text
-   https://gustavocoimbradev.github.io/rio/llms-full.txt
+   https://riolang.org/llms-full.txt
 
    {{ Write here what you want }}
    ```
@@ -53,6 +53,6 @@ screen "Clients"
 
 ## How it works
 
-rio is written in Rust. It reads the `.rio` file, turns it into a tree and runs it, with no build step. See it [under the hood](https://gustavocoimbradev.github.io/rio/under-the-hood/).
+rio is written in Rust. It reads the `.rio` file, turns it into a tree and runs it, with no build step. See it [under the hood](https://riolang.org/under-the-hood/).
 
 <div align="center"><sub><a href="LICENSE">MIT license</a> · Made by <a href="https://github.com/gustavocoimbradev">Gustavo Coimbra</a></sub></div>

@@ -19,7 +19,7 @@ from glossary import glossary
 HERE = Path(__file__).parent
 ROOT = HERE.parent
 WASM, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-HOME = "https://gustavocoimbradev.github.io/rio/"
+HOME = "https://riolang.org/"
 REPO = "https://github.com/gustavocoimbradev/rio"
 SETUP = REPO + "/releases/latest/download/rio.exe"
 LINUX = REPO + "/releases/latest/download/rio-linux"
@@ -72,8 +72,8 @@ def write(path, text):
 def page(path, title, about, body, kind="website", data=(), trail=(), cls="", scripts=(), index=True):
     """One page. `path` is its folder, like "docs/data/", and "" is the home."""
     folder, _, code, country = TONGUES[tongue]
-    root = "../" * (folder + path).count("/") if index else "/rio/"
-    up = "../" * path.count("/") if index else "/rio/"
+    root = "../" * (folder + path).count("/") if index else "/"
+    up = "../" * path.count("/") if index else "/"
     here = at(path)
     others = "".join(f'<link rel="alternate" hreflang="{c}" href="{HOME}{f}{path}">\n' for f, _, c, _ in [*TONGUES, ("", "", "x-default", "")]) if index else ""
     assert len(about) <= 170, (path, len(about))
@@ -694,7 +694,7 @@ console.log(JSON.stringify(await site(source, read("app/page.html"), Buffer.from
         file.write_text(text.replace(f'<html lang="{lang[:2]}"', f'<html lang="{lang}"', 1), encoding="utf-8")
         pages.append((tongue, ""))
     tongue = 0
-    bake.draw(OUT, "/rio/", [f for f, *_ in TONGUES])
+    bake.draw(OUT, "/", [f for f, *_ in TONGUES])
 
 
 def terms():

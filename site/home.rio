@@ -1,13 +1,13 @@
 app "rio lang: the programming language made for vibe coders"
   language: en
-  site: "https://gustavocoimbradev.github.io/rio"
+  site: "https://riolang.org"
   picture: "social.png"
   about: "rio is a free, small language for personal apps written by AI. Describe what you need, save one file, and it runs on your computer with encrypted data."
 
 function to(page)
   if language() == "en"
-    return "https://gustavocoimbradev.github.io/rio/" + page
-  return "https://gustavocoimbradev.github.io/rio/" + language() + "/" + page
+    return "https://riolang.org/" + page
+  return "https://riolang.org/" + language() + "/" + page
 
 theme
   font: "system-ui, 'Segoe UI', sans-serif"
@@ -235,7 +235,7 @@ screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
       for x in [{name: "money", label: "Personal budget", about: "What came in, what went out and where it went, month by month, with a chart for each category."}, {name: "inventory", label: "Inventory control", about: "Products with stock, cost and price. It shows what is running low, what the stock is worth and the profit of each item."}, {name: "appointments", label: "Appointment book", about: "A calendar of appointments for a salon or a studio, with the day's list, prices and who missed."}, {name: "plants", label: "Plant care", about: "Which plants are thirsty today, by how often each one likes water."}, {name: "workouts", label: "Workout log", about: "Workouts of the week with sets, reps and weight, and how the volume grows."}, {name: "calculator", label: "Loan calculator", about: "How much a loan really costs: the payment each month, the total and the interest, updated while you type."}]
         box as card with padding: 0 18 16, overflow: hidden do open to("examples/" + x.name + "/")
           box with width: "calc(100% + 36px)", max_width: none, height: 210, margin: 0 -18 14, padding: 0, overflow: hidden, border: none, border_bottom: 1px solid line, background: page, radius: 0
-            frame: "https://gustavocoimbradev.github.io/rio/app/?example=" + x.name + "&only&quiet" with width: 200%, height: 420, transform: "scale(.5)", transform_origin: "0 0", pointer_events: none, max_width: none
+            frame: "https://riolang.org/app/?example=" + x.name + "&only&quiet" with width: 200%, height: 420, transform: "scale(.5)", transform_origin: "0 0", pointer_events: none, max_width: none
           link: x.label to to("examples/" + x.name + "/") as name
           text: x.about as small
     row with justify: center, margin_top: 20
@@ -273,9 +273,9 @@ screen "Home" with padding: 0, gap: 0, max_width: none, width: 100%
         text: "This site was made with" with size: 14, color: muted
         image: "icon.svg" with width: 30, height: 30, radius: 0
       row with gap: 18
-        link: "English" to "https://gustavocoimbradev.github.io/rio/" as under
-        link: "Português" to "https://gustavocoimbradev.github.io/rio/pt/" as under
-        link: "Español" to "https://gustavocoimbradev.github.io/rio/es/" as under
+        link: "English" to "https://riolang.org/" as under
+        link: "Português" to "https://riolang.org/pt/" as under
+        link: "Español" to "https://riolang.org/es/" as under
 
 words pt
   "rio lang: the programming language made for vibe coders": "rio lang: a linguagem de programação feita para vibe coders"

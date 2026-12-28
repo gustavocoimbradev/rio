@@ -31,7 +31,7 @@ def browser():
 
 
 def draw(folder, root, pages):
-    """`folder` is served at `root`, like /rio/. `pages` are addresses inside it: "", "pt/"."""
+    """`folder` is served at `root`, like /. `pages` are addresses inside it: "", "pt/"."""
     folder, got, done = Path(folder), {}, threading.Event()
     left = list(pages)
 

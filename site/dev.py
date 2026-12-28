@@ -65,7 +65,7 @@ def watch():
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, path):
-        return str(SHOWN / os.path.relpath(super().translate_path(path), Path.cwd()).removeprefix("rio").lstrip("/"))
+        return str(SHOWN / os.path.relpath(super().translate_path(path), Path.cwd()))
 
     def say(self, body, kind):
         self.send_response(200)
@@ -80,10 +80,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.say(str(turn).encode(), "text/plain")
         if path == "/hot.js":
             return self.say(HOT, "text/javascript")
-        if not path.startswith("/rio/"):
-            self.send_response(302)
-            self.send_header("Location", "/rio/")
-            return self.end_headers()
         for _ in range(600):
             if SHOWN.exists():
                 break
