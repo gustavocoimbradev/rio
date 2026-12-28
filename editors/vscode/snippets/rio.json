@@ -1,0 +1,150 @@
+{
+  "App": {
+    "prefix": "app",
+    "body": [
+      "app \"${1:My App}\"",
+      "",
+      "data ${2:item}",
+      "  ${3:name}, ${4:date}",
+      "",
+      "screen \"${5:Home}\"",
+      "  table: ${2:item}",
+      "$0"
+    ],
+    "description": "A whole app with one kind of record"
+  },
+  "Data": {
+    "prefix": "data",
+    "body": [
+      "data ${1:item}",
+      "  ${2:name}",
+      "  ${3:stage}: ${4:New, Done}",
+      "$0"
+    ],
+    "description": "A kind of record that is stored"
+  },
+  "Screen": {
+    "prefix": "screen",
+    "body": [
+      "screen \"${1:Home}\"",
+      "  ${0:title: \"Hello\"}"
+    ],
+    "description": "A screen of the app"
+  },
+  "Total": {
+    "prefix": "total",
+    "body": [
+      "total ${1:amount} = ${2:sum}(${3:item.value})"
+    ],
+    "description": "A calculation about everything"
+  },
+  "State": {
+    "prefix": "state",
+    "body": [
+      "state ${1:search} = ${2:\"\"}"
+    ],
+    "description": "A value of the screen"
+  },
+  "Function": {
+    "prefix": "function",
+    "body": [
+      "function ${1:double}(${2:x})",
+      "  return ${0:x * 2}"
+    ],
+    "description": "A calculation with steps"
+  },
+  "Action": {
+    "prefix": "action",
+    "body": [
+      "action ${1:save}(${2})",
+      "  ${0:show \"Saved\"}"
+    ],
+    "description": "Steps that change something"
+  },
+  "Style": {
+    "prefix": "style",
+    "body": [
+      "style ${1:card}",
+      "  padding: ${2:16}",
+      "  background: ${3:panel}",
+      "  radius: ${0:12}"
+    ],
+    "description": "A name for settings of the looks"
+  },
+  "Theme": {
+    "prefix": "theme",
+    "body": [
+      "theme",
+      "  accent: ${1:#3a3f86}",
+      "  radius: ${0:12}"
+    ],
+    "description": "The looks of the whole app"
+  },
+  "Route": {
+    "prefix": "route",
+    "body": [
+      "route ${1|GET,POST,PUT,PATCH,DELETE|} /${2:status}",
+      "  return ${0:{ok: yes\\}}"
+    ],
+    "description": "An address of the app's own API. Needs `api: 8080` under `app`"
+  },
+  "Every": {
+    "prefix": "every",
+    "body": [
+      "every ${1:30} ${2|minutes,seconds,hours,days|}",
+      "  ${0:show \"Hi\"}"
+    ],
+    "description": "Something done from time to time"
+  },
+  "Table": {
+    "prefix": "table",
+    "body": [
+      "table: ${1:item}(${2:name})",
+      "search: ${3:name}",
+      "sort: ${0:name}"
+    ],
+    "description": "Records in rows, with a search"
+  },
+  "Board": {
+    "prefix": "board",
+    "body": [
+      "board: ${1:item}(${2:name}) by ${0:stage}"
+    ],
+    "description": "Columns of cards to drag between"
+  },
+  "Button": {
+    "prefix": "button",
+    "body": [
+      "button: \"${1:Save}\" do ${0:save()}"
+    ],
+    "description": "A button that runs an action"
+  },
+  "If": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition}",
+      "  ${2}",
+      "else",
+      "  $0"
+    ],
+    "description": "Two cases"
+  },
+  "For": {
+    "prefix": "for",
+    "body": [
+      "for ${1:x} in ${2:item}",
+      "  $0"
+    ],
+    "description": "Repeat for each item"
+  },
+  "Try": {
+    "prefix": "try",
+    "body": [
+      "try",
+      "  ${1}",
+      "otherwise ${2:problem}",
+      "  ${0:show problem}"
+    ],
+    "description": "Deal with a problem"
+  }
+}
