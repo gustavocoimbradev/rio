@@ -451,5 +451,7 @@
 "Apps written up to rio 0.9 don't open in the current one, because the language is now written in another way. To go on using one of them as it is, get version 0.9.": ["Apps escritos até o rio 0.9 não abrem na versão atual, porque a linguagem agora é escrita de outro jeito. Para continuar usando um deles como está, baixe a versão 0.9.", "Las apps escritas hasta rio 0.9 no se abren en la versión actual, porque el lenguaje ahora se escribe de otra manera. Para seguir usando una de ellas como está, descarga la versión 0.9."],
 "What changed in each one is on GitHub:": ["O que mudou em cada uma está no GitHub:", "Lo que cambió en cada una está en GitHub:"],
 "all the versions": ["todas as versões", "todas las versiones"],
-"Lists": ["Listas", "Listas"]
+"Lists": ["Listas", "Listas"],
+"Back then it was called Nyx.": ["Naquela época ele se chamava Nyx.", "En esa época se llamaba Nyx."],
+"It was only written in English.": ["Ela só foi escrita em inglês.", "Solo se escribió en inglés."]
 }

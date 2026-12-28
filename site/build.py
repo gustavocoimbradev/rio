@@ -26,14 +26,17 @@ LINUX = REPO + "/releases/latest/download/rio-linux"
 COMMAND = "irm https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.ps1 | iex"
 COMMAND_LINUX = "curl -fsSL https://raw.githubusercontent.com/gustavocoimbradev/rio/main/install.sh | sh"
 VERSION = re.search(r'^version = "(.+)"', (ROOT / "Cargo.toml").read_text(), re.M)[1]
-# Versions with another way of writing keep their documentation, in docs/<version>/, as it was. The newest first.
-OLD = ["0.9", "0.8"]
+# The versions before keep their documentation, in docs/<version>/, as it was. The newest first. Up to 0.3 it was only in English,
+# and 0.1 had only its README.
+OLD = ["0.9", "0.8", "0.7", "0.6", "0.5", "0.4", "0.3", "0.2", "0.1"]
 # Every version that can still be downloaded: when it came out, and its files for Windows and for Linux.
 RELEASES = [("0.9.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.8.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.7.0", "2026-12-28", "rio.exe", "rio-linux"), ("0.6.0", "2026-12-28", "rio.exe", "rio-linux"),
             ("0.5.2", "2026-12-27", "rio.exe", ""), ("0.5.1", "2026-12-27", "rio.exe", ""), ("0.5.0", "2026-12-27", "rio.exe", ""), ("0.4.0", "2026-12-27", "nyx.exe", ""),
             ("0.3.5", "2026-12-27", "nyx.exe", ""), ("0.3.4", "2026-12-27", "nyx.exe", ""), ("0.3.3", "2026-12-27", "nyx.exe", ""), ("0.3.2", "2026-12-27", "nyx.exe", ""), ("0.3.1", "2026-12-27", "nyx.exe", ""),
             ("0.3.0", "2026-12-27", "nyx.exe", ""), ("0.2.0", "2026-12-27", "nyx.exe", ""), ("0.1.0", "2026-12-27", "nyx.exe", "")]
 file_of = lambda version, name: f"{REPO}/releases/download/v{version}/{name}"
+# The last one of each, like 0.5.2 for 0.5.
+LAST = {v: next(x for x in RELEASES if x[0].startswith(v + ".")) for v in OLD}
 TODAY = datetime.date.today().isoformat()
 INDEXNOW = "5d0c1a7e93b24f6f8a417be2c96d30ff"
 # The menu at the end of every page. home.rio has the same one.
@@ -217,6 +220,10 @@ def markdown(text, link):
                 i += 1
             out.append(f"<{kind}>" + "".join(items) + f"</{kind}>")
             continue
+        elif m := re.fullmatch(r"!\[(.*)\]\((.+)\)", l):
+            out.append(f'<p><img src="{m[2]}" alt="{e(m[1])}" loading="lazy" style="max-width: 100%; border-radius: 9px"></p>')
+        elif l.startswith("> "):
+            out.append(f"<blockquote>{inline(l[2:], link)}</blockquote>")
         elif l.strip():
             out.append(f"<p>{inline(l, link)}</p>")
         i += 1
@@ -338,15 +345,17 @@ def chapters(old=""):
     pieces = re.compile(r"^```.*?^```$|^@code$", re.S | re.M)
     folder = HERE / "docs" / old
     text = (folder / "en.md").read_text(encoding="utf-8")
-    if tongue:
-        codes, text = pieces.findall(text), (folder / f"{TONGUES[tongue][2][:2]}.md").read_text(encoding="utf-8")
+    translated = folder / f"{TONGUES[tongue][2][:2]}.md"
+    if tongue and (translated.is_file() or not old):
+        codes, text = pieces.findall(text), translated.read_text(encoding="utf-8")
         assert len(codes) == len(pieces.findall(text)), "a piece of code is missing in a translation of the docs"
         codes = iter(codes)
         text = pieces.sub(lambda m: (c := next(codes)) if m[0] == "@code" else (next(codes), m[0])[1], text)
     if old:
-        setup, linux = file_of(f"{old}.0", "rio.exe"), file_of(f"{old}.0", "rio-linux")
-        for name, value in {"SETUP": setup, "COMMAND": f"irm {setup} -OutFile rio.exe; .\\rio.exe", "COMMAND_LINUX": f"curl -fLo rio-linux {linux} && chmod +x rio-linux && ./rio-linux",
-                            "HOME}llms-full.txt": f"https://raw.githubusercontent.com/{REPO.split('/', 3)[3]}/v{old}.0/LANGUAGE.md"}.items():
+        version, _, windows, on_linux = LAST[old]
+        setup, linux = file_of(version, windows), file_of(version, on_linux)
+        for name, value in {"SETUP": setup, "COMMAND": f"irm {setup} -OutFile {windows}; .\\{windows}", "COMMAND_LINUX": f"curl -fLo rio-linux {linux} && chmod +x rio-linux && ./rio-linux",
+                            "HOME}llms-full.txt": f"https://raw.githubusercontent.com/{REPO.split('/', 3)[3]}/v{version}/LANGUAGE.md"}.items():
             text = text.replace("{" + name + ("" if name.endswith("txt") else "}"), value)
     for name, value in {"SETUP": SETUP, "COMMAND": COMMAND, "COMMAND_LINUX": COMMAND_LINUX, "HOME": HOME}.items():
         text = text.replace("{" + name + "}", value)
@@ -371,6 +380,7 @@ def docs(old=""):
     """The documentation, or the one of a version before, which has its own address and stays out of the search engines."""
     global found
     book, home_ = chapters(old), f"docs/{old}/" if old else "docs/"
+    english = bool(tongue and old and not (HERE / "docs" / old / f"{TONGUES[tongue][2][:2]}.md").is_file())
     has = {v: {p[0] for _, ps in chapters(v) for p in ps} for v in ["", *OLD]}
     names = [p[0] for _, ps in book for p in ps]
     plain = lambda x: re.sub(r"\[([^\]]+)\]\([^)]+\)|[*`]", lambda m: m[1] or "", x)
@@ -378,7 +388,7 @@ def docs(old=""):
 
     def link(to):
         if old and to.startswith("examples/"):
-            return f"{REPO}/blob/v{old}.0/{to}"
+            return f"{REPO}/blob/v{LAST[old][0]}/{to}"
         if m := re.fullmatch(r"examples/(\w+)\.rio", to):
             assert m[1] in CODE, to
             return f"%UP%examples/{m[1]}/"
@@ -396,11 +406,11 @@ def docs(old=""):
     for group, ps in book:
         for part, name, title, text in ps:
             here, lead = address(part), text.split("\n", 1)[0]
-            about = plain(lead)
+            about = plain(lead) if not old else plain(lead)[:170]
             text = re.sub(r"^###", "##", text.split("\n", 1)[1], flags=re.M)
             choices = "".join(f'<option value="%UP%docs/{v + "/" if v else ""}{part + "/" if part and part in has[v] else ""}"{" selected" if v == old else ""}>{v or ".".join(VERSION.split(".")[:2])}{"" if v else " (" + t("current") + ")"}</option>' for v in ["", *OLD])
             pick = f'<label class="version">{t("Version")} <select id="version">{choices}</select></label>'
-            note = f"""<p class="old">{t("This is the documentation of rio {}, a version before the current one. Apps written like this need that version.", old)} <a href="%UP%docs/{part + "/" if part and part in has[""] else ""}">{t("See the current one")}</a> · <a href="%UP%download/#before">{t("Download rio {}", old)}</a></p>""" if old else ""
+            note = f"""<p class="old">{t("This is the documentation of rio {}, a version before the current one. Apps written like this need that version.", old)}{" " + t("Back then it was called Nyx.") if old < "0.5" else ""}{" " + t("It was only written in English.") if english else ""} <a href="%UP%docs/{part + "/" if part and part in has[""] else ""}">{t("See the current one")}</a> · <a href="%UP%download/#before">{t("Download rio {}", old)}</a></p>""" if old else ""
             body, used, section = markdown(text, link), {"main", "find", "found", "pages"}, ""
             if not part:
                 body = re.sub(r'<h2 id="[^"]+"', '<h2 id="install"', body, count=1)
@@ -427,7 +437,7 @@ def docs(old=""):
             heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body)
             toc = f'<nav class="toc" aria-label="{t("On this page")}"><b>{t("On this page")}</b>' + "".join(f'<a href="#{a}">{n}</a>' for a, n in heads) + "</nav>" if len(heads) > 1 else ""
             side = lambda k, n: f'<a href="%UP%{all_[k][0]}"><small>{n}</small>{all_[k][1]}</a>' if 0 <= k < len(all_) else "<span></span>"
-            page(here, t("{} | rio lang docs", title) if not old else f"{name} | rio {old}", about, f'''<div class="wide docs has-toc">{sidebar(t("Documentation"), list_, here, pick)}<article{" data-old" if old else ""}>
+            page(here, t("{} | rio lang docs", title) if not old else f"{name} | rio {old}", about, f'''<div class="wide docs has-toc">{sidebar(t("Documentation"), list_, here, pick)}<article{" data-old" if old else ""}{' lang="en"' if english else ""}>
 {note}{"" if part else scene("arches")}<p class="crumb">{group}</p><h1>{name}</h1><p class="lead">{inline(lead, link)}</p>{body}
 <nav class="around" aria-label="{t("Pages")}">{side(i - 1, t("Before"))}{side(i + 1, t("Next"))}</nav></article>{toc}</div>''', "article",
                  [{"@type": "TechArticle", "headline": title, "description": about, "url": at(here), "dateModified": TODAY, "inLanguage": TONGUES[tongue][2],
@@ -641,7 +651,7 @@ def download():
 <p class="or">{where}</p>{block(command, False)}<p class="fine">{note}</p></section>'''
     day = lambda d: d if not tongue else "/".join(reversed(d.split("-")))
     get = lambda v, name: f'<a href="{file_of(v, name)}">{name}</a>' if name else "—"
-    guide = lambda v: f'<a href="%UP%docs/{v[:-2]}/">{v[:-2]}</a>' if v[:-2] in OLD and v.endswith(".0") else "—"
+    guide = lambda v: f'<a href="%UP%docs/{v[:-2]}/">{v[:-2]}</a>' if v[:-2] in OLD else "—"
     rows = "".join(f"<tr><td><b>{v}</b></td><td>{day(d)}</td><td>{get(v, w)}</td><td>{get(v, l)}</td><td>{guide(v)}</td></tr>" for v, d, w, l in RELEASES)
     page("download/", t("Download rio for Windows and Linux, free"), t("Get rio {} for Windows 10 and 11 or for Linux. Free, open source, with no account and no administrator rights.", VERSION),
          f'''<div class="wide">{scene("beach")}<h1>{t("Download rio")}</h1><p class="lead">{t("Free and open source. Version {}.", VERSION)}</p><div class="systems">'''
@@ -920,6 +930,7 @@ for folder, *_ in TONGUES:
               f'<meta http-equiv="refresh" content="0; url={"../" * old.count("/")}{new}"><a href="{"../" * old.count("/")}{new}">{to}</a>\n')
 for f in ["site.css", "site.js", "learn.js", "playground.js", "glossary.js", "docs.js", "social.png", "touch.png"]:
     shutil.copy(HERE / f, OUT / f)
+shutil.copy(HERE / "docs/0.1/screenshot.png", OUT / "docs/0.1/screenshot.png")
 for f in ["theme.js", "paint.js"]:
     shutil.copy(ROOT / "src/ui" / f, OUT / f)
 shutil.copy(ROOT / "assets/rio.svg", OUT / "icon.svg")
